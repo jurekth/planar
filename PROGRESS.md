@@ -16,3 +16,8 @@
 
 - Added executable seed.sh, Bun setup script scripts/seed.ts, and ten fixture files: public demo/hello-forgejo, nested TypeScript/Python/HTML/CSS, UTF-8 Markdown with relative links/image, ten commits, feature branch, three labeled issues with comments (one closed), and an open PR. Reruns preserve existing content; the CLI-generated demo token is stored only in ignored, mode-600 .env and never printed.
 - Consulted official Forgejo CLI docs and code.forgejo.org/swagger.v1.json for API fields. Live seeding via DOCKER_BIN=docker.exe ./seed.sh stopped at Compose startup: Docker Desktop's Linux engine pipe is missing; Linux docker also lacks WSL integration. Script implementation is complete, but backend data/token remain uncreated until Docker is available. Next task: frontend scaffold.
+
+## 2026-10-08 — Current-prompt iteration 3: frontend scaffold
+
+- Added Bun package scripts/lockfile, Vite + React + strict TypeScript, Tailwind's Vite plugin, shadcn's base-nova neutral setup with Button/Card, file-based TanStack Router generation, and the Query provider/router context. A minimal landing page uses the generated UI components; bun run build succeeded and generated src/routeTree.gen.ts. No tests or typecheck were added or run.
+- User reports Linux Docker is available; its CLI now runs, but docker info still reported a missing /var/run/docker.sock. Backend seeding remains pending. Next task: the server-only /api token proxy and .env.example.
