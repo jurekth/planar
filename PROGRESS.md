@@ -41,3 +41,8 @@
 
 - Replaced the landing page with live /user/repos cards; added nested repository layout, shared metadata query, visibility/stats/About panel, section tabs with API counts, URL-backed branch selection and latest-commit metadata, plus a clone dropdown/copy button. Issues/pulls/commits route destinations currently link onward to Forgejo; their full SPA views remain in the planned tasks.
 - bun run build passed; Chrome checks confirmed dashboard → repository navigation, feature/welcome-banner selection updating both ref URL and commit metadata, successful clone copying, and tab navigation retaining ref, with no console errors observed. No tests/typecheck added or run. Next task: nested file tree and breadcrumbs using the contents API.
+
+## 2026-10-08 — Current-prompt iteration 8: nested file browser and breadcrumbs
+
+- Added /$owner/$repo/tree/$ splat routing, shared root/nested code layout, contents queries keyed by owner/repo/ref/path, directory-first listings, ancestor/parent breadcrumbs, file metadata/raw links, and active Code navigation on nested paths. Branch changes retain the current path; handled Forgejo's directory-array response despite the file endpoint's single-object Swagger declaration.
+- bun run build passed; Chrome checks covered root → src → src/lib → greeting.ts, changing to feature/welcome-banner without losing the directory, branch-specific raw URL, and returning through the src breadcrumb with ref intact. No console errors observed; no tests/typecheck added or run. Next task: UTF-8 Markdown README rendering and relative links/images.

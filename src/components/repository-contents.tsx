@@ -1,0 +1,86 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { File, Folder, Link2 } from "lucide-react";
+import { contentsQuery } from "@/api/repositories";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export function RepositoryContents({ owner, repo, selectedRef, path }: {
+  owner: string; repo: string; selectedRef: string; path: string;
+}) {
+  const contents = useQuery(contentsQuery(owner, repo, selectedRef, path));
+  const search = { ref: selectedRef };
+  const parts = path.split("/").filter(Boolean);
+  const parent = parts.slice(0, -1).join("/");
+
+  return (
+    <div className="mt-4">
+      <nav aria-label="File breadcrumbs" className="mb-4">
+        <ol className="flex flex-wrap items-center gap-1.5 text-sm">
+          <li><Link to="/$owner/$repo" params={{ owner, repo }} search={search} aria-current={!path ? "page" : undefined} className="font-semibold text-blue-600 hover:underline dark:text-blue-400">{repo}</Link></li>
+          {parts.map((part, index) => (
+            <li key={index} className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="text-muted-foreground">/</span>
+              {index === parts.length - 1 ? <span aria-current="page" className="break-all font-semibold">{part}</span> : (
+                <Link to="/$owner/$repo/tree/$" params={{ owner, repo, _splat: parts.slice(0, index + 1).join("/") }} search={search} className="break-all text-blue-600 hover:underline dark:text-blue-400">{part}</Link>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {contents.isPending ? (
+        <Skeleton className="h-52 w-full" role="status" aria-label="Loading repository contents" />
+      ) : contents.isError ? (
+        <div role="alert" className="rounded-lg border p-6">
+          <p className="mb-3">{contents.error.message}</p>
+          <Button variant="outline" onClick={() => void contents.refetch()}>Try again</Button>
+        </div>
+      ) : Array.isArray(contents.data) ? (
+        <div className="overflow-hidden rounded-lg border">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Files in {path || repo} on {selectedRef}</caption>
+            <thead className="sr-only"><tr><th>Name</th><th>Size</th></tr></thead>
+            <tbody className="divide-y">
+              {path && <tr className="hover:bg-muted/40"><td colSpan={2} className="px-4 py-3">
+                {parent ? (
+                  <Link to="/$owner/$repo/tree/$" params={{ owner, repo, _splat: parent }} search={search} aria-label="Parent directory" className="text-blue-600 hover:underline dark:text-blue-400">..</Link>
+                ) : (
+                  <Link to="/$owner/$repo" params={{ owner, repo }} search={search} aria-label="Parent directory" className="text-blue-600 hover:underline dark:text-blue-400">..</Link>
+                )}
+              </td></tr>}
+              {[...contents.data].sort((a, b) => Number(b.type === "dir") - Number(a.type === "dir") || (a.name || "").localeCompare(b.name || "")).map(entry => {
+                if (!entry.name || !entry.path) return null;
+                const Icon = entry.type === "dir" ? Folder : entry.type === "symlink" ? Link2 : File;
+                return (
+                  <tr key={entry.path} className="hover:bg-muted/40">
+                    <td className="px-4 py-3">
+                      <Link to="/$owner/$repo/tree/$" params={{ owner, repo, _splat: entry.path }} search={search} className="inline-flex items-center gap-2 hover:text-blue-600 hover:underline dark:hover:text-blue-400">
+                        <Icon className={`size-4 shrink-0 ${entry.type === "dir" ? "text-blue-500" : "text-muted-foreground"}`} aria-hidden="true" />
+                        <span className="break-all">{entry.name}</span>
+                      </Link>
+                    </td>
+                    <td className="w-24 whitespace-nowrap px-4 py-3 text-right text-xs text-muted-foreground">{entry.type === "dir" ? "—" : `${entry.size ?? 0} B`}</td>
+                  </tr>
+                );
+              })}
+              {contents.data.length === 0 && <tr><td colSpan={2} className="px-4 py-6 text-muted-foreground">This directory is empty.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="rounded-lg border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="inline-flex items-center gap-2 font-semibold"><File className="size-4" aria-hidden="true" />{contents.data.name}</h2>
+            {contents.data.download_url && <a href={contents.data.download_url} className={buttonVariants({ variant: "outline" })}>View raw</a>}
+          </div>
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-muted-foreground">Type</dt><dd>{contents.data.type}</dd>
+            <dt className="text-muted-foreground">Size</dt><dd>{contents.data.size ?? 0} bytes</dd>
+            {contents.data.target && <><dt className="text-muted-foreground">Target</dt><dd className="break-all">{contents.data.target}</dd></>}
+            {contents.data.last_commit_sha && <><dt className="text-muted-foreground">Last commit</dt><dd className="font-mono">{contents.data.last_commit_sha.slice(0, 7)}</dd></>}
+          </dl>
+        </div>
+      )}
+    </div>
+  );
+}

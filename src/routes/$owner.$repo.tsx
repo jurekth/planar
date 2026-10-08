@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useMatch } from "@tanstack/react-router";
 import { BookOpen, CircleDot, Code, GitFork, GitPullRequest, History, Star } from "lucide-react";
 import { repositoryQuery } from "@/api/repositories";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ const tabClass = "inline-flex shrink-0 items-center gap-2 border-b-2 border-tran
 function RepositoryLayout() {
   const { owner, repo } = Route.useParams();
   const search = Route.useSearch();
+  const treeMatch = useMatch({ from: "/$owner/$repo/tree/$", shouldThrow: false });
   const repository = useQuery(repositoryQuery(owner, repo));
 
   if (repository.isPending) return <Skeleton className="h-40 w-full" role="status" aria-label="Loading repository" />;
@@ -48,7 +49,7 @@ function RepositoryLayout() {
         </div>
       </div>
       <nav aria-label="Repository navigation" className="mb-6 flex overflow-x-auto border-b">
-        <Link to="/$owner/$repo" params={{ owner, repo }} search={search} activeOptions={{ exact: true, includeSearch: false }} className={tabClass}><Code className="size-4" aria-hidden="true" />Code</Link>
+        <Link to="/$owner/$repo" params={{ owner, repo }} search={search} activeOptions={{ exact: true, includeSearch: false }} aria-current={treeMatch ? "page" : undefined} className={treeMatch ? `${tabClass} active` : tabClass}><Code className="size-4" aria-hidden="true" />Code</Link>
         <Link to="/$owner/$repo/issues" params={{ owner, repo }} search={search} activeOptions={{ includeSearch: false }} className={tabClass}><CircleDot className="size-4" aria-hidden="true" />Issues <Badge variant="secondary">{metadata.open_issues_count ?? 0}</Badge></Link>
         <Link to="/$owner/$repo/pulls" params={{ owner, repo }} search={search} activeOptions={{ includeSearch: false }} className={tabClass}><GitPullRequest className="size-4" aria-hidden="true" />Pull requests <Badge variant="secondary">{metadata.open_pr_counter ?? 0}</Badge></Link>
         <Link to="/$owner/$repo/commits" params={{ owner, repo }} search={search} activeOptions={{ includeSearch: false }} className={tabClass}><History className="size-4" aria-hidden="true" />Commits</Link>
