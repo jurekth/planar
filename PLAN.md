@@ -15,7 +15,7 @@ Vite dev proxy loads FORGEJO_DEMO_TOKEN and injects it into /api requests.
 ## Phase 0: Forgejo and demo data
 
 - [x] Add Docker Compose for pinned Forgejo with SQLite, persistent data, installation locked, registration disabled, and local HTTP port 3000.
-- [ ] Add a repeatable seed script that creates the demo user and one public repository with README, nested source files, branches, commits, issues/comments, and an open pull request; write the demo token to ignored .env.
+- [x] Add a repeatable seed script that creates the demo user and one public repository with README, nested source files, branches, commits, issues/comments, and an open pull request; write the demo token to ignored .env.
 
 ## Phase 1: Frontend foundation
 

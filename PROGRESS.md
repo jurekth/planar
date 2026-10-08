@@ -11,3 +11,8 @@
 
 - Recreated PLAN.md for the revised prompt (Bun, no frontend auth, one task per iteration, no tests); retained the earlier progress log as history. The referenced phases are absent from the current prompt, so the checklist supplies practical phases for the requested demo.
 - Added docker-compose.yml: Forgejo 16.0.5, SQLite in a named volume, installation locked, registration/SSH disabled, HTTP bound to 127.0.0.1:3000. Used official Docker/config docs and https://forgejo.org/download/ for the version; runtime startup was not attempted. Next task: seed the demo user/repository and ignored .env token.
+
+## 2026-10-08 — Current-prompt iteration 2: repeatable seed script
+
+- Added executable seed.sh, Bun setup script scripts/seed.ts, and ten fixture files: public demo/hello-forgejo, nested TypeScript/Python/HTML/CSS, UTF-8 Markdown with relative links/image, ten commits, feature branch, three labeled issues with comments (one closed), and an open PR. Reruns preserve existing content; the CLI-generated demo token is stored only in ignored, mode-600 .env and never printed.
+- Consulted official Forgejo CLI docs and code.forgejo.org/swagger.v1.json for API fields. Live seeding via DOCKER_BIN=docker.exe ./seed.sh stopped at Compose startup: Docker Desktop's Linux engine pipe is missing; Linux docker also lacks WSL integration. Script implementation is complete, but backend data/token remain uncreated until Docker is available. Next task: frontend scaffold.
