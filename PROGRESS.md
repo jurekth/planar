@@ -81,3 +81,8 @@
 
 - Added shared loading, empty, error, and missing-resource panels; root route boundaries now handle unknown URLs and render errors. Repository, code, contents, issue/PR/commit lists, and detail pages use these states, while invalid numeric issue/PR URLs avoid API requests. Tightened mobile spacing, branch selector width, PR branch labels, and scrollable repository tabs.
 - bun run build and bunx tsc --noEmit passed after fixing the root error boundary's unknown error type. No new tests were added; per user direction, skipped further browser verification and moved on. Next task: README setup and auth-model documentation.
+
+## 2026-10-09 — Current-prompt iteration 16: local setup documentation
+
+- Documented the Bun and Docker Compose setup, repeatable seeding, local URLs, API type regeneration, and the development-only Vite proxy token model in README.md. All planned tasks are now checked off.
+- Skipped additional verification per user direction; this iteration only changes documentation and plan/progress tracking.
