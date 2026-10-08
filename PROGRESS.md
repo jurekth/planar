@@ -36,3 +36,8 @@
 
 - Added the shared root layout, home/repositories navigation, and a TanStack Query header backed by typed GET /user, with shadcn avatar/fallback, loading skeletons, and profile-error retry. DOCKER_BIN=docker.exe bun run seed completed after fixing the empty-repository [] response that previously skipped missing seed files; .env remains ignored.
 - Dev server runs at http://127.0.0.1:5173/ (session 92309); its /api/v1/user returned HTTP 200, login demo, and the avatar URL without client auth headers. Opened the app in Chrome and bun run build passed; no tests/typecheck were added or run. Next task: repository dashboard and repository layout with metadata, navigation, branches, and clone URL.
+
+## 2026-10-08 — Current-prompt iteration 7: repository dashboard and layout
+
+- Replaced the landing page with live /user/repos cards; added nested repository layout, shared metadata query, visibility/stats/About panel, section tabs with API counts, URL-backed branch selection and latest-commit metadata, plus a clone dropdown/copy button. Issues/pulls/commits route destinations currently link onward to Forgejo; their full SPA views remain in the planned tasks.
+- bun run build passed; Chrome checks confirmed dashboard → repository navigation, feature/welcome-banner selection updating both ref URL and commit metadata, successful clone copying, and tab navigation retaining ref, with no console errors observed. No tests/typecheck added or run. Next task: nested file tree and breadcrumbs using the contents API.
