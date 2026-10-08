@@ -20,7 +20,7 @@ Vite dev proxy loads FORGEJO_DEMO_TOKEN and injects it into /api requests.
 ## Phase 1: Frontend foundation
 
 - [x] Scaffold Bun + Vite + React + TypeScript, Tailwind CSS + shadcn/ui, TanStack Router's file-based plugin, and TanStack Query.
-- [ ] Configure the /api Vite proxy with loadEnv and server-only token injection; add .env.example with no real credentials.
+- [x] Configure the /api Vite proxy with loadEnv and server-only token injection; add .env.example with no real credentials.
 - [ ] Generate API types from the running Forgejo /swagger.v1.json with openapi-typescript and configure openapi-fetch without frontend auth.
 - [ ] Add the GitHub-style root layout and header using GET /api/v1/user for the demo username/avatar.
 

@@ -21,3 +21,8 @@
 
 - Added Bun package scripts/lockfile, Vite + React + strict TypeScript, Tailwind's Vite plugin, shadcn's base-nova neutral setup with Button/Card, file-based TanStack Router generation, and the Query provider/router context. A minimal landing page uses the generated UI components; bun run build succeeded and generated src/routeTree.gen.ts. No tests or typecheck were added or run.
 - User reports Linux Docker is available; its CLI now runs, but docker info still reported a missing /var/run/docker.sock. Backend seeding remains pending. Next task: the server-only /api token proxy and .env.example.
+
+## 2026-10-08 — Current-prompt iteration 4: server-only API token proxy
+
+- Configured /api → http://localhost:3000 in vite.config.ts; loadEnv reads FORGEJO_DEMO_TOKEN and the proxy overwrites each outgoing Authorization header server-side. Added credential-free .env.example, an actionable missing-token dev startup error, and disabled preview proxy inheritance so this convenience remains dev-only.
+- bun run build passed before the interruption; resumed to record and commit the completed task without repeating it. Live auth remains unverified because the last Docker check reported a missing /var/run/docker.sock. Next task: generate the typed API client from Forgejo's Swagger document.
