@@ -61,3 +61,8 @@
 
 - Replaced the Forgejo handoff with a selected-branch commit timeline and an in-app commit detail route. Both use the typed API; detail shows metadata, changed-file statuses, additions/deletions, readable diff sections, and a raw diff link. The view uses its own timeline and panel design rather than copying GitHub. Forgejo sends diffs as text, so the typed client request explicitly uses parseAs: "text".
 - bun run build and bunx tsc --noEmit passed. Chrome showed 11 feature-branch commits, navigated to the latest detail, and rendered its added banner line with no console errors. No tests were added or run. Next task: issue list, filtering, detail, and comments.
+
+## 2026-10-09 — Current-prompt iteration 12: issue browsing
+
+- Added typed issue list/detail/comment queries, URL-backed open/closed filtering, and in-app issue conversation pages with Markdown bodies, labels, author metadata, and existing comments. The list excludes pull requests and uses a conversation-board layout; the repository tabs now pass only the selected ref so issue filter state stays local to the issues view.
+- bun run build and bunx tsc --noEmit passed. Chrome showed two open issues, one closed issue, preserved the closed filter through detail/back navigation, rendered the open issue's GFM checklist and seeded comment, and reported no console errors. No tests were added or run. Next task: issue creation, comments, and close/reopen mutations.

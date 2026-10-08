@@ -16,7 +16,8 @@ const tabClass = "inline-flex shrink-0 items-center gap-2 border-b-2 border-tran
 
 function RepositoryLayout() {
   const { owner, repo } = Route.useParams();
-  const search = Route.useSearch();
+  const { ref } = Route.useSearch();
+  const search = { ref };
   const treeMatch = useMatch({ from: "/$owner/$repo/tree/$", shouldThrow: false });
   const repository = useQuery(repositoryQuery(owner, repo));
 
