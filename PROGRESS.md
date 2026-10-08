@@ -56,3 +56,8 @@
 
 - Added lazy Shiki highlighting in a custom source panel, image previews through the selected-ref raw API URL, and raw fallbacks for binary or files over 512 KiB. Shared UTF-8 decoding and raw URL helpers also keep README images and file views consistent. User asked for original component design rather than a 1:1 GitHub copy; the source viewer uses its own labeled panel and Vitesse theme.
 - bun run build and bunx tsc --noEmit passed; Chrome displayed highlighted TypeScript and the SVG image on the feature branch, with the raw URLs preserving its ref and no source-view console errors. No tests were added or run. Next task: commit history and detail with diffs.
+
+## 2026-10-09 — Current-prompt iteration 11: commit history and detail
+
+- Replaced the Forgejo handoff with a selected-branch commit timeline and an in-app commit detail route. Both use the typed API; detail shows metadata, changed-file statuses, additions/deletions, readable diff sections, and a raw diff link. The view uses its own timeline and panel design rather than copying GitHub. Forgejo sends diffs as text, so the typed client request explicitly uses parseAs: "text".
+- bun run build and bunx tsc --noEmit passed. Chrome showed 11 feature-branch commits, navigated to the latest detail, and rendered its added banner line with no console errors. No tests were added or run. Next task: issue list, filtering, detail, and comments.
