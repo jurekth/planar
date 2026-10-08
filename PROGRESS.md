@@ -71,3 +71,8 @@
 
 - Added typed Forgejo mutations for creating issues, posting comments, and closing/reopening issues. The new-issue form and detail-page actions show pending/errors, trim input, and invalidate issue lists, detail, comments, and repository counts as appropriate; status changes also update the issue filter URL so Back returns to the right list.
 - bun run build and bunx tsc --noEmit passed. Chrome created demo issue #5, posted a Markdown comment, closed and reopened it, and showed refreshed counts/list data with no console errors. This disposable issue remains open as a workflow example. No tests were added or run. Next task: read-only pull request list and detail with changed files/diffs.
+
+## 2026-10-09 — Current-prompt iteration 14: pull request browsing
+
+- Added typed read-only PR list/detail, changed-file, and text-diff queries, with open/closed filtering and a distinct review-desk layout. Detail shows author, branch comparison, body, file stats, links to files on the PR head branch, and the diff. Extracted the existing commit diff renderer into a shared panel so both views present changes consistently.
+- bun run build and bunx tsc --noEmit passed. Chrome opened the seeded PR #4, showed its changed banner file and added line, followed the file link to feature/welcome-banner, and confirmed the commit diff still renders; no console errors. No tests were added or run. Next task: loading, empty, error, not-found, and responsive states.
