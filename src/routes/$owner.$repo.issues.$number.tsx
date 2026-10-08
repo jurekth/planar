@@ -7,6 +7,7 @@ import { IssueBody, IssueLabels } from "@/components/issue-content";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageState, QueryFailure } from "@/components/page-state";
 
 export const Route = createFileRoute("/$owner/$repo/issues/$number")({ component: IssueDetail });
 
@@ -14,11 +15,12 @@ function IssueDetail() {
   const { owner, repo, number } = Route.useParams();
   const { ref, state } = Route.useSearch();
   const index = Number(number);
+  const validNumber = /^[1-9]\d*$/.test(number) && Number.isSafeInteger(index);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState("");
-  const issue = useQuery(issueQuery(owner, repo, index));
-  const comments = useQuery(issueCommentsQuery(owner, repo, index));
+  const issue = useQuery({ ...issueQuery(owner, repo, index), enabled: validNumber });
+  const comments = useQuery({ ...issueCommentsQuery(owner, repo, index), enabled: validNumber });
   const statusMutation = useMutation({
     mutationFn: (next: IssueState) => setIssueState(owner, repo, index, next),
     onSuccess: async (_issue, next) => {
@@ -50,8 +52,9 @@ function IssueDetail() {
   return <section className="space-y-5">
     <Link to="/$owner/$repo/issues" params={{ owner, repo }} search={{ ref, state }} className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" />Back to issues</Link>
 
-    {issue.isPending ? <Skeleton className="h-36 w-full" role="status" aria-label="Loading issue" />
-      : issue.isError ? <div role="alert" className="rounded-xl border p-5"><p className="mb-3">{issue.error.message}</p><Button variant="outline" onClick={() => void issue.refetch()}>Try again</Button></div>
+    {!validNumber ? <PageState kind="missing" title="Issue not found" description="Use an issue number from the list." />
+      : issue.isPending ? <Skeleton className="h-36 w-full" role="status" aria-label="Loading issue" />
+      : issue.isError ? <QueryFailure error={issue.error} onRetry={() => void issue.refetch()} />
       : <>
         <header className="rounded-2xl border bg-card p-6 shadow-sm">
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-orange-700 dark:text-orange-300">Issue #{issue.data.number || number}</p>

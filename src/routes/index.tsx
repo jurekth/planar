@@ -3,9 +3,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BookOpen, GitFork, Star } from "lucide-react";
 import { api } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageState, QueryFailure } from "@/components/page-state";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -33,12 +33,9 @@ function Home() {
       {repositories.isPending ? (
         <Skeleton className="h-40 w-full" role="status" aria-label="Loading repositories" />
       ) : repositories.isError ? (
-        <div role="alert" className="rounded-lg border p-6">
-          <p className="mb-3">{repositories.error.message}</p>
-          <Button variant="outline" onClick={() => void repositories.refetch()}>Try again</Button>
-        </div>
+        <QueryFailure error={repositories.error} onRetry={() => void repositories.refetch()} />
       ) : repositories.data.length === 0 ? (
-        <p className="rounded-lg border p-6 text-muted-foreground">You don't have any repositories yet.</p>
+        <PageState kind="empty" title="No repositories yet" description="Repositories available to the demo user will appear here." />
       ) : (
         <div className="grid gap-4">
           {repositories.data.map(repository => {

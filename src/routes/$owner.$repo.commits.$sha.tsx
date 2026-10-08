@@ -5,6 +5,7 @@ import { commitDiffQuery, commitQuery } from "@/api/commits";
 import { DiffPanels } from "@/components/diff-panels";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { QueryFailure } from "@/components/page-state";
 
 export const Route = createFileRoute("/$owner/$repo/commits/$sha")({ component: CommitDetail });
 
@@ -22,7 +23,7 @@ function CommitDetail() {
       <Link to="/$owner/$repo/commits" params={{ owner, repo }} search={{ ref }} className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" />Back to history</Link>
 
       {commit.isPending ? <Skeleton className="h-48 w-full" role="status" aria-label="Loading commit" />
-        : commit.isError ? <div role="alert" className="rounded-xl border p-5"><p className="mb-3">{commit.error.message}</p><Button variant="outline" onClick={() => void commit.refetch()}>Try again</Button></div>
+        : commit.isError ? <QueryFailure error={commit.error} onRetry={() => void commit.refetch()} />
         : <header className="overflow-hidden rounded-2xl border bg-card shadow-sm">
           <div className="h-1.5 bg-orange-500" />
           <div className="p-6">

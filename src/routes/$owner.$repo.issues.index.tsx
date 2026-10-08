@@ -3,8 +3,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, CircleDot, MessageCircle, Plus } from "lucide-react";
 import { issuesQuery } from "@/api/issues";
 import { IssueLabels } from "@/components/issue-content";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageState, QueryFailure } from "@/components/page-state";
 
 export const Route = createFileRoute("/$owner/$repo/issues/")({ component: IssueList });
 
@@ -28,8 +29,8 @@ function IssueList() {
     </nav>
 
     {issues.isPending ? <Skeleton className="h-56 w-full" role="status" aria-label="Loading issues" />
-      : issues.isError ? <div role="alert" className="rounded-xl border p-5"><p className="mb-3">{issues.error.message}</p><Button variant="outline" onClick={() => void issues.refetch()}>Try again</Button></div>
-      : issues.data.length === 0 ? <p className="rounded-xl border p-6 text-sm text-muted-foreground">No {selectedState} issues yet.</p>
+      : issues.isError ? <QueryFailure error={issues.error} onRetry={() => void issues.refetch()} />
+      : issues.data.length === 0 ? <PageState kind="empty" title={`No ${selectedState} issues`} description="Conversations in this state will appear here." />
       : <ol className="grid gap-3">{issues.data.filter(issue => !issue.pull_request && issue.number).map(issue => (
         <li key={issue.id || issue.number}>
           <Link to="/$owner/$repo/issues/$number" params={{ owner, repo, number: String(issue.number) }} search={{ ref, state }} className="group flex gap-4 rounded-xl border bg-card p-4 shadow-sm transition-colors hover:border-orange-300 hover:bg-muted/20 dark:hover:border-orange-800">

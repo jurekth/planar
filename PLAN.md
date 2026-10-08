@@ -40,5 +40,5 @@ Vite dev proxy loads FORGEJO_DEMO_TOKEN and injects it into /api requests.
 
 ## Phase 4: Finish the throwaway demo
 
-- [ ] Add loading, empty, error, and not-found states plus basic responsive layout.
+- [x] Add loading, empty, error, and not-found states plus basic responsive layout.
 - [ ] Document Docker Compose, seeding, Bun setup/dev commands, API type regeneration, and the dev-only proxy auth model in README.md.

@@ -2,11 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { File, Folder, Link2 } from "lucide-react";
 import { contentsQuery } from "@/api/repositories";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RepositoryReadme } from "@/components/repository-markdown";
 import { RepositoryFilePreview } from "@/components/repository-file-preview";
 import { rawFileUrl } from "@/lib/repository-file";
+import { QueryFailure } from "@/components/page-state";
 
 export function RepositoryContents({ owner, repo, selectedRef, path }: {
   owner: string; repo: string; selectedRef: string; path: string;
@@ -37,10 +38,7 @@ export function RepositoryContents({ owner, repo, selectedRef, path }: {
       {contents.isPending ? (
         <Skeleton className="h-52 w-full" role="status" aria-label="Loading repository contents" />
       ) : contents.isError ? (
-        <div role="alert" className="rounded-lg border p-6">
-          <p className="mb-3">{contents.error.message}</p>
-          <Button variant="outline" onClick={() => void contents.refetch()}>Try again</Button>
-        </div>
+        <QueryFailure error={contents.error} onRetry={() => void contents.refetch()} />
       ) : Array.isArray(contents.data) ? (
         <>
         <div className="overflow-hidden rounded-lg border">

@@ -6,6 +6,7 @@ import { DiffPanels } from "@/components/diff-panels";
 import { IssueBody, IssueLabels } from "@/components/issue-content";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageState, QueryFailure } from "@/components/page-state";
 
 export const Route = createFileRoute("/$owner/$repo/pulls/$number")({ component: PullDetail });
 
@@ -13,15 +14,17 @@ function PullDetail() {
   const { owner, repo, number } = Route.useParams();
   const { ref, state } = Route.useSearch();
   const index = Number(number);
-  const pull = useQuery(pullQuery(owner, repo, index));
-  const files = useQuery(pullFilesQuery(owner, repo, index));
-  const diff = useQuery(pullDiffQuery(owner, repo, index));
+  const validNumber = /^[1-9]\d*$/.test(number) && Number.isSafeInteger(index);
+  const pull = useQuery({ ...pullQuery(owner, repo, index), enabled: validNumber });
+  const files = useQuery({ ...pullFilesQuery(owner, repo, index), enabled: validNumber });
+  const diff = useQuery({ ...pullDiffQuery(owner, repo, index), enabled: validNumber });
 
   return <section className="space-y-5">
     <Link to="/$owner/$repo/pulls" params={{ owner, repo }} search={{ ref, state }} className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" />Back to pull requests</Link>
 
-    {pull.isPending ? <Skeleton className="h-44 w-full" role="status" aria-label="Loading pull request" />
-      : pull.isError ? <div role="alert" className="rounded-xl border p-5"><p className="mb-3">{pull.error.message}</p><Button variant="outline" onClick={() => void pull.refetch()}>Try again</Button></div>
+    {!validNumber ? <PageState kind="missing" title="Pull request not found" description="Use a pull request number from the list." />
+      : pull.isPending ? <Skeleton className="h-44 w-full" role="status" aria-label="Loading pull request" />
+      : pull.isError ? <QueryFailure error={pull.error} onRetry={() => void pull.refetch()} />
       : <>
         <header className="overflow-hidden rounded-2xl border bg-card shadow-sm">
           <div className="h-1.5 bg-violet-500" />
@@ -31,7 +34,7 @@ function PullDetail() {
             <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <span className={`rounded-full px-3 py-1 text-xs font-semibold ${pull.data.state === "open" ? "bg-violet-50 text-violet-800 dark:bg-violet-950/40 dark:text-violet-300" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"}`}>{pull.data.merged ? "Merged" : pull.data.state === "open" ? pull.data.draft ? "Draft" : "Open" : "Closed"}</span>
               <span>{pull.data.user?.login || "Unknown author"}{pull.data.created_at && ` · ${new Date(pull.data.created_at).toLocaleDateString()}`}</span>
-              <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 font-mono text-xs text-foreground">{pull.data.head?.ref || "head"}<ArrowRight className="size-3" aria-hidden="true" />{pull.data.base?.ref || "base"}</span>
+              <span className="inline-flex max-w-full items-center gap-1 break-all rounded-md bg-muted px-2 py-1 font-mono text-xs text-foreground">{pull.data.head?.ref || "head"}<ArrowRight className="size-3 shrink-0" aria-hidden="true" />{pull.data.base?.ref || "base"}</span>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-3 text-xs"><IssueLabels labels={pull.data.labels} /><span className="text-muted-foreground">{pull.data.changed_files ?? 0} changed files</span><span className="text-emerald-700 dark:text-emerald-400">+{pull.data.additions ?? 0}</span><span className="text-rose-700 dark:text-rose-400">−{pull.data.deletions ?? 0}</span></div>
           </div>

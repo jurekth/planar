@@ -5,9 +5,9 @@ import { api } from "@/api/client";
 import { repositoryQuery } from "@/api/repositories";
 import { CloneMenu } from "@/components/clone-menu";
 import { RepositoryContents } from "@/components/repository-contents";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageState, QueryFailure } from "@/components/page-state";
 
 const repositoryRoute = getRouteApi("/$owner/$repo");
 
@@ -39,7 +39,7 @@ export function RepositoryCode({ path = "" }: { path?: string }) {
           <div className="flex items-center gap-2">
             <GitBranch className="size-4 text-muted-foreground" aria-hidden="true" />
             <label htmlFor="repository-branch" className="sr-only">Branch</label>
-            <select id="repository-branch" value={selectedRef} disabled={!branches.data?.length} className="h-8 max-w-64 rounded-lg border bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring" onChange={event => {
+            <select id="repository-branch" value={selectedRef} disabled={!branches.data?.length} className="h-8 min-w-0 max-w-[min(50vw,16rem)] rounded-lg border bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring" onChange={event => {
               const search = { ref: event.currentTarget.value };
               if (path) void navigate({ to: "/$owner/$repo/tree/$", params: { owner, repo, _splat: path }, search });
               else void navigate({ to: "/$owner/$repo", params: { owner, repo }, search });
@@ -54,14 +54,11 @@ export function RepositoryCode({ path = "" }: { path?: string }) {
         {branches.isPending ? (
           <Skeleton className="h-16 w-full" role="status" aria-label="Loading branches" />
         ) : branches.isError ? (
-          <div role="alert" className="rounded-lg border p-4">
-            <p className="mb-2">{branches.error.message}</p>
-            <Button variant="outline" onClick={() => void branches.refetch()}>Try again</Button>
-          </div>
+          <QueryFailure error={branches.error} onRetry={() => void branches.refetch()} />
         ) : metadata.empty ? (
-          <p className="rounded-lg border p-6 text-muted-foreground">This repository is empty.</p>
+          <PageState kind="empty" title="This repository is empty" description="Add a first file in Forgejo to start browsing it here." />
         ) : !selectedBranch ? (
-          <p role="alert" className="rounded-lg border p-6">Branch “{selectedRef}” was not found.</p>
+          <PageState kind="missing" title="Branch not found" description={`There is no branch named “${selectedRef}” in this repository.`} />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-4 text-sm">
             <p className="min-w-0 break-words"><span className="mr-2 font-semibold">{selectedBranch.commit?.author?.username || selectedBranch.commit?.author?.name}</span>{selectedBranch.commit?.message?.trim()}</p>

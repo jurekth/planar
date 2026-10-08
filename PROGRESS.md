@@ -76,3 +76,8 @@
 
 - Added typed read-only PR list/detail, changed-file, and text-diff queries, with open/closed filtering and a distinct review-desk layout. Detail shows author, branch comparison, body, file stats, links to files on the PR head branch, and the diff. Extracted the existing commit diff renderer into a shared panel so both views present changes consistently.
 - bun run build and bunx tsc --noEmit passed. Chrome opened the seeded PR #4, showed its changed banner file and added line, followed the file link to feature/welcome-banner, and confirmed the commit diff still renders; no console errors. No tests were added or run. Next task: loading, empty, error, not-found, and responsive states.
+
+## 2026-10-09 — Current-prompt iteration 15: app states and mobile layout
+
+- Added shared loading, empty, error, and missing-resource panels; root route boundaries now handle unknown URLs and render errors. Repository, code, contents, issue/PR/commit lists, and detail pages use these states, while invalid numeric issue/PR URLs avoid API requests. Tightened mobile spacing, branch selector width, PR branch labels, and scrollable repository tabs.
+- bun run build and bunx tsc --noEmit passed after fixing the root error boundary's unknown error type. No new tests were added; per user direction, skipped further browser verification and moved on. Next task: README setup and auth-model documentation.

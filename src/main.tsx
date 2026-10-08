@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { PageLoading } from "./components/page-state";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -10,6 +11,8 @@ const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultPreload: "intent",
+  defaultPendingMs: 250,
+  defaultPendingComponent: PageLoading,
 });
 
 declare module "@tanstack/react-router" {

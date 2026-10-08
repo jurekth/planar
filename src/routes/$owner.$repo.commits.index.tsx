@@ -3,8 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, GitCommitHorizontal } from "lucide-react";
 import { commitsQuery } from "@/api/commits";
 import { repositoryQuery } from "@/api/repositories";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageState, QueryFailure } from "@/components/page-state";
 
 export const Route = createFileRoute("/$owner/$repo/commits/")({ component: CommitHistory });
 
@@ -25,8 +25,8 @@ function CommitHistory() {
       </header>
 
       {history.isPending ? <Skeleton className="h-64 w-full" role="status" aria-label="Loading commits" />
-        : history.isError ? <div role="alert" className="rounded-xl border p-5"><p className="mb-3">{history.error.message}</p><Button variant="outline" onClick={() => void history.refetch()}>Try again</Button></div>
-        : history.data.length === 0 ? <p className="rounded-xl border p-6 text-sm text-muted-foreground">No commits on this branch yet.</p>
+        : history.isError ? <QueryFailure error={history.error} onRetry={() => void history.refetch()} />
+        : history.data.length === 0 ? <PageState kind="empty" title="No commits yet" description="Commits on this branch will appear here." />
         : (
           <ol className="relative ml-3 border-l-2 border-orange-200 pl-6 dark:border-orange-900">
             {history.data.map(commit => {
