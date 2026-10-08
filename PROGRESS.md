@@ -26,3 +26,8 @@
 
 - Configured /api → http://localhost:3000 in vite.config.ts; loadEnv reads FORGEJO_DEMO_TOKEN and the proxy overwrites each outgoing Authorization header server-side. Added credential-free .env.example, an actionable missing-token dev startup error, and disabled preview proxy inheritance so this convenience remains dev-only.
 - bun run build passed before the interruption; resumed to record and commit the completed task without repeating it. Live auth remains unverified because the last Docker check reported a missing /var/run/docker.sock. Next task: generate the typed API client from Forgejo's Swagger document.
+
+## 2026-10-08 — Current-prompt iteration 5: generated Forgejo API client
+
+- Added bun run api:generate, converting live Swagger 2.0 with swagger2openapi before openapi-typescript; generated the full src/api/schema.d.ts from localhost:3000/swagger.v1.json and added an openapi-fetch client at /api/v1 with no browser auth. Selected TypeScript 5.9.3 to satisfy the generator's declared ^5.x peer dependency; generation succeeded. No tests or typecheck were added or run.
+- Docker Desktop's Windows CLI now reaches engine 29.2.0; started the existing Compose service with docker.exe --context desktop-linux compose --project-name ayumi -f - up -d < docker-compose.yml. Forgejo 16.0.5 is live at localhost:3000; Linux's default socket is still absent. Demo user/data/token seeding is still pending: use DOCKER_BIN=docker.exe bun run seed as a prerequisite for the next task, the current-user header.
