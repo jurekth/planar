@@ -1,55 +1,44 @@
 # Plan
 
-Follow PROMPT.md's loop: read this checklist and the last 50 progress lines,
-inspect Git status/history, resolve dirty work or failed verification, and work
-on the first unchecked task only. Verify before checking off a task, append to
-PROGRESS.md, commit, and end the iteration. After more than two blocked
-attempts, label the task `[BLOCKED]` and proceed to the next unblocked task.
+Follow the current PROMPT.md: read this file and the last ~30 lines of
+PROGRESS.md, work only on the first unchecked task, implement the simplest
+working solution, check it off, append a short progress note, commit, and end
+the iteration. After two failed attempts, record the blocker and mark the task
+`[SKIPPED]` before moving on in the next iteration. Do not write tests or add
+test/typecheck/verification tasks.
 
-## Phase 0: Backend + demo data
+The current prompt does not include the referenced phase list. These phases
+cover its GitHub-style demo goal and fixed stack. Use Bun throughout. The SPA
+has no login, logout, token storage, or client Authorization headers; only the
+Vite dev proxy loads FORGEJO_DEMO_TOKEN and injects it into /api requests.
 
-- [ ] docker-compose.yml: pinned Forgejo image, SQLite, INSTALL_LOCK=true, registration disabled, port 3000
-- [ ] Create admin + demo user via `forgejo admin user create`
-- [ ] seed.sh: create one repo via API/git with a markdown README, nested folders, code in 2–3 languages, a second branch, approximately 10 commits, 3–4 issues with comments, and one open PR
-- [ ] Verify seeded data in Forgejo's own UI/API
+## Phase 0: Forgejo and demo data
 
-## Phase 1: Scaffold
+- [x] Add Docker Compose for pinned Forgejo with SQLite, persistent data, installation locked, registration disabled, and local HTTP port 3000.
+- [ ] Add a repeatable seed script that creates the demo user and one public repository with README, nested source files, branches, commits, issues/comments, and an open pull request; write the demo token to ignored .env.
 
-- [ ] Vite + React + strict TypeScript, Tailwind, shadcn init, TanStack Router file-based plugin, TanStack Query
-- [ ] Vite proxy: `/api` → `http://localhost:3000`
-- [ ] Generate openapi-typescript schema from `/swagger.v1.json` into `src/api/` and configure openapi-fetch
-- [ ] shadcn components: button, input, tabs, dropdown-menu, avatar, badge, card, table, skeleton, separator, textarea, command
-- [ ] Root layout with header
+## Phase 1: Frontend foundation
 
-## Phase 2: Auth
+- [ ] Scaffold Bun + Vite + React + TypeScript, Tailwind CSS + shadcn/ui, TanStack Router's file-based plugin, and TanStack Query.
+- [ ] Configure the /api Vite proxy with loadEnv and server-only token injection; add .env.example with no real credentials.
+- [ ] Generate API types from the running Forgejo /swagger.v1.json with openapi-typescript and configure openapi-fetch without frontend auth.
+- [ ] Add the GitHub-style root layout and header using GET /api/v1/user for the demo username/avatar.
 
-- [ ] Login form → `POST /users/{user}/tokens` with Basic auth → store token → openapi-fetch Authorization middleware
-- [ ] Router beforeLoad guard, `GET /user` for current user, logout
+## Phase 2: Code browsing
 
-## Phase 3: Read-only code browsing
+- [ ] Add repository dashboard and repository layout with metadata, navigation tabs, branch selection, and clone URL.
+- [ ] Add nested file-tree routes and breadcrumbs backed by the contents API and selected ref.
+- [ ] Render UTF-8 README Markdown with react-markdown + remark-gfm and relative links/images.
+- [ ] Render source files with shiki and provide image/binary/large-file raw fallbacks.
+- [ ] Add commit history and commit detail with diffs.
 
-- [ ] Repo list/dashboard, repo header + stats, branch switcher
-- [ ] File tree + breadcrumbs using `contents/{path}?ref=`, splat routes for nested paths
-- [ ] README: base64 → UTF-8 with TextDecoder → markdown; rewrite relative links/images
-- [ ] File viewer with shiki; binary/image/large-file handling with view-raw fallback
-- [ ] Commit history with sha/path filters, commit detail with diff
+## Phase 3: Issues and pull requests
 
-## Phase 4: Issues and PRs
+- [ ] Add issue list with open/closed filtering and issue detail with comments.
+- [ ] Add issue creation, comments, and close/reopen mutations with TanStack Query invalidation.
+- [ ] Add read-only pull request list and detail with changed files/diffs.
 
-- [ ] Issues list with open/closed tabs, labels, search; issue detail with comment thread
-- [ ] Create issue, add comment, close/reopen with useMutation and invalidateQueries
-- [ ] PR list + detail, read-only
+## Phase 4: Finish the throwaway demo
 
-## Phase 5: Polish
-
-- [ ] Skeletons, per-route error boundaries, 404 route
-- [ ] Dark mode toggle, responsive layout
-- [ ] Command palette (cmdk), clone-URL dropdown
-
-## Completion audit
-
-- [ ] From a clean checkout, `docker compose up` + `./seed.sh` + `pnpm dev` produces a working app
-- [ ] Live smoke check: log in, open demo repo, browse any branch, read highlighted files/README, view history/diff, create/comment on/close an issue
-- [ ] `pnpm typecheck`, `pnpm build`, and `pnpm lint` (if configured) pass; API/UI tasks verified against live Forgejo
-- [ ] README.md documents setup in fewer than 10 lines
-- [ ] Every requirement verified; append `ALL TASKS COMPLETE` as the final PROGRESS.md line
+- [ ] Add loading, empty, error, and not-found states plus basic responsive layout.
+- [ ] Document Docker Compose, seeding, Bun setup/dev commands, API type regeneration, and the dev-only proxy auth model in README.md.
