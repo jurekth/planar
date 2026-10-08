@@ -1,6 +1,6 @@
 # Ayumi
 
-A small, custom-designed Forgejo frontend for exploring a seeded repository. Browse code, commits, issues, and pull requests; create and update issues in the local demo.
+A project-management-first demo with a custom-designed workspace, planning board, roadmap, and work-item briefs. Sample planning data lives in the frontend; work-item panels link into the seeded Forgejo repository's real code, commits, issues, and pull requests. The briefs include acceptance checks and implementation context as a foundation for later agent workflows. Issue creation and updates remain available in the Git views.
 
 ## Run locally
 

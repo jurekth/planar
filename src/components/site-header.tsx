@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { GitFork, RefreshCw } from "lucide-react";
+import { Layers3, RefreshCw } from "lucide-react";
 import { api } from "@/api/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -57,14 +57,13 @@ export function SiteHeader() {
         Skip to content
       </a>
       <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight" aria-label="Forgejo home">
-          <GitFork className="size-7" aria-hidden="true" />
-          <span>Forgejo</span>
+        <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight" aria-label="Ayumi workspace home">
+          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-orange-500 text-white"><Layers3 className="size-5" aria-hidden="true" /></span>
+          <span>Ayumi</span>
         </Link>
-        <nav aria-label="Main navigation" className="hidden sm:block">
-          <Link to="/" activeOptions={{ exact: true }} className="text-sm font-medium text-muted-foreground hover:text-foreground [&.active]:text-foreground">
-            Repositories
-          </Link>
+        <nav aria-label="Main navigation" className="hidden items-center gap-5 sm:flex">
+          <Link to="/" activeOptions={{ exact: true }} className="text-sm font-medium text-muted-foreground hover:text-foreground [&.active]:text-foreground">Projects</Link>
+          <Link to="/$owner/$repo/plan" params={{ owner: "demo", repo: "hello-forgejo" }} className="text-sm font-medium text-muted-foreground hover:text-foreground [&.active]:text-foreground">Project space</Link>
         </nav>
         <div className="ml-auto">
           <CurrentUser />

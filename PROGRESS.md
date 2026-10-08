@@ -86,3 +86,8 @@
 
 - Documented the Bun and Docker Compose setup, repeatable seeding, local URLs, API type regeneration, and the development-only Vite proxy token model in README.md. All planned tasks are now checked off.
 - Skipped additional verification per user direction; this iteration only changes documentation and plan/progress tracking.
+
+## 2026-10-09 — PM-first demo direction
+
+- Built a planning-first workspace and Project space with a sample flow board, roadmap, work-item briefs, acceptance checks, and links to seeded files, issues, commits, and PRs. The PM data is frontend sample content; future agent handoff is represented as context, not an active workflow.
+- Renamed the app header to Ayumi, put Project space before Code, and updated README. `bun run build` and `bunx tsc --noEmit` passed. Did not add tests or broaden verification.

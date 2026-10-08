@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useMatch } from "@tanstack/react-router";
-import { BookOpen, CircleDot, Code, GitFork, GitPullRequest, History, Star } from "lucide-react";
+import { BookOpen, CircleDot, Code, Columns3, GitFork, GitPullRequest, History, Star } from "lucide-react";
 import { repositoryQuery } from "@/api/repositories";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,7 +34,7 @@ function RepositoryLayout() {
           <BookOpen className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <h1 className="break-all text-xl">
             <span className="text-muted-foreground">{owner}</span> /{" "}
-            <Link to="/$owner/$repo" params={{ owner, repo }} search={search} className="font-semibold text-blue-600 hover:underline dark:text-blue-400">{metadata.name || repo}</Link>
+            <Link to={owner === "demo" && repo === "hello-forgejo" ? "/$owner/$repo/plan" : "/$owner/$repo"} params={{ owner, repo }} search={search} className="font-semibold text-blue-600 hover:underline dark:text-blue-400">{metadata.name || repo}</Link>
           </h1>
           <Badge variant="outline">{metadata.private ? "Private" : "Public"}</Badge>
           {metadata.archived && <Badge variant="secondary">Archived</Badge>}
@@ -45,6 +45,7 @@ function RepositoryLayout() {
         </div>
       </div>
       <nav aria-label="Repository navigation" className="mb-6 flex max-w-full overflow-x-auto overscroll-x-contain border-b [scrollbar-width:thin]">
+        <Link to="/$owner/$repo/plan" params={{ owner, repo }} search={search} activeOptions={{ includeSearch: false }} className={tabClass}><Columns3 className="size-4" aria-hidden="true" />Project space</Link>
         <Link to="/$owner/$repo" params={{ owner, repo }} search={search} activeOptions={{ exact: true, includeSearch: false }} aria-current={treeMatch ? "page" : undefined} className={treeMatch ? `${tabClass} active` : tabClass}><Code className="size-4" aria-hidden="true" />Code</Link>
         <Link to="/$owner/$repo/issues" params={{ owner, repo }} search={search} activeOptions={{ includeSearch: false }} className={tabClass}><CircleDot className="size-4" aria-hidden="true" />Issues <Badge variant="secondary">{metadata.open_issues_count ?? 0}</Badge></Link>
         <Link to="/$owner/$repo/pulls" params={{ owner, repo }} search={search} activeOptions={{ includeSearch: false }} className={tabClass}><GitPullRequest className="size-4" aria-hidden="true" />Pull requests <Badge variant="secondary">{metadata.open_pr_counter ?? 0}</Badge></Link>
