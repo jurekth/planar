@@ -128,3 +128,22 @@
     @apply font-sans;
     }
 }
+
+@layer components {
+  .repository-markdown { @apply text-sm leading-7; }
+  .repository-markdown > :first-child { @apply mt-0; }
+  .repository-markdown h1 { @apply mt-6 mb-4 border-b pb-2 text-2xl font-semibold; }
+  .repository-markdown h2 { @apply mt-6 mb-3 border-b pb-2 text-xl font-semibold; }
+  .repository-markdown h3 { @apply mt-5 mb-2 text-lg font-semibold; }
+  .repository-markdown p, .repository-markdown ul, .repository-markdown ol, .repository-markdown blockquote, .repository-markdown pre, .repository-markdown table { @apply my-3; }
+  .repository-markdown ul { @apply list-disc pl-6; }
+  .repository-markdown ol { @apply list-decimal pl-6; }
+  .repository-markdown a { @apply text-blue-600 hover:underline dark:text-blue-400; }
+  .repository-markdown img { @apply max-w-full rounded-md; }
+  .repository-markdown blockquote { @apply border-l-4 pl-4 text-muted-foreground; }
+  .repository-markdown code { @apply rounded bg-muted px-1 py-0.5 font-mono text-xs; }
+  .repository-markdown pre { @apply overflow-x-auto rounded-md bg-muted p-4; }
+  .repository-markdown pre code { @apply bg-transparent p-0; }
+  .repository-markdown table { @apply block w-max max-w-full overflow-x-auto border-collapse; }
+  .repository-markdown th, .repository-markdown td { @apply border px-3 py-1.5; }
+}

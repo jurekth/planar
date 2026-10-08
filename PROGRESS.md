@@ -46,3 +46,8 @@
 
 - Added /$owner/$repo/tree/$ splat routing, shared root/nested code layout, contents queries keyed by owner/repo/ref/path, directory-first listings, ancestor/parent breadcrumbs, file metadata/raw links, and active Code navigation on nested paths. Branch changes retain the current path; handled Forgejo's directory-array response despite the file endpoint's single-object Swagger declaration.
 - bun run build passed; Chrome checks covered root → src → src/lib → greeting.ts, changing to feature/welcome-banner without losing the directory, branch-specific raw URL, and returning through the src breadcrumb with ref intact. No console errors observed; no tests/typecheck added or run. Next task: UTF-8 Markdown README rendering and relative links/images.
+
+## 2026-10-09 — Current-prompt iteration 9: README Markdown
+
+- Added react-markdown and remark-gfm, UTF-8 decoding of Forgejo's base64 content, README previews in directory listings, and Markdown rendering on file pages. Relative links resolve within repository tree routes with the selected ref; relative images use the ref-aware raw API endpoint through the existing dev proxy.
+- bun run build passed; Chrome showed the Unicode title, GFM table, loaded banner image, and branch-preserving README/guide links with no console errors. No tests or typecheck were added or run. Next task: source files with shiki and image/binary/large-file raw fallbacks.

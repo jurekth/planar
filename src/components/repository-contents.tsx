@@ -4,6 +4,7 @@ import { File, Folder, Link2 } from "lucide-react";
 import { contentsQuery } from "@/api/repositories";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RepositoryMarkdown, RepositoryReadme } from "@/components/repository-markdown";
 
 export function RepositoryContents({ owner, repo, selectedRef, path }: {
   owner: string; repo: string; selectedRef: string; path: string;
@@ -12,6 +13,9 @@ export function RepositoryContents({ owner, repo, selectedRef, path }: {
   const search = { ref: selectedRef };
   const parts = path.split("/").filter(Boolean);
   const parent = parts.slice(0, -1).join("/");
+  const readme = Array.isArray(contents.data)
+    ? contents.data.find(entry => entry.type === "file" && /^readme\.md$/i.test(entry.name || ""))
+    : undefined;
 
   return (
     <div className="mt-4">
@@ -36,6 +40,7 @@ export function RepositoryContents({ owner, repo, selectedRef, path }: {
           <Button variant="outline" onClick={() => void contents.refetch()}>Try again</Button>
         </div>
       ) : Array.isArray(contents.data) ? (
+        <>
         <div className="overflow-hidden rounded-lg border">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Files in {path || repo} on {selectedRef}</caption>
@@ -67,6 +72,10 @@ export function RepositoryContents({ owner, repo, selectedRef, path }: {
             </tbody>
           </table>
         </div>
+        {readme?.path && (
+          <RepositoryReadme owner={owner} repo={repo} selectedRef={selectedRef} path={readme.path} />
+        )}
+        </>
       ) : (
         <div className="rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -79,6 +88,11 @@ export function RepositoryContents({ owner, repo, selectedRef, path }: {
             {contents.data.target && <><dt className="text-muted-foreground">Target</dt><dd className="break-all">{contents.data.target}</dd></>}
             {contents.data.last_commit_sha && <><dt className="text-muted-foreground">Last commit</dt><dd className="font-mono">{contents.data.last_commit_sha.slice(0, 7)}</dd></>}
           </dl>
+          {contents.data.path && /\.md$/i.test(contents.data.path) && (
+            <div className="mt-4 border-t pt-5">
+              <RepositoryMarkdown file={contents.data} owner={owner} repo={repo} selectedRef={selectedRef} />
+            </div>
+          )}
         </div>
       )}
     </div>
