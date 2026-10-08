@@ -130,6 +130,8 @@
 }
 
 @layer components {
+  .repository-source { @apply overflow-x-auto font-mono text-xs; }
+  .repository-source pre { @apply min-w-max p-4 leading-6; }
   .repository-markdown { @apply text-sm leading-7; }
   .repository-markdown > :first-child { @apply mt-0; }
   .repository-markdown h1 { @apply mt-6 mb-4 border-b pb-2 text-2xl font-semibold; }

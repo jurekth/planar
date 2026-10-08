@@ -4,7 +4,9 @@ import { File, Folder, Link2 } from "lucide-react";
 import { contentsQuery } from "@/api/repositories";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RepositoryMarkdown, RepositoryReadme } from "@/components/repository-markdown";
+import { RepositoryReadme } from "@/components/repository-markdown";
+import { RepositoryFilePreview } from "@/components/repository-file-preview";
+import { rawFileUrl } from "@/lib/repository-file";
 
 export function RepositoryContents({ owner, repo, selectedRef, path }: {
   owner: string; repo: string; selectedRef: string; path: string;
@@ -80,7 +82,7 @@ export function RepositoryContents({ owner, repo, selectedRef, path }: {
         <div className="rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="inline-flex items-center gap-2 font-semibold"><File className="size-4" aria-hidden="true" />{contents.data.name}</h2>
-            {contents.data.download_url && <a href={contents.data.download_url} className={buttonVariants({ variant: "outline" })}>View raw</a>}
+            {contents.data.path && <a href={rawFileUrl(owner, repo, selectedRef, contents.data.path)} className={buttonVariants({ variant: "outline" })}>View raw</a>}
           </div>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted-foreground">Type</dt><dd>{contents.data.type}</dd>
@@ -88,9 +90,9 @@ export function RepositoryContents({ owner, repo, selectedRef, path }: {
             {contents.data.target && <><dt className="text-muted-foreground">Target</dt><dd className="break-all">{contents.data.target}</dd></>}
             {contents.data.last_commit_sha && <><dt className="text-muted-foreground">Last commit</dt><dd className="font-mono">{contents.data.last_commit_sha.slice(0, 7)}</dd></>}
           </dl>
-          {contents.data.path && /\.md$/i.test(contents.data.path) && (
+          {contents.data.path && (
             <div className="mt-4 border-t pt-5">
-              <RepositoryMarkdown file={contents.data} owner={owner} repo={repo} selectedRef={selectedRef} />
+              <RepositoryFilePreview file={contents.data} owner={owner} repo={repo} selectedRef={selectedRef} />
             </div>
           )}
         </div>

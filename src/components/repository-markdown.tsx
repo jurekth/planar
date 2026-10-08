@@ -5,16 +5,7 @@ import remarkGfm from "remark-gfm";
 import { contentsQuery, type RepositoryContent } from "@/api/repositories";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-
-function decodeContent(file: RepositoryContent) {
-  if (file.encoding !== "base64" || !file.content) return null;
-  try {
-    const bytes = Uint8Array.from(atob(file.content.replace(/\s/g, "")), character => character.charCodeAt(0));
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return null;
-  }
-}
+import { decodeUtf8Content, maxPreviewSize, rawFileUrl } from "@/lib/repository-file";
 
 function relativePath(href: string, documentPath: string) {
   if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith("/") || href.startsWith("#")) return null;
@@ -30,7 +21,7 @@ function relativePath(href: string, documentPath: string) {
 export function RepositoryMarkdown({ file, owner, repo, selectedRef }: {
   file: RepositoryContent; owner: string; repo: string; selectedRef: string;
 }) {
-  const markdown = decodeContent(file);
+  const markdown = decodeUtf8Content(file);
   if (markdown === null) return <p className="text-sm text-muted-foreground">This Markdown file cannot be displayed as UTF-8 text. Use View raw to open it.</p>;
 
   return (
@@ -45,7 +36,7 @@ export function RepositoryMarkdown({ file, owner, repo, selectedRef }: {
         img({ src, alt, ...props }) {
           const relative = src && file.path ? relativePath(src, file.path) : null;
           const imageSrc = relative
-            ? `/api/v1/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/raw/${relative.path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(selectedRef)}`
+            ? rawFileUrl(owner, repo, selectedRef, relative.path)
             : src;
           return <img src={imageSrc} alt={alt || ""} loading="lazy" {...props} />;
         },
@@ -65,6 +56,7 @@ export function RepositoryReadme({ owner, repo, selectedRef, path }: {
         {contents.isPending ? <Skeleton className="h-32 w-full" role="status" aria-label="Loading README" />
           : contents.isError ? <div role="alert"><p className="mb-3">{contents.error.message}</p><Button variant="outline" onClick={() => void contents.refetch()}>Try again</Button></div>
           : Array.isArray(contents.data) ? <p className="text-sm text-muted-foreground">README preview unavailable.</p>
+          : (contents.data.size ?? 0) > maxPreviewSize ? <p className="text-sm text-muted-foreground">README is too large to preview. <a className="text-blue-600 hover:underline dark:text-blue-400" href={rawFileUrl(owner, repo, selectedRef, path)}>View raw</a></p>
           : <RepositoryMarkdown file={contents.data} owner={owner} repo={repo} selectedRef={selectedRef} />}
       </div>
     </section>

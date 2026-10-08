@@ -29,7 +29,7 @@ Vite dev proxy loads FORGEJO_DEMO_TOKEN and injects it into /api requests.
 - [x] Add repository dashboard and repository layout with metadata, navigation tabs, branch selection, and clone URL.
 - [x] Add nested file-tree routes and breadcrumbs backed by the contents API and selected ref.
 - [x] Render UTF-8 README Markdown with react-markdown + remark-gfm and relative links/images.
-- [ ] Render source files with shiki and provide image/binary/large-file raw fallbacks.
+- [x] Render source files with shiki and provide image/binary/large-file raw fallbacks.
 - [ ] Add commit history and commit detail with diffs.
 
 ## Phase 3: Issues and pull requests

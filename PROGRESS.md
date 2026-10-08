@@ -51,3 +51,8 @@
 
 - Added react-markdown and remark-gfm, UTF-8 decoding of Forgejo's base64 content, README previews in directory listings, and Markdown rendering on file pages. Relative links resolve within repository tree routes with the selected ref; relative images use the ref-aware raw API endpoint through the existing dev proxy.
 - bun run build passed; Chrome showed the Unicode title, GFM table, loaded banner image, and branch-preserving README/guide links with no console errors. No tests or typecheck were added or run. Next task: source files with shiki and image/binary/large-file raw fallbacks.
+
+## 2026-10-09 — Current-prompt iteration 10: file previews
+
+- Added lazy Shiki highlighting in a custom source panel, image previews through the selected-ref raw API URL, and raw fallbacks for binary or files over 512 KiB. Shared UTF-8 decoding and raw URL helpers also keep README images and file views consistent. User asked for original component design rather than a 1:1 GitHub copy; the source viewer uses its own labeled panel and Vitesse theme.
+- bun run build and bunx tsc --noEmit passed; Chrome displayed highlighted TypeScript and the SVG image on the feature branch, with the raw URLs preserving its ref and no source-view console errors. No tests were added or run. Next task: commit history and detail with diffs.
