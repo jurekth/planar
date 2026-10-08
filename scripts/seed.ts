@@ -57,7 +57,9 @@ async function list(path: string): Promise<any[]> {
 
 async function ensureFile(path: string, content: string, message: string, branch = "main") {
   const endpoint = `${repoPath}/contents/${path.split("/").map(encodeURIComponent).join("/")}`;
-  if (await api("GET", `${endpoint}?ref=${encodeURIComponent(branch)}`, undefined, true)) return;
+  const existing = await api("GET", `${endpoint}?ref=${encodeURIComponent(branch)}`, undefined, true);
+  // An empty repository returns [] even for a file that does not exist yet.
+  if (existing && (!Array.isArray(existing) || existing.length > 0)) return;
   await api("POST", endpoint, { branch, content: Buffer.from(content).toString("base64"), message });
 }
 

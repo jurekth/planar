@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   return (
-    <main className="mx-auto max-w-5xl px-6 py-16">
+    <div>
       <Card className="max-w-xl">
         <CardHeader>
           <CardTitle>
@@ -34,6 +34,6 @@ function Home() {
           </a>
         </CardFooter>
       </Card>
-    </main>
+    </div>
   );
 }

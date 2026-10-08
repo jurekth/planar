@@ -31,3 +31,8 @@
 
 - Added bun run api:generate, converting live Swagger 2.0 with swagger2openapi before openapi-typescript; generated the full src/api/schema.d.ts from localhost:3000/swagger.v1.json and added an openapi-fetch client at /api/v1 with no browser auth. Selected TypeScript 5.9.3 to satisfy the generator's declared ^5.x peer dependency; generation succeeded. No tests or typecheck were added or run.
 - Docker Desktop's Windows CLI now reaches engine 29.2.0; started the existing Compose service with docker.exe --context desktop-linux compose --project-name ayumi -f - up -d < docker-compose.yml. Forgejo 16.0.5 is live at localhost:3000; Linux's default socket is still absent. Demo user/data/token seeding is still pending: use DOCKER_BIN=docker.exe bun run seed as a prerequisite for the next task, the current-user header.
+
+## 2026-10-08 — Current-prompt iteration 6: root layout and current-user header
+
+- Added the shared root layout, home/repositories navigation, and a TanStack Query header backed by typed GET /user, with shadcn avatar/fallback, loading skeletons, and profile-error retry. DOCKER_BIN=docker.exe bun run seed completed after fixing the empty-repository [] response that previously skipped missing seed files; .env remains ignored.
+- Dev server runs at http://127.0.0.1:5173/ (session 92309); its /api/v1/user returned HTTP 200, login demo, and the avatar URL without client auth headers. Opened the app in Chrome and bun run build passed; no tests/typecheck were added or run. Next task: repository dashboard and repository layout with metadata, navigation, branches, and clone URL.
