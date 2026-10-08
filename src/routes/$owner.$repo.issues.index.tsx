@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, CircleDot, MessageCircle } from "lucide-react";
+import { ArrowUpRight, CircleDot, MessageCircle, Plus } from "lucide-react";
 import { issuesQuery } from "@/api/issues";
 import { IssueLabels } from "@/components/issue-content";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/$owner/$repo/issues/")({ component: IssueList });
@@ -15,10 +15,11 @@ function IssueList() {
   const issues = useQuery(issuesQuery(owner, repo, selectedState));
 
   return <section className="space-y-5">
-    <header className="rounded-2xl border bg-gradient-to-br from-orange-50 via-background to-sky-50 px-6 py-7 dark:from-orange-950/20 dark:to-sky-950/20">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.22em] text-orange-700 dark:text-orange-300">Conversation board</p>
-      <h2 className="text-2xl font-semibold">Issues</h2>
-      <p className="mt-2 text-sm text-muted-foreground">Follow ideas, bugs, and decisions for this project.</p>
+    <header className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border bg-gradient-to-br from-orange-50 via-background to-sky-50 px-6 py-7 dark:from-orange-950/20 dark:to-sky-950/20">
+      <div><p className="mb-2 text-xs font-semibold uppercase tracking-[0.22em] text-orange-700 dark:text-orange-300">Conversation board</p>
+        <h2 className="text-2xl font-semibold">Issues</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Follow ideas, bugs, and decisions for this project.</p></div>
+      <Link to="/$owner/$repo/issues/new" params={{ owner, repo }} search={{ ref }} className={buttonVariants()}><Plus className="size-4" aria-hidden="true" />New issue</Link>
     </header>
 
     <nav aria-label="Issue status" className="flex w-fit gap-1 rounded-full bg-muted p-1 text-sm">

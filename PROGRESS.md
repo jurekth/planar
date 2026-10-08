@@ -66,3 +66,8 @@
 
 - Added typed issue list/detail/comment queries, URL-backed open/closed filtering, and in-app issue conversation pages with Markdown bodies, labels, author metadata, and existing comments. The list excludes pull requests and uses a conversation-board layout; the repository tabs now pass only the selected ref so issue filter state stays local to the issues view.
 - bun run build and bunx tsc --noEmit passed. Chrome showed two open issues, one closed issue, preserved the closed filter through detail/back navigation, rendered the open issue's GFM checklist and seeded comment, and reported no console errors. No tests were added or run. Next task: issue creation, comments, and close/reopen mutations.
+
+## 2026-10-09 — Current-prompt iteration 13: issue actions
+
+- Added typed Forgejo mutations for creating issues, posting comments, and closing/reopening issues. The new-issue form and detail-page actions show pending/errors, trim input, and invalidate issue lists, detail, comments, and repository counts as appropriate; status changes also update the issue filter URL so Back returns to the right list.
+- bun run build and bunx tsc --noEmit passed. Chrome created demo issue #5, posted a Markdown comment, closed and reopened it, and showed refreshed counts/list data with no console errors. This disposable issue remains open as a workflow example. No tests were added or run. Next task: read-only pull request list and detail with changed files/diffs.

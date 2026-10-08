@@ -35,7 +35,7 @@ Vite dev proxy loads FORGEJO_DEMO_TOKEN and injects it into /api requests.
 ## Phase 3: Issues and pull requests
 
 - [x] Add issue list with open/closed filtering and issue detail with comments.
-- [ ] Add issue creation, comments, and close/reopen mutations with TanStack Query invalidation.
+- [x] Add issue creation, comments, and close/reopen mutations with TanStack Query invalidation.
 - [ ] Add read-only pull request list and detail with changed files/diffs.
 
 ## Phase 4: Finish the throwaway demo

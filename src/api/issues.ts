@@ -47,3 +47,27 @@ export function issueCommentsQuery(owner: string, repo: string, index: number) {
     retry: 1,
   });
 }
+
+export async function createIssue(owner: string, repo: string, title: string, body: string) {
+  const { data, error, response } = await api.POST("/repos/{owner}/{repo}/issues", {
+    params: { path: { owner, repo } }, body: { title, body },
+  });
+  if (!response.ok || error || !data?.number) throw new Error("Could not create this issue.");
+  return data;
+}
+
+export async function createIssueComment(owner: string, repo: string, index: number, body: string) {
+  const { data, error, response } = await api.POST("/repos/{owner}/{repo}/issues/{index}/comments", {
+    params: { path: { owner, repo, index } }, body: { body },
+  });
+  if (!response.ok || error || !data) throw new Error("Could not post this comment.");
+  return data;
+}
+
+export async function setIssueState(owner: string, repo: string, index: number, state: IssueState) {
+  const { data, error, response } = await api.PATCH("/repos/{owner}/{repo}/issues/{index}", {
+    params: { path: { owner, repo, index } }, body: { state },
+  });
+  if (!response.ok || error || !data) throw new Error(`Could not ${state === "closed" ? "close" : "reopen"} this issue.`);
+  return data;
+}

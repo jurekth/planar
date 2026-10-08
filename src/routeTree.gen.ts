@@ -19,6 +19,7 @@ import { Route as OwnerRepoCommitsIndexRouteImport } from './routes/$owner.$repo
 import { Route as OwnerRepoCommitsShaRouteImport } from './routes/$owner.$repo.commits.$sha'
 import { Route as OwnerRepoIssuesIndexRouteImport } from './routes/$owner.$repo.issues.index'
 import { Route as OwnerRepoIssuesNumberRouteImport } from './routes/$owner.$repo.issues.$number'
+import { Route as OwnerRepoIssuesNewRouteImport } from './routes/$owner.$repo.issues.new'
 import { Route as OwnerRepoTreeSplatRouteImport } from './routes/$owner.$repo.tree.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -71,6 +72,11 @@ const OwnerRepoIssuesNumberRoute = OwnerRepoIssuesNumberRouteImport.update({
   path: '/$number',
   getParentRoute: () => OwnerRepoIssuesRoute,
 } as any)
+const OwnerRepoIssuesNewRoute = OwnerRepoIssuesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => OwnerRepoIssuesRoute,
+} as any)
 const OwnerRepoTreeSplatRoute = OwnerRepoTreeSplatRouteImport.update({
   id: '/tree/$',
   path: '/tree/$',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/$owner/$repo/': typeof OwnerRepoIndexRoute
   '/$owner/$repo/commits/$sha': typeof OwnerRepoCommitsShaRoute
   '/$owner/$repo/issues/$number': typeof OwnerRepoIssuesNumberRoute
+  '/$owner/$repo/issues/new': typeof OwnerRepoIssuesNewRoute
   '/$owner/$repo/tree/$': typeof OwnerRepoTreeSplatRoute
   '/$owner/$repo/commits/': typeof OwnerRepoCommitsIndexRoute
   '/$owner/$repo/issues/': typeof OwnerRepoIssuesIndexRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/$owner/$repo': typeof OwnerRepoIndexRoute
   '/$owner/$repo/commits/$sha': typeof OwnerRepoCommitsShaRoute
   '/$owner/$repo/issues/$number': typeof OwnerRepoIssuesNumberRoute
+  '/$owner/$repo/issues/new': typeof OwnerRepoIssuesNewRoute
   '/$owner/$repo/tree/$': typeof OwnerRepoTreeSplatRoute
   '/$owner/$repo/commits': typeof OwnerRepoCommitsIndexRoute
   '/$owner/$repo/issues': typeof OwnerRepoIssuesIndexRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/$owner/$repo/': typeof OwnerRepoIndexRoute
   '/$owner/$repo/commits/$sha': typeof OwnerRepoCommitsShaRoute
   '/$owner/$repo/issues/$number': typeof OwnerRepoIssuesNumberRoute
+  '/$owner/$repo/issues/new': typeof OwnerRepoIssuesNewRoute
   '/$owner/$repo/tree/$': typeof OwnerRepoTreeSplatRoute
   '/$owner/$repo/commits/': typeof OwnerRepoCommitsIndexRoute
   '/$owner/$repo/issues/': typeof OwnerRepoIssuesIndexRoute
@@ -125,6 +134,7 @@ export interface FileRouteTypes {
     | '/$owner/$repo/'
     | '/$owner/$repo/commits/$sha'
     | '/$owner/$repo/issues/$number'
+    | '/$owner/$repo/issues/new'
     | '/$owner/$repo/tree/$'
     | '/$owner/$repo/commits/'
     | '/$owner/$repo/issues/'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
     | '/$owner/$repo'
     | '/$owner/$repo/commits/$sha'
     | '/$owner/$repo/issues/$number'
+    | '/$owner/$repo/issues/new'
     | '/$owner/$repo/tree/$'
     | '/$owner/$repo/commits'
     | '/$owner/$repo/issues'
@@ -148,6 +159,7 @@ export interface FileRouteTypes {
     | '/$owner/$repo/'
     | '/$owner/$repo/commits/$sha'
     | '/$owner/$repo/issues/$number'
+    | '/$owner/$repo/issues/new'
     | '/$owner/$repo/tree/$'
     | '/$owner/$repo/commits/'
     | '/$owner/$repo/issues/'
@@ -230,6 +242,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerRepoIssuesNumberRouteImport
       parentRoute: typeof OwnerRepoIssuesRoute
     }
+    '/$owner/$repo/issues/new': {
+      id: '/$owner/$repo/issues/new'
+      path: '/new'
+      fullPath: '/$owner/$repo/issues/new'
+      preLoaderRoute: typeof OwnerRepoIssuesNewRouteImport
+      parentRoute: typeof OwnerRepoIssuesRoute
+    }
     '/$owner/$repo/tree/$': {
       id: '/$owner/$repo/tree/$'
       path: '/tree/$'
@@ -255,11 +274,13 @@ const OwnerRepoCommitsRouteWithChildren =
 
 interface OwnerRepoIssuesRouteChildren {
   OwnerRepoIssuesNumberRoute: typeof OwnerRepoIssuesNumberRoute
+  OwnerRepoIssuesNewRoute: typeof OwnerRepoIssuesNewRoute
   OwnerRepoIssuesIndexRoute: typeof OwnerRepoIssuesIndexRoute
 }
 
 const OwnerRepoIssuesRouteChildren: OwnerRepoIssuesRouteChildren = {
   OwnerRepoIssuesNumberRoute: OwnerRepoIssuesNumberRoute,
+  OwnerRepoIssuesNewRoute: OwnerRepoIssuesNewRoute,
   OwnerRepoIssuesIndexRoute: OwnerRepoIssuesIndexRoute,
 }
 
