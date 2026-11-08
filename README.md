@@ -52,7 +52,42 @@ This is a local development setup, not a production authentication flow. The pro
   Ctrl/Cmd+Shift+Enter requests changes locally. These actions never call a
   runtime backend.
 
-Run `bun run build` and `bunx tsc --noEmit --noUnusedLocals --noUnusedParameters`
-for frontend checks. No lint or unit-test scripts were configured in this repo.
+Run `bun run build`, `bun run lint` and `bun test` for frontend checks.
 The migration inventory, source measurements, screenshots and browser checks
 are documented in [DESIGN_MIGRATION.md](DESIGN_MIGRATION.md).
+
+## Teams, automation rules and workflow graphs
+
+New orchestration surfaces are frontend-only and **off by default**:
+
+- `/attention?mock=1`: routed decisions, claims, handoffs, escalation and safe
+  bulk dependency reviews. Switch sample people to check role/quorum gates.
+- `/tasks?mock=1`: team and source filters, sample PR evidence, diff-line threads
+  and a task's pinned workflow pipeline.
+- `/team-settings?mock=1`: member roles, approver roles, team defaults, personal
+  notifications, shared policies and the global automation pause switch.
+- `/automations?mock=1`: rules, upcoming sample schedule slots, creation/editing,
+  dry-run candidates, usage/budgets, manual parameters and simulated run history.
+- `/workflows?mock=1`: templates and versioned definitions. The editor includes
+  graph/outline, property inspectors, validation, ports, input variables,
+  undo/redo, JSON import/export, version comparison/restore and simulation.
+- `/workflow-run/WR-1?mock=1`: pinned run, human checkpoint, logs, evidence,
+  approvals and local operator actions. Other fixtures cover parallel work,
+  exhausted retries, over-budget work and an older version.
+- `/workflow/large?mock=1`: 63-node stress fixture. Only visible graph elements
+  are rendered. Arrow keys navigate, Enter focuses the inspector, `/` adds a
+  node, `C` connects, Ctrl/Cmd+D duplicates, Ctrl/Cmd+C/V copies/pastes, and
+  Ctrl/Cmd+Z / Shift+Z undo/redo. Cmd+K adds/searches nodes and workflow actions.
+
+React Flow (`@xyflow/react`, MIT) is loaded with graph/editor routes. Its UI is
+styled with the existing tokens; the serialized definition has no library types.
+All new writes update React state only and reset on reload. Simulation does not
+execute prompts, tools, cron, webhooks, merges, deployments or notifications.
+Real Forgejo screens continue to use real APIs even when mock mode is enabled.
+
+`bun run lint` runs strict TypeScript/no-unused checks. `bun test` covers approval
+eligibility/quorum, graph/policy validation, serialization, trigger matching,
+schedules, skipped-run guards and parallel/loop simulation. `bun run
+contract:generate` regenerates [BACKEND_CONTRACT.md](BACKEND_CONTRACT.md) from the
+shared domain types. [PRODUCT_CHANGES.md](PRODUCT_CHANGES.md) tracks implementation
+and [PRODUCT_VERIFICATION.md](PRODUCT_VERIFICATION.md) records checks and limits.
