@@ -40,7 +40,7 @@ function Pipeline() {
     tab === "deployments"
       ? deployments
       : tab === "approvals"
-        ? runs.filter((r) => r.status === "review")
+        ? runs.filter((r) => (decisions[r.id] || r.status) === "review")
         : runs;
   const rows = mock
     ? data.filter(
@@ -51,9 +51,8 @@ function Pipeline() {
     : [];
   function decide(next: PipelineStatus) {
     if (!selected) return;
-    /* Sample actions only update local state; there is no backend approval endpoint. */ setDecisions(
-      (d) => ({ ...d, [selected.id]: next }),
-    );
+    // Sample actions update local state; there is no backend approval endpoint.
+    setDecisions((d) => ({ ...d, [selected.id]: next }));
     toast(
       next === "verified"
         ? "Sample approved locally"
@@ -137,7 +136,13 @@ function Pipeline() {
                     ? "No deployments yet"
                     : "Nothing awaiting approval"
             }
-            description="This workspace has no runtime or verification service connected."
+            description={
+              mock
+                ? tab === "approvals" && !filter && status === "all"
+                  ? "All sample approvals have been reviewed."
+                  : "Try another search or status."
+                : "No runtime or verification data is available for this workspace."
+            }
           />
           {!mock && (
             <div className="text-center">

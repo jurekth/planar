@@ -55,13 +55,13 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: 4px;
+  --radius-md: 6px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
 }
 
 @layer base {
@@ -85,7 +85,7 @@
     @apply min-w-max p-4 leading-6;
   }
   .repository-markdown {
-    @apply text-sm leading-7;
+    @apply text-base leading-6;
   }
   .repository-markdown > :first-child {
     @apply mt-0;
@@ -382,19 +382,18 @@
   .app-dialog {
     position: fixed;
     margin: 12vh auto auto;
-    width: min(640px, calc(100vw - 32px));
+    width: min(var(--dialog-width), calc(100vw - 32px));
     max-height: 76dvh;
     padding: 0;
     border: 1px solid var(--input);
-    border-radius: 10px;
+    border-radius: var(--dialog-radius);
     background: var(--popover);
     color: var(--foreground);
     box-shadow: var(--shadow-modal);
-    animation: dialog-enter var(--speed-quick) var(--ease-out);
+    animation: dialog-enter var(--speed-regular) var(--ease-out);
   }
   .app-dialog::backdrop {
     background: var(--overlay);
-    backdrop-filter: blur(2px);
   }
   .dialog-heading {
     display: flex;
@@ -424,7 +423,7 @@
     min-width: 0;
     background: transparent;
     outline: none;
-    font-size: 15px;
+    font-size: var(--text-small);
   }
   .command-results {
     max-height: 360px;
@@ -844,14 +843,6 @@
     display: grid;
     gap: 16px;
   }
-  .issue-create-form .issue-title-input {
-    border: 0;
-    background: transparent;
-    height: 40px;
-    padding: 0;
-    font-size: var(--text-large);
-    box-shadow: none;
-  }
   .issue-create-form textarea {
     background: transparent;
     padding: 0;
@@ -1184,7 +1175,7 @@
     border: 1px solid var(--input);
     box-shadow: var(--shadow-menu);
     border-radius: var(--radius);
-    animation: dialog-enter var(--speed-quick) var(--ease-out);
+    animation: dialog-enter var(--speed-regular) var(--ease-out);
   }
 }
 @layer components {
@@ -1211,34 +1202,6 @@
     border-radius: 4px;
     font-weight: 600;
     font-size: 12px;
-  }
-  .tooltip-trigger {
-    position: relative;
-    display: inline-flex;
-  }
-  .app-tooltip {
-    visibility: hidden;
-    opacity: 0;
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 8px);
-    transform: translateX(-50%);
-    background: var(--popover);
-    border: 1px solid var(--input);
-    border-radius: 5px;
-    padding: 4px 8px;
-    white-space: nowrap;
-    font-size: var(--text-mini);
-    box-shadow: var(--shadow-menu);
-    pointer-events: none;
-    z-index: var(--z-popover);
-    transition: opacity var(--speed-quick) var(--ease-out);
-  }
-  .tooltip-trigger:hover .app-tooltip,
-  .tooltip-trigger:focus-within .app-tooltip {
-    visibility: visible;
-    opacity: 1;
-    transition-delay: var(--speed-regular);
   }
   .sidebar-link {
     color: var(--sidebar-foreground);
@@ -1431,5 +1394,67 @@
     .current-user-label {
       display: none;
     }
+  }
+}
+
+@layer components {
+  .tooltip-popup {
+    background: var(--popover);
+    color: var(--foreground);
+    border: 1px solid var(--input);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: var(--text-mini);
+    box-shadow: var(--shadow-menu);
+    transition: opacity var(--speed-quick) var(--ease-out);
+  }
+  .tooltip-popup[data-starting-style],
+  .tooltip-popup[data-ending-style] {
+    opacity: 0;
+  }
+  .property-picker {
+    min-width: 120px;
+    background: transparent;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    outline: none;
+  }
+  .property-picker:hover,
+  .property-picker:focus-visible {
+    background: var(--muted);
+    border-color: var(--input);
+  }
+}
+@layer components {
+  .workspace-menu {
+    max-height: min(480px, calc(100dvh - 72px));
+    overflow-y: auto;
+  }
+  .issue-rows .row-id {
+    width: 44px;
+  }
+  .app-shell {
+    transition: grid-template-columns var(--speed-regular) var(--ease-out);
+  }
+  .app-shell:has(.sidebar-resizer:active) {
+    transition: none;
+  }
+  @media (max-width: 700px) {
+    .issue-rows .row-id {
+      width: 24px;
+    }
+  }
+}
+
+@layer components {
+  .command-dialog::backdrop {
+    background: transparent;
+  }
+  .icon-button {
+    border-radius: 9999px;
+  }
+  .workspace-switcher > a.icon-button {
+    border: 1px solid var(--input);
   }
 }

@@ -192,7 +192,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         )}
         {search && owner && repo && (
           <>
-            <p className="menu-label">Issues in {repo}</p>
+            <p className="menu-label">Open issues in {repo}</p>
             {issues.isPending ? (
               <p className="menu-message">Loading issues…</p>
             ) : issues.isError ? (

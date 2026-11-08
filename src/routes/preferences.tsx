@@ -9,14 +9,13 @@ export const Route = createFileRoute("/preferences")({
 function Preferences() {
   const [section, setSection] = useState("appearance");
   const [light, setLight] = useState(
-    () => localStorage.getItem("ayumi-theme") === "light",
+    () => localStorage.getItem("ayumi-theme") !== "dark",
   );
   const [reduced, setReduced] = useState(
     () => localStorage.getItem("ayumi-reduced-motion") === "true",
   );
   useEffect(() => {
-    const sync = () =>
-      setLight(localStorage.getItem("ayumi-theme") === "light");
+    const sync = () => setLight(localStorage.getItem("ayumi-theme") !== "dark");
     window.addEventListener("ayumi-theme-changed", sync);
     return () => window.removeEventListener("ayumi-theme-changed", sync);
   }, []);
@@ -111,8 +110,8 @@ function Preferences() {
               <h2>Keyboard shortcuts</h2>
               <p>Move through your workspace without leaving the keyboard.</p>
               {[
-                ["Search and commands", "Ctrl / ⌘ K"],
-                ["Toggle sidebar", "Ctrl / ⌘ \\"],
+                ["Search and commands", "Ctrl / Cmd K"],
+                ["Toggle sidebar", "Ctrl / Cmd \\"],
                 ["Close dialog or menu", "Esc"],
                 ["Navigate commands", "↑ ↓"],
                 ["Open command", "Enter"],

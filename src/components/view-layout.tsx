@@ -75,11 +75,11 @@ export function GroupHeading({
 }) {
   return (
     <div className="group-heading">
+      {children}
       <span>{title}</span>
       {count !== undefined && (
         <span className="text-muted-foreground">{count}</span>
       )}
-      {children}
     </div>
   );
 }

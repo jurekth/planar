@@ -4,6 +4,7 @@ import {
   Circle,
   CircleDashed,
   CircleDot,
+  Ellipsis,
   Clock3,
   LoaderCircle,
   Pause,
@@ -73,7 +74,7 @@ export function PriorityIcon({
       {priority === "urgent" ? (
         "!"
       ) : priority === "none" ? (
-        "⋯"
+        <Ellipsis className="size-4" aria-hidden="true" />
       ) : (
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
           {[0, 1, 2].map((i) => (

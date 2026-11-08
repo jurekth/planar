@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { ToastRegion } from "@/components/toast";
 import { CommandPalette } from "@/components/command-palette";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "@tanstack/react-router";
+import { Link, useParams, useSearch } from "@tanstack/react-router";
 import {
   Settings2,
   Bot,
@@ -94,17 +94,34 @@ function CurrentUser() {
 
 export function SiteHeader({ children }: { children: React.ReactNode }) {
   const params = useParams({ strict: false });
-  const owner = params.owner || "demo";
-  const repo = params.repo || "hello-forgejo";
+  const { ref } = useSearch({ strict: false });
+  const repositories = useQuery({
+    queryKey: ["repositories"],
+    queryFn: async ({ signal }) => {
+      const { data, error, response } = await api.GET("/user/repos", {
+        params: { query: { limit: 50, order_by: "recentupdate" } },
+        signal,
+      });
+      if (!response.ok || error || !data)
+        throw new Error("Could not load projects.");
+      return data;
+    },
+    retry: 1,
+  });
+  const owner = params.owner || repositories.data?.[0]?.owner?.login || "";
+  const repo = params.repo || repositories.data?.[0]?.name || "";
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem("ayumi-sidebar-collapsed") === "true",
   );
-  const [width, setWidth] = useState(
-    () => Number(localStorage.getItem("ayumi-sidebar-width")) || 244,
+  const [width, setWidth] = useState(() =>
+    Math.max(
+      200,
+      Math.min(330, Number(localStorage.getItem("ayumi-sidebar-width")) || 244),
+    ),
   );
   const [search, setSearch] = useState(false);
   const [light, setLight] = useState(
-    () => localStorage.getItem("ayumi-theme") === "light",
+    () => localStorage.getItem("ayumi-theme") !== "dark",
   );
   const [projectsOpen, setProjectsOpen] = useState(true);
   useEffect(() => {
@@ -188,6 +205,40 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
               <Link to="/">All projects</Link>
               <Link to="/preferences">Preferences</Link>
               <Link to="/design-system">Interface foundations</Link>
+              <p className="menu-label">Projects</p>
+              {repositories.isPending ? (
+                <p className="menu-label" role="status">
+                  Loading projects…
+                </p>
+              ) : repositories.isError ? (
+                <button onClick={() => void repositories.refetch()}>
+                  Could not load projects. Retry
+                </button>
+              ) : repositories.data.length === 0 ? (
+                <p className="menu-label">No projects available</p>
+              ) : (
+                repositories.data.map(
+                  (project) =>
+                    project.owner?.login &&
+                    project.name && (
+                      <Link
+                        key={project.id}
+                        to="/$owner/$repo"
+                        params={{
+                          owner: project.owner.login,
+                          repo: project.name,
+                        }}
+                        onClick={(event) => {
+                          const menu = event.currentTarget.closest("details");
+                          if (menu) menu.open = false;
+                        }}
+                      >
+                        <Box className="size-4" />
+                        <span className="truncate">{project.name}</span>
+                      </Link>
+                    ),
+                )
+              )}
               <button onClick={() => setLight(!light)}>
                 {light ? <Moon /> : <Sun />}Use {light ? "dark" : "light"}{" "}
                 appearance
@@ -202,15 +253,18 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
           >
             <Search />
           </button>
-          <Link
-            to="/$owner/$repo/issues/new"
-            params={{ owner, repo }}
-            className="icon-button sidebar-label"
-            title="New issue"
-            aria-label="New issue"
-          >
-            <SquarePen />
-          </Link>
+          {owner && repo && (
+            <Link
+              to="/$owner/$repo/issues/new"
+              params={{ owner, repo }}
+              search={{ ref }}
+              className="icon-button sidebar-label"
+              title="New issue"
+              aria-label="New issue"
+            >
+              <SquarePen />
+            </Link>
+          )}
         </div>
         <div className="sidebar-scroll">
           <nav aria-label="Workspace">
@@ -230,7 +284,7 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
             >
               <Search />
               <span className="sidebar-label">Search</span>
-              <kbd className="sidebar-label ml-auto">⌘ K</kbd>
+              <kbd className="sidebar-label ml-auto">Ctrl K</kbd>
             </button>
           </nav>
           <nav aria-label="Delivery pipeline" className="mt-3">
@@ -262,80 +316,88 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
               <span className="sidebar-label">Deployments</span>
             </Link>
           </nav>
-          <div className="sidebar-section">
-            <button
-              aria-label="Toggle project navigation"
-              className="sidebar-section-title"
-              onClick={() => setProjectsOpen(!projectsOpen)}
-              aria-expanded={projectsOpen}
-            >
-              <span className="sidebar-label">Project</span>
-              <ChevronDown
-                className={`size-3 ${projectsOpen ? "" : "-rotate-90"}`}
-              />
-            </button>
-            {projectsOpen && (
-              <nav aria-label="Project">
-                <Link
-                  to="/$owner/$repo/plan"
-                  params={{ owner, repo }}
-                  aria-label={`Project ${repo}`}
-                  className="sidebar-link project-identity"
-                >
-                  <Box />
-                  <span className="sidebar-label truncate">{repo}</span>
-                </Link>
-                <div className="sidebar-subnav">
+          {owner && repo && (
+            <div className="sidebar-section">
+              <button
+                aria-label="Toggle project navigation"
+                className="sidebar-section-title"
+                onClick={() => setProjectsOpen(!projectsOpen)}
+                aria-expanded={projectsOpen}
+              >
+                <span className="sidebar-label">Project</span>
+                <ChevronDown
+                  className={`size-3 ${projectsOpen ? "" : "-rotate-90"}`}
+                />
+              </button>
+              {projectsOpen && (
+                <nav aria-label="Project">
                   <Link
                     to="/$owner/$repo/plan"
                     params={{ owner, repo }}
-                    className={navClass}
-                    aria-label="Overview"
+                    search={{ ref }}
+                    aria-label={`Project ${repo}`}
+                    className="sidebar-link project-identity"
                   >
-                    <Columns3 />
-                    <span className="sidebar-label">Overview</span>
+                    <Box />
+                    <span className="sidebar-label truncate">{repo}</span>
                   </Link>
-                  <Link
-                    to="/$owner/$repo/issues"
-                    params={{ owner, repo }}
-                    className={navClass}
-                    aria-label="Issues"
-                  >
-                    <CircleDot />
-                    <span className="sidebar-label">Issues</span>
-                  </Link>
-                  <Link
-                    to="/$owner/$repo/pulls"
-                    params={{ owner, repo }}
-                    className={navClass}
-                    aria-label="Pull requests"
-                  >
-                    <GitPullRequest />
-                    <span className="sidebar-label">Pull requests</span>
-                  </Link>
-                  <Link
-                    to="/$owner/$repo"
-                    params={{ owner, repo }}
-                    activeOptions={{ exact: true }}
-                    className={navClass}
-                    aria-label="Repository"
-                  >
-                    <Code2 />
-                    <span className="sidebar-label">Repository</span>
-                  </Link>
-                  <Link
-                    to="/$owner/$repo/commits"
-                    params={{ owner, repo }}
-                    className={navClass}
-                    aria-label="Commits"
-                  >
-                    <GitCommitHorizontal />
-                    <span className="sidebar-label">Commits</span>
-                  </Link>
-                </div>
-              </nav>
-            )}
-          </div>
+                  <div className="sidebar-subnav">
+                    <Link
+                      to="/$owner/$repo/plan"
+                      params={{ owner, repo }}
+                      search={{ ref }}
+                      className={navClass}
+                      aria-label="Overview"
+                    >
+                      <Columns3 />
+                      <span className="sidebar-label">Overview</span>
+                    </Link>
+                    <Link
+                      to="/$owner/$repo/issues"
+                      params={{ owner, repo }}
+                      search={{ ref }}
+                      className={navClass}
+                      aria-label="Issues"
+                    >
+                      <CircleDot />
+                      <span className="sidebar-label">Issues</span>
+                    </Link>
+                    <Link
+                      to="/$owner/$repo/pulls"
+                      params={{ owner, repo }}
+                      search={{ ref }}
+                      className={navClass}
+                      aria-label="Pull requests"
+                    >
+                      <GitPullRequest />
+                      <span className="sidebar-label">Pull requests</span>
+                    </Link>
+                    <Link
+                      to="/$owner/$repo"
+                      params={{ owner, repo }}
+                      search={{ ref }}
+                      activeOptions={{ exact: true }}
+                      className={navClass}
+                      aria-label="Repository"
+                    >
+                      <Code2 />
+                      <span className="sidebar-label">Repository</span>
+                    </Link>
+                    <Link
+                      to="/$owner/$repo/commits"
+                      params={{ owner, repo }}
+                      search={{ ref }}
+                      className={navClass}
+                      aria-label="Commits"
+                    >
+                      <GitCommitHorizontal />
+                      <span className="sidebar-label">Commits</span>
+                    </Link>
+                  </div>
+                </nav>
+              )}
+            </div>
+          )}
         </div>
         <div className="sidebar-bottom">
           <CurrentUser />
@@ -374,14 +436,14 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
             aria-orientation="vertical"
             aria-valuenow={width}
             aria-valuemin={200}
-            aria-valuemax={360}
+            aria-valuemax={330}
             tabIndex={0}
             onKeyDown={(e) => {
               if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                 e.preventDefault();
                 const w = Math.max(
                   200,
-                  Math.min(360, width + (e.key === "ArrowRight" ? 8 : -8)),
+                  Math.min(330, width + (e.key === "ArrowRight" ? 8 : -8)),
                 );
                 setWidth(w);
                 localStorage.setItem("ayumi-sidebar-width", String(w));
@@ -392,7 +454,7 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
             }}
             onPointerMove={(e) => {
               if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                const w = Math.max(200, Math.min(360, e.clientX));
+                const w = Math.max(200, Math.min(330, e.clientX));
                 setWidth(w);
                 localStorage.setItem("ayumi-sidebar-width", String(w));
               }

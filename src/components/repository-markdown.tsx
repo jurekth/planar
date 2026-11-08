@@ -1,3 +1,4 @@
+import { MarkdownListItem } from "@/components/markdown-list-item";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import Markdown from "react-markdown";
@@ -55,6 +56,7 @@ export function RepositoryMarkdown({
       <Markdown
         remarkPlugins={[remarkGfm]}
         components={{
+          li: MarkdownListItem,
           a({ href, children, ...props }) {
             const relative =
               href && file.path ? relativePath(href, file.path) : null;
