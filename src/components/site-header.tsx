@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { WorkspaceControls } from "@/components/workspace-controls";
 import { ToastRegion } from "@/components/toast";
 import { CommandPalette } from "@/components/command-palette";
 import { useQuery } from "@tanstack/react-query";
@@ -266,6 +267,7 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
             </Link>
           )}
         </div>
+        <WorkspaceControls />
         <div className="sidebar-scroll">
           <nav aria-label="Workspace">
             <Link
@@ -288,6 +290,9 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
             </button>
           </nav>
           <nav aria-label="Delivery pipeline" className="mt-3">
+            <Link to="/team-settings" className={navClass}><Settings2/><span className="sidebar-label">Team settings</span></Link>
+            <Link to="/workload" className={navClass}><Bot/><span className="sidebar-label">Team workload</span></Link>
+            <Link to="/attention" className={navClass}><CheckCheck/><span className="sidebar-label">Attention</span></Link>
             <Link
               to="/pipeline"
               search={{ tab: "approvals" }}

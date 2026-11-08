@@ -10,9 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AttentionRouteImport } from './routes/attention'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as PipelineRouteImport } from './routes/pipeline'
 import { Route as PreferencesRouteImport } from './routes/preferences'
+import { Route as TeamSettingsRouteImport } from './routes/team-settings'
+import { Route as WorkloadRouteImport } from './routes/workload'
 import { Route as OwnerRepoRouteImport } from './routes/$owner.$repo'
 import { Route as OwnerRepoIndexRouteImport } from './routes/$owner.$repo.index'
 import { Route as OwnerRepoCommitsRouteImport } from './routes/$owner.$repo.commits'
@@ -33,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AttentionRoute = AttentionRouteImport.update({
+  id: '/attention',
+  path: '/attention',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DesignSystemRoute = DesignSystemRouteImport.update({
   id: '/design-system',
   path: '/design-system',
@@ -46,6 +54,16 @@ const PipelineRoute = PipelineRouteImport.update({
 const PreferencesRoute = PreferencesRouteImport.update({
   id: '/preferences',
   path: '/preferences',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamSettingsRoute = TeamSettingsRouteImport.update({
+  id: '/team-settings',
+  path: '/team-settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkloadRoute = WorkloadRouteImport.update({
+  id: '/workload',
+  path: '/workload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OwnerRepoRoute = OwnerRepoRouteImport.update({
@@ -121,9 +139,12 @@ const OwnerRepoTreeSplatRoute = OwnerRepoTreeSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/attention': typeof AttentionRoute
   '/design-system': typeof DesignSystemRoute
   '/pipeline': typeof PipelineRoute
   '/preferences': typeof PreferencesRoute
+  '/team-settings': typeof TeamSettingsRoute
+  '/workload': typeof WorkloadRoute
   '/$owner/$repo': typeof OwnerRepoRouteWithChildren
   '/$owner/$repo/commits': typeof OwnerRepoCommitsRouteWithChildren
   '/$owner/$repo/issues': typeof OwnerRepoIssuesRouteWithChildren
@@ -141,9 +162,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/attention': typeof AttentionRoute
   '/design-system': typeof DesignSystemRoute
   '/pipeline': typeof PipelineRoute
   '/preferences': typeof PreferencesRoute
+  '/team-settings': typeof TeamSettingsRoute
+  '/workload': typeof WorkloadRoute
   '/$owner/$repo/plan': typeof OwnerRepoPlanRoute
   '/$owner/$repo': typeof OwnerRepoIndexRoute
   '/$owner/$repo/commits/$sha': typeof OwnerRepoCommitsShaRoute
@@ -158,9 +182,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/attention': typeof AttentionRoute
   '/design-system': typeof DesignSystemRoute
   '/pipeline': typeof PipelineRoute
   '/preferences': typeof PreferencesRoute
+  '/team-settings': typeof TeamSettingsRoute
+  '/workload': typeof WorkloadRoute
   '/$owner/$repo': typeof OwnerRepoRouteWithChildren
   '/$owner/$repo/commits': typeof OwnerRepoCommitsRouteWithChildren
   '/$owner/$repo/issues': typeof OwnerRepoIssuesRouteWithChildren
@@ -180,9 +207,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/attention'
     | '/design-system'
     | '/pipeline'
     | '/preferences'
+    | '/team-settings'
+    | '/workload'
     | '/$owner/$repo'
     | '/$owner/$repo/commits'
     | '/$owner/$repo/issues'
@@ -200,9 +230,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/attention'
     | '/design-system'
     | '/pipeline'
     | '/preferences'
+    | '/team-settings'
+    | '/workload'
     | '/$owner/$repo/plan'
     | '/$owner/$repo'
     | '/$owner/$repo/commits/$sha'
@@ -216,9 +249,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/attention'
     | '/design-system'
     | '/pipeline'
     | '/preferences'
+    | '/team-settings'
+    | '/workload'
     | '/$owner/$repo'
     | '/$owner/$repo/commits'
     | '/$owner/$repo/issues'
@@ -237,9 +273,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AttentionRoute: typeof AttentionRoute
   DesignSystemRoute: typeof DesignSystemRoute
   PipelineRoute: typeof PipelineRoute
   PreferencesRoute: typeof PreferencesRoute
+  TeamSettingsRoute: typeof TeamSettingsRoute
+  WorkloadRoute: typeof WorkloadRoute
   OwnerRepoRoute: typeof OwnerRepoRouteWithChildren
 }
 
@@ -250,6 +289,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/attention': {
+      id: '/attention'
+      path: '/attention'
+      fullPath: '/attention'
+      preLoaderRoute: typeof AttentionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/design-system': {
@@ -271,6 +317,20 @@ declare module '@tanstack/react-router' {
       path: '/preferences'
       fullPath: '/preferences'
       preLoaderRoute: typeof PreferencesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/team-settings': {
+      id: '/team-settings'
+      path: '/team-settings'
+      fullPath: '/team-settings'
+      preLoaderRoute: typeof TeamSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workload': {
+      id: '/workload'
+      path: '/workload'
+      fullPath: '/workload'
+      preLoaderRoute: typeof WorkloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$owner/$repo': {
@@ -441,9 +501,12 @@ const OwnerRepoRouteWithChildren = OwnerRepoRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AttentionRoute: AttentionRoute,
   DesignSystemRoute: DesignSystemRoute,
   PipelineRoute: PipelineRoute,
   PreferencesRoute: PreferencesRoute,
+  TeamSettingsRoute: TeamSettingsRoute,
+  WorkloadRoute: WorkloadRoute,
   OwnerRepoRoute: OwnerRepoRouteWithChildren,
 }
 export const routeTree = rootRouteImport

@@ -4,6 +4,7 @@ import {
   Outlet,
   retainSearchParams,
 } from "@tanstack/react-router";
+import { WorkspaceProvider } from "@/mocks/workspace-store";
 import { SiteHeader } from "@/components/site-header";
 import { PageLoading, PageState, QueryFailure } from "@/components/page-state";
 
@@ -38,7 +39,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootLayout() {
   const { preview } = Route.useSearch();
   return (
-    <SiteHeader>
+    <WorkspaceProvider><SiteHeader>
       <main id="main-content" tabIndex={-1}>
         {preview ? (
           <>
@@ -66,6 +67,6 @@ function RootLayout() {
           <Outlet />
         )}
       </main>
-    </SiteHeader>
+    </SiteHeader></WorkspaceProvider>
   );
 }

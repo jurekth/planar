@@ -1470,3 +1470,20 @@
     margin-left: 4px;
   }
 }
+
+/* Team surfaces share the existing shell and Linear density tokens. */
+.team-controls { padding: 0 12px 12px; display: grid; gap: 8px; }
+.team-controls label { display: grid; gap: 4px; color: var(--muted-foreground); font-size: var(--text-mini); }
+.team-controls select, .workspace-form :is(input,select,textarea) { background: var(--background); border: 1px solid var(--input); border-radius: 4px; min-height: var(--control-height); padding: 4px 8px; color: var(--foreground); max-width: 100%; }
+.team-controls select { width: 100%; }
+.workspace-form { display: grid; gap: 12px; }
+.workspace-form label { display: grid; gap: 6px; }
+.workspace-form textarea { min-height: 80px; }
+.origin-badge { display: inline-block; color: var(--muted-foreground); font-size: var(--text-mini); }
+.attention-row { min-height: 64px; height: auto; padding-block: 8px; }
+.attention-row .row-title { overflow: hidden; }
+.attention-color { color: var(--status-review); }
+.overdue { display: inline-flex; align-items: center; gap: 4px; color: var(--status-blocked); font-size: var(--text-mini); }
+.activity-thread { border-top: 1px solid var(--border); padding: 12px 0; }
+button:disabled { opacity: .45; }
+@media(max-width:700px) { .attention-row { flex-wrap: wrap; } .attention-row .row-title { flex-basis: 65%; } .list-toolbar { flex-wrap: wrap; height: auto; min-height: var(--toolbar-height); gap: 8px; padding-block: 8px; } }
