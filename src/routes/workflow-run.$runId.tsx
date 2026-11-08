@@ -1,0 +1,404 @@
+/** Mock-only actions mutate local WorkspaceProvider state; no backend commands are sent. */
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { lazy, Suspense, useState } from "react";
+import { useWorkspace } from "@/mocks/workspace-store";
+import { policies } from "@/mocks/workspace";
+import { approvalPermission, approvalSatisfied } from "@/lib/permissions";
+import { pinnedDefinition } from "@/lib/workflow";
+import { ViewHeader } from "@/components/view-layout";
+import { PageLoading, PageState } from "@/components/page-state";
+import { OriginBadge } from "@/components/origin-badge";
+import { Discussion } from "@/components/discussion";
+import { LogViewer } from "@/components/pipeline";
+import type {
+  AttentionItem,
+  NodeRunState,
+  WorkflowRun,
+} from "@/types/workspace";
+const Graph = lazy(() => import("@/components/workflows/graph"));
+export const Route = createFileRoute("/workflow-run/$runId")({
+  validateSearch: (search: Record<string, unknown>): { node?: string } => ({
+    node: typeof search.node === "string" ? search.node : undefined,
+  }),
+  component: RunView,
+});
+function RunView() {
+  const { runId } = Route.useParams();
+  const s = useWorkspace();
+  const run = s.workflowRuns.find((r) => r.id === runId);
+  const { node: initialNode } = Route.useSearch();
+  const [selected, setSelected] = useState(initialNode || "");
+  const [heat, setHeat] = useState(false);
+  const [owner, setOwner] = useState("");
+  const [handoffNote, setHandoffNote] = useState("");
+  if (!run)
+    return (
+      <PageState
+        kind="missing"
+        title="Run unavailable"
+        description="Workflow runs require mock mode until a backend is connected."
+      />
+    );
+  const d =
+    run.test && run.definitionSnapshot
+      ? run.definitionSnapshot
+      : pinnedDefinition(s.versions, run.workflowId, run.version);
+  if (!d)
+    return (
+      <PageState
+        kind="error"
+        title="Pinned version missing"
+        description="A run must resolve its immutable definition before it can be inspected."
+      />
+    );
+  const latest = Math.max(
+    ...s.versions
+      .filter((v) => v.workflowId === run.workflowId)
+      .map((v) => v.version),
+  );
+  const n = d.nodes.find((n) => n.id === selected);
+  const nr = run.nodes.find((n) => n.nodeId === selected);
+  const canOperate =
+    s.mock &&
+    s.currentUser.role !== "Viewer" &&
+    (s.currentUser.role === "Admin" ||
+      s.currentUser.teamIds.includes(run.teamId));
+  const policy = policies.find((p) => p.id === d.policyId)!;
+  const checkpoint: AttentionItem | undefined =
+    n?.type === "checkpoint" && nr
+      ? {
+          id: `${run.id}:${n.id}`,
+          title: n.name,
+          teamId: run.teamId,
+          type:
+            n.config.subtype === "approve plan"
+              ? "plan"
+              : n.config.subtype === "approve deploy"
+                ? "deploy"
+                : "review",
+          routing: {
+            ownerId: nr.ownerId,
+            eligible: n.config.approvers,
+            slaHours: n.config.slaHours,
+          },
+          policyId: d.policyId,
+          approvals: nr.approvals,
+          createdAt: run.startedAt,
+          origin: run.origin,
+          status: nr.status === "waiting on human" ? "waiting" : "approved",
+          risk: d.workType === "standard" ? "low" : "high",
+          evidence: "See node outputs and shared context",
+          viewers: [],
+        }
+      : undefined;
+  const reason = checkpoint
+    ? approvalPermission(s.currentUser, checkpoint)
+    : "Select a waiting human checkpoint.";
+  function update(fn: (r: WorkflowRun) => WorkflowRun) {
+    if (!canOperate) return;
+    s.setActivities((a) => [
+      ...a,
+      {
+        id: crypto.randomUUID(),
+        actorId: s.userId,
+        actorKind: "human",
+        body: `Updated run ${runId}${selected ? ` at node ${selected}` : ""} locally`,
+        at: new Date().toISOString(),
+        targetId: runId,
+      },
+    ]);
+    s.setWorkflowRuns((rs) => rs.map((r) => (r.id === runId ? fn(r) : r)));
+  }
+  function state(status: NodeRunState) {
+    update((r) => ({ ...r, status }));
+  }
+  function nodeState(status: NodeRunState, fromHere = false) {
+    const downstream = new Set<string>();
+    const visit = (id: string) => {
+      if (downstream.has(id)) return;
+      downstream.add(id);
+      d!.edges.filter((e) => e.source === id).forEach((e) => visit(e.target));
+    };
+    if (fromHere) visit(selected);
+    update((r) => ({
+      ...r,
+      nodes: r.nodes.map((x) =>
+        x.nodeId === selected
+          ? {
+              ...x,
+              status,
+              attempt: status === "queued" ? x.attempt + 1 : x.attempt,
+              logs: [...x.logs, `${s.currentUser.name}: ${status} locally`],
+            }
+          : downstream.has(x.nodeId)
+            ? {
+                ...x,
+                status: "pending",
+                durationSeconds: 0,
+                cost: 0,
+                approvals: [],
+              }
+            : x,
+      ),
+    }));
+  }
+
+  function approve() {
+    if (!checkpoint || reason || !nr) return;
+    const next = {
+      ...checkpoint,
+      approvals: [
+        ...checkpoint.approvals,
+        { memberId: s.userId, at: new Date().toISOString() },
+      ],
+    };
+    const satisfied = approvalSatisfied(
+      next,
+      {
+        ...policy,
+        requiredCount: Math.max(
+          policy.requiredCount,
+          n?.type === "checkpoint" ? n.config.requiredCount : 1,
+        ),
+      },
+      s.members,
+    );
+    update((r) => ({
+      ...r,
+      status: satisfied ? "queued" : r.status,
+      nodes: r.nodes.map((x) =>
+        x.nodeId === selected
+          ? {
+              ...x,
+              approvals: next.approvals,
+              status: satisfied ? "succeeded" : x.status,
+            }
+          : x,
+      ),
+    }));
+  }
+  return (
+    <section>
+      <ViewHeader
+        title={run.test ? "Test run (mock)" : run.id}
+        subtitle={`${d.name} · pinned v${run.version}`}
+        actions={
+          <Link
+            className="tab-pill"
+            to="/workflow/$workflowId"
+            params={{ workflowId: d.id }}
+          >
+            Open definition
+          </Link>
+        }
+      />
+      <div className="sample-notice">
+        Sample run visualization · operator actions update local state only.
+      </div>
+      {latest > run.version && (
+        <div className="sample-notice">
+          Workflow changed since this run started. Showing immutable v
+          {run.version}.
+        </div>
+      )}
+      <div className="list-toolbar gap-2 flex-wrap">
+        <OriginBadge origin={run.origin} />
+        <span className="row-meta">
+          ${run.nodes.reduce((a, n) => a + n.cost, 0).toFixed(2)} / $
+          {run.budget} · {run.nodes.reduce((a, n) => a + n.durationSeconds, 0)}s
+          · {run.status}
+        </span>
+        {["pause", "resume", "cancel"].map((action) => (
+          <span
+            key={action}
+            title={
+              !canOperate
+                ? "Only team Members and Admins can operate runs"
+                : undefined
+            }
+          >
+            <button
+              className="tab-pill"
+              disabled={!canOperate}
+              onClick={() =>
+                state(
+                  action === "pause"
+                    ? "paused"
+                    : action === "cancel"
+                      ? "canceled"
+                      : "running",
+                )
+              }
+            >
+              {action}
+            </button>
+          </span>
+        ))}
+        <button
+          className="tab-pill"
+          onClick={() => setHeat((h) => !h)}
+          aria-pressed={heat}
+        >
+          Cost heatmap
+        </button>
+      </div>
+      <div className="workflow-layout">
+        <Suspense fallback={<PageLoading />}>
+          <Graph
+            definition={d}
+            run={run}
+            heatmap={heat}
+            selectedId={selected}
+            onSelect={setSelected}
+          />
+        </Suspense>
+        <aside className="workflow-inspector">
+          <h2>{n?.name || "Select a node"}</h2>
+          {nr && (
+            <>
+              <p>
+                {nr.status} · {nr.durationSeconds}s · ${nr.cost.toFixed(2)} ·
+                attempt {nr.attempt}/{nr.maxAttempts}
+              </p>
+              <div className="flex flex-wrap gap-2 my-4">
+                {["retry", "retry from here", "skip"].map((action) => (
+                  <button
+                    key={action}
+                    className="tab-pill"
+                    disabled={
+                      !canOperate ||
+                      n?.type === "checkpoint" ||
+                      (action.startsWith("retry") &&
+                        nr.attempt >= nr.maxAttempts)
+                    }
+                    title={
+                      n?.type === "checkpoint"
+                        ? "Policy checkpoints cannot be skipped or retried past approval"
+                        : nr.attempt >= nr.maxAttempts
+                          ? "Retry limit exhausted"
+                          : undefined
+                    }
+                    onClick={() =>
+                      nodeState(
+                        action === "skip" ? "skipped" : "queued",
+                        action === "retry from here",
+                      )
+                    }
+                  >
+                    {action}
+                  </button>
+                ))}
+              </div>
+              {checkpoint && (
+                <>
+                  <p>
+                    Approvals {nr.approvals.length}/
+                    {Math.max(
+                      policy.requiredCount,
+                      n?.type === "checkpoint" ? n.config.requiredCount : 1,
+                    )}{" "}
+                    · {policy.requiredRoles.join(", ")}
+                  </p>
+                  <span title={reason}>
+                    <button
+                      className="tab-pill"
+                      disabled={!!reason}
+                      onClick={approve}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      className="tab-pill"
+                      disabled={!!reason}
+                      onClick={() => nodeState("failed")}
+                    >
+                      Reject
+                    </button>
+                  </span>
+                  <div className="workspace-form my-4">
+                    <label>
+                      Reassign checkpoint
+                      <select
+                        value={owner}
+                        disabled={!canOperate}
+                        onChange={(e) => setOwner(e.target.value)}
+                      >
+                        <option value="">Choose person</option>
+                        {s.members
+                          .filter(
+                            (m) =>
+                              m.role !== "Viewer" &&
+                              checkpoint.routing.eligible.some((a) =>
+                                a.kind === "person"
+                                  ? a.id === m.id
+                                  : a.kind === "team"
+                                    ? m.teamIds.includes(a.id)
+                                    : m.approverRoles.some((r) => r === a.id),
+                              ),
+                          )
+                          .map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <label>
+                      Handoff context
+                      <textarea
+                        value={handoffNote}
+                        onChange={(e) => setHandoffNote(e.target.value)}
+                        placeholder="Explain the handoff…"
+                      />
+                    </label>
+                    <button
+                      className="tab-pill"
+                      disabled={!canOperate || !owner || !handoffNote.trim()}
+                      onClick={() =>
+                        update((r) => ({
+                          ...r,
+                          nodes: r.nodes.map((x) =>
+                            x.nodeId === selected
+                              ? {
+                                  ...x,
+                                  ownerId: owner,
+                                  logs: [
+                                    ...x.logs,
+                                    `${s.currentUser.name} handed off to ${owner}: ${handoffNote}`,
+                                  ],
+                                }
+                              : x,
+                          ),
+                        }))
+                      }
+                    >
+                      Reassign locally
+                    </button>
+                  </div>
+                </>
+              )}
+              <h3>Tool calls</h3>
+              {nr.toolCalls.map((t, i) => (
+                <p key={i} className="row-meta">
+                  {t.tool}: {t.summary}
+                </p>
+              ))}
+              <h3 className="mt-4">Outputs and evidence</h3>
+              {nr.artifacts.map((a) => (
+                <p key={a.id}>
+                  {a.name}: {String(a.value)}
+                </p>
+              ))}
+              <LogViewer lines={nr.logs} />
+            </>
+          )}
+          <Discussion targetId={runId} />
+          <h3 className="mt-4">Shared context</h3>
+          <pre className="text-xs whitespace-pre-wrap">
+            {JSON.stringify(run.context, null, 2)}
+          </pre>
+        </aside>
+      </div>
+    </section>
+  );
+}
