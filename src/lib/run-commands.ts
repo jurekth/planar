@@ -7,7 +7,7 @@ import type {
   WorkflowRun,
   WorkflowVersion,
 } from "@/types/workspace";
-import { runBlockReason } from "./automations";
+import { runBlockReason, automationPolicyIssue } from "./automations";
 import { validateWorkflow } from "./workflow";
 export function queueAutomation(
   a: Automation,
@@ -32,11 +32,14 @@ export function queueAutomation(
     ) ||
     (!version
       ? "No published workflow"
-      : validateWorkflow(version.definition, policy).some(
+      : version.definition.teamId !== a.teamId
+        ? "Workflow belongs to another team"
+        : automationPolicyIssue(a, policy, version.definition) ||
+          (validateWorkflow(version.definition, policy).some(
             (i) => i.severity === "error",
           )
-        ? "Policy validation blocked run"
-        : undefined);
+            ? "Policy validation blocked run"
+            : undefined));
   const id = crypto.randomUUID(),
     at = new Date().toISOString();
   const record: AutomationRun = {

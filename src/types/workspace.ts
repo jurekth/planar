@@ -430,6 +430,7 @@ export type TriggerCandidate = { id: string; title: string; teamId: string } & (
       project: string;
       status: string;
       agentCreated: boolean;
+      assignee?: { kind: "human" | "agent"; id: string };
     }
   | {
       kind: "event";

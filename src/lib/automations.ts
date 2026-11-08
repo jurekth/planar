@@ -12,6 +12,8 @@ export function automationWarnings(
   workflow?: WorkflowDefinition,
 ): string[] {
   const warnings: string[] = [];
+  const policyIssue = automationPolicyIssue(a, policy, workflow);
+  if (policyIssue) warnings.push(policyIssue);
   if (a.trigger.type === "issue" && !a.trigger.excludeAgentCreated)
     warnings.push(
       "Loop risk: agent-created tasks can trigger this rule again.",
@@ -35,6 +37,7 @@ export function runBlockReason(
   paused: boolean,
   activeRuns: number,
 ): string | undefined {
+  if (!validAutomationLimits(a)) return "Invalid budget or runtime limits";
   if (paused) return "All automations are paused";
   if (a.status === "paused") return "Rule is paused";
   if (
@@ -56,6 +59,8 @@ export function matchesTrigger(
       return (
         candidate.kind === "issue" &&
         candidate.event === trigger.event &&
+        (trigger.event !== "assigned" ||
+          candidate.assignee?.kind === "agent") &&
         (!trigger.excludeAgentCreated || !candidate.agentCreated) &&
         (!trigger.issueType || trigger.issueType === candidate.issueType) &&
         (!trigger.label || candidate.labels.includes(trigger.label)) &&
@@ -92,4 +97,43 @@ export function dryRunMatches(a: Automation, candidates: TriggerCandidate[]) {
       title: c.title,
       reason: `Sample ${c.kind} candidate in ${c.teamId}`,
     }));
+}
+
+export function validAutomationLimits(a: Automation) {
+  return (
+    [a.budget.perRun, a.budget.perPeriod, a.timeoutMinutes].every(
+      (n) => Number.isFinite(n) && n > 0,
+    ) &&
+    [a.concurrency, a.budget.maxRuns, a.retry.maxAttempts].every(
+      (n) => Number.isInteger(n) && n > 0,
+    ) &&
+    Number.isFinite(a.retry.delaySeconds) &&
+    a.retry.delaySeconds >= 0
+  );
+}
+
+export function automationPolicyIssue(
+  a: Automation,
+  policy: Policy | undefined,
+  workflow?: WorkflowDefinition,
+) {
+  const security =
+    workflow?.workType === "security" ||
+    (a.trigger.type === "issue" &&
+      [a.trigger.label, a.trigger.issueType].some((value) =>
+        value?.toLowerCase().includes("security"),
+      ));
+  if (
+    security &&
+    (!policy?.planApproval ||
+      !policy.reviewRequired ||
+      !policy.requiredRoles.includes("Security approver"))
+  )
+    return "Security work requires plan/review checkpoints and a Security approver policy.";
+  const production =
+    workflow?.workType === "production" ||
+    workflow?.nodes.some((n) => n.type === "action" && n.config.production);
+  if (production && (!policy?.productionApproval || policy.requiredCount < 2))
+    return "Production work requires explicit deployment approval from two people.";
+  return undefined;
 }

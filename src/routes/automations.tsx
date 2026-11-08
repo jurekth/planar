@@ -24,15 +24,21 @@ function Automations() {
       (s.teamId === "all" || a.teamId === s.teamId) &&
       a.name.toLowerCase().includes(search.toLowerCase()),
   );
-  const canEdit = s.mock && s.currentUser.role !== "Viewer";
+  const creationTeam =
+    s.teamId === "all" ? s.currentUser.teamIds[0] || "platform" : s.teamId;
+  const canEdit =
+    s.mock &&
+    s.currentUser.role !== "Viewer" &&
+    (s.currentUser.role === "Admin" ||
+      s.currentUser.teamIds.includes(creationTeam));
   function create() {
-    const initial = s.automations[0];
+    const initial = s.automations.find((a) => a.teamId === creationTeam);
     if (initial)
       setEdit({
         ...structuredClone(initial),
         id: crypto.randomUUID(),
         name: "New automation",
-        teamId: s.teamId === "all" ? "platform" : s.teamId,
+        teamId: creationTeam,
         trigger: { type: "manual", parameters: {} },
         lastRun: undefined,
         nextRun: undefined,

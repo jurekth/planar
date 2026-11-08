@@ -323,14 +323,19 @@ function Editor({
       ) {
         setSelection([]);
         const index = d.nodes.findIndex((n) => n.id === selected);
-        setSelected(
+        const nextId =
           d.nodes[
             (index +
               (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1) +
               d.nodes.length) %
               d.nodes.length
-          ]?.id || "",
-        );
+          ]?.id || "";
+        setSelected(nextId);
+        document
+          .querySelector<HTMLButtonElement>(
+            `[data-outline-node="${CSS.escape(nextId)}"]`,
+          )
+          ?.focus();
         e.preventDefault();
         e.stopPropagation();
       }
@@ -454,7 +459,11 @@ function Editor({
       />
       <div className="sample-notice">
         Local definition editor · no execution engine connected.{" "}
-        {!canEdit && "View only: your role cannot edit this team’s workflow. "}{" "}
+        {readonlyVersion
+          ? "Published snapshots are immutable. "
+          : !canEdit
+            ? "View only: your role cannot edit this team’s workflow. "
+            : ""}{" "}
         {
           s.workflowRuns.filter(
             (r) =>
@@ -583,6 +592,7 @@ function Editor({
                     }
                   />
                   <button
+                    data-outline-node={n.id}
                     aria-pressed={selected === n.id}
                     onClick={() => {
                       setSelected(n.id);
@@ -1096,7 +1106,7 @@ function Editor({
               onClick={() => {
                 try {
                   const imported = parseWorkflow(json);
-                  commit({ ...imported, id: d.id });
+                  commit({ ...imported, id: d.id, teamId: d.teamId });
                   setJson(undefined);
                 } catch (e) {
                   setJsonError((e as Error).message);
@@ -1315,6 +1325,7 @@ function Editor({
               </label>
             )}
             <input
+              autoFocus
               aria-label="Find node type"
               placeholder="Search node types…"
               value={addSearch}

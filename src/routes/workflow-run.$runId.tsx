@@ -1,6 +1,6 @@
 /** Mock-only actions mutate local WorkspaceProvider state; no backend commands are sent. */
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { useWorkspace } from "@/mocks/workspace-store";
 import { policies } from "@/mocks/workspace";
 import { approvalPermission, approvalSatisfied } from "@/lib/permissions";
@@ -33,6 +33,13 @@ function RunView() {
   const [humanInput, setHumanInput] = useState("");
   const [decision, setDecision] = useState("");
   const [handoffNote, setHandoffNote] = useState("");
+  useEffect(() => {
+    const node = run?.nodes.find((n) => n.nodeId === selected);
+    setHumanInput(node?.humanInput || "");
+    setDecision(node?.selectedOptionId || "");
+    setOwner("");
+    setHandoffNote("");
+  }, [selected, runId]);
   if (!run)
     return (
       <PageState
@@ -105,8 +112,11 @@ function RunView() {
           !humanInput.trim()
         ? "Provide the requested input first."
         : undefined);
-  function update(fn: (r: WorkflowRun) => WorkflowRun) {
-    if (!canOperate) return;
+  const budgetReached =
+    run.status === "over budget" ||
+    run.nodes.reduce((sum, node) => sum + node.cost, 0) >= run.budget;
+  function update(fn: (r: WorkflowRun) => WorkflowRun, review = false) {
+    if (!canOperate && !(review && !permission && s.mock)) return;
     s.setActivities((a) => [
       ...a,
       {
@@ -121,6 +131,18 @@ function RunView() {
     s.setWorkflowRuns((rs) => rs.map((r) => (r.id === runId ? fn(r) : r)));
   }
   function state(status: NodeRunState) {
+    if (
+      status === "paused" &&
+      !["running", "queued", "waiting on human"].includes(run!.status)
+    )
+      return;
+    if (status === "running" && !["paused", "resumable"].includes(run!.status))
+      return;
+    if (
+      status === "canceled" &&
+      ["succeeded", "failed", "canceled"].includes(run!.status)
+    )
+      return;
     update((r) => ({
       ...r,
       status,
@@ -134,7 +156,14 @@ function RunView() {
           : r.nodes,
     }));
   }
-  function nodeState(status: NodeRunState, fromHere = false) {
+  function nodeState(status: NodeRunState, fromHere = false, review = false) {
+    if (review && (!checkpoint || permission)) return;
+    if (!review && n?.type === "checkpoint") return;
+    if (
+      status === "queued" &&
+      (!nr || nr.attempt >= nr.maxAttempts || budgetReached)
+    )
+      return;
     const downstream = new Set<string>();
     const visit = (id: string) => {
       if (downstream.has(id)) return;
@@ -142,33 +171,36 @@ function RunView() {
       d!.edges.filter((e) => e.source === id).forEach((e) => visit(e.target));
     };
     if (fromHere) visit(selected);
-    update((r) => ({
-      ...r,
-      status:
-        status === "queued"
-          ? "queued"
-          : status === "failed"
-            ? "failed"
-            : r.status,
-      nodes: r.nodes.map((x) =>
-        x.nodeId === selected
-          ? {
-              ...x,
-              status,
-              attempt: status === "queued" ? x.attempt + 1 : x.attempt,
-              logs: [...x.logs, `${s.currentUser.name}: ${status} locally`],
-            }
-          : downstream.has(x.nodeId)
+    update(
+      (r) => ({
+        ...r,
+        status:
+          status === "queued"
+            ? "queued"
+            : status === "failed"
+              ? "failed"
+              : r.status,
+        nodes: r.nodes.map((x) =>
+          x.nodeId === selected
             ? {
                 ...x,
-                status: "pending",
-                durationSeconds: 0,
-                cost: 0,
-                approvals: [],
+                status,
+                attempt: status === "queued" ? x.attempt + 1 : x.attempt,
+                logs: [...x.logs, `${s.currentUser.name}: ${status} locally`],
               }
-            : x,
-      ),
-    }));
+            : downstream.has(x.nodeId)
+              ? {
+                  ...x,
+                  status: "pending",
+                  durationSeconds: 0,
+                  cost: 0,
+                  approvals: [],
+                }
+              : x,
+        ),
+      }),
+      review,
+    );
   }
 
   function approve() {
@@ -191,21 +223,28 @@ function RunView() {
       },
       s.members,
     );
-    update((r) => ({
-      ...r,
-      status: satisfied ? "queued" : r.status,
-      nodes: r.nodes.map((x) =>
-        x.nodeId === selected
-          ? {
-              ...x,
-              approvals: next.approvals,
-              humanInput,
-              selectedOptionId: decision,
-              status: satisfied ? "succeeded" : x.status,
-            }
-          : x,
-      ),
-    }));
+    update(
+      (r) => ({
+        ...r,
+        status: satisfied
+          ? r.status === "paused"
+            ? "paused"
+            : "queued"
+          : r.status,
+        nodes: r.nodes.map((x) =>
+          x.nodeId === selected
+            ? {
+                ...x,
+                approvals: next.approvals,
+                humanInput,
+                selectedOptionId: decision,
+                status: satisfied ? "succeeded" : x.status,
+              }
+            : x,
+        ),
+      }),
+      true,
+    );
   }
   return (
     <section>
@@ -299,14 +338,16 @@ function RunView() {
                       !canOperate ||
                       n?.type === "checkpoint" ||
                       (action.startsWith("retry") &&
-                        nr.attempt >= nr.maxAttempts)
+                        (nr.attempt >= nr.maxAttempts || budgetReached))
                     }
                     title={
                       n?.type === "checkpoint"
                         ? "Policy checkpoints cannot be skipped or retried past approval"
-                        : nr.attempt >= nr.maxAttempts
-                          ? "Retry limit exhausted"
-                          : undefined
+                        : budgetReached
+                          ? "Workflow budget reached"
+                          : nr.attempt >= nr.maxAttempts
+                            ? "Retry limit exhausted"
+                            : undefined
                     }
                     onClick={() =>
                       nodeState(
@@ -338,7 +379,7 @@ function RunView() {
                               <input
                                 type="radio"
                                 name="run-decision"
-                                disabled={!canOperate}
+                                disabled={!!permission}
                                 checked={decision === option.id}
                                 onChange={() => setDecision(option.id)}
                               />{" "}
@@ -357,7 +398,7 @@ function RunView() {
                       Requested input
                       <textarea
                         value={humanInput}
-                        disabled={!canOperate}
+                        disabled={!!permission}
                         onChange={(e) => setHumanInput(e.target.value)}
                       />
                     </label>
@@ -373,7 +414,7 @@ function RunView() {
                     <button
                       className="tab-pill"
                       disabled={!!permission}
-                      onClick={() => nodeState("failed")}
+                      onClick={() => nodeState("failed", false, true)}
                     >
                       Reject
                     </button>

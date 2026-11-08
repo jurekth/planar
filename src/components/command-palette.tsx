@@ -4,7 +4,12 @@ import { matchesApprover } from "@/lib/permissions";
 import { queueAutomation, makeTestRun } from "@/lib/run-commands";
 import { validateWorkflow } from "@/lib/workflow";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearch,
+} from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
   Bot,
@@ -19,6 +24,7 @@ import { issuesQuery } from "@/api/issues";
 import { Dialog } from "./dialog";
 export function CommandPalette({ onClose }: { onClose: () => void }) {
   const workspace = useWorkspace();
+  const routeSearch = useSearch({ strict: false });
   const [search, setSearch] = useState("");
   const [active, setActive] = useState(0);
   const container = useRef<HTMLDivElement>(null);
@@ -47,6 +53,18 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const teamAllowed = (id: string) =>
     workspace.currentUser.role === "Admin" ||
     workspace.currentUser.teamIds.includes(id);
+  const creationTeam =
+    workspace.teamId === "all"
+      ? workspace.currentUser.teamIds[0] || "platform"
+      : workspace.teamId;
+  const canCreate = editable && teamAllowed(creationTeam);
+  const commandDefinition = routeSearch.version
+    ? workspace.versions.find(
+        (v) =>
+          v.workflowId === params.workflowId &&
+          v.version === routeSearch.version,
+      )?.definition
+    : workspace.workflows.find((w) => w.id === params.workflowId);
   const actions = [
     {
       label: "Go to workflows",
@@ -69,7 +87,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             label: "Create workflow",
             Icon: SquarePen,
             run: () => {
-              const template = workspace.workflows.find((w) => w.id === "bug");
+              const template = workspace.workflows.find(
+                (w) => w.teamId === creationTeam && w.status === "published",
+              );
               if (template) {
                 const id = crypto.randomUUID();
                 workspace.setWorkflows((ws) => [
@@ -92,7 +112,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             label: "Create automation",
             Icon: SquarePen,
             run: () => {
-              const template = workspace.automations[0];
+              const template = workspace.automations.find(
+                (a) => a.teamId === creationTeam,
+              );
               if (template) {
                 const id = crypto.randomUUID();
                 workspace.setAutomations((as) => [
@@ -120,6 +142,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 .filter(
                   (i) =>
                     i.status === "waiting" &&
+                    (workspace.teamId === "all" ||
+                      i.teamId === workspace.teamId) &&
                     !i.routing.ownerId &&
                     workspace.currentUser.teamIds.includes(i.teamId) &&
                     i.routing.eligible.some((a) =>
@@ -129,7 +153,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 .sort(
                   (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
                 )[0];
-              if (item)
+              if (item) {
                 workspace.setAttention((items) =>
                   items.map((i) =>
                     i.id === item.id
@@ -140,6 +164,18 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                       : i,
                   ),
                 );
+                workspace.setActivities((events) => [
+                  ...events,
+                  {
+                    id: crypto.randomUUID(),
+                    actorId: workspace.userId,
+                    actorKind: "human",
+                    body: "Claimed this checkpoint",
+                    at: new Date().toISOString(),
+                    targetId: item.id,
+                  },
+                ]);
+              }
               void navigate({ to: "/attention" });
             },
           },
@@ -256,7 +292,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       ]),
     ...(params.workflowId
       ? [
-          ...(editable
+          ...(editable && !routeSearch.version
             ? [
                 {
                   label: "Add node",
@@ -270,10 +306,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 },
               ]
             : []),
-          ...(
-            workspace.workflows.find((w) => w.id === params.workflowId)
-              ?.nodes || []
-          ).map((n) => ({
+          ...(commandDefinition?.nodes || []).map((n) => ({
             label: `Go to node: ${n.name}`,
             Icon: CircleDot,
             run: () =>
@@ -314,7 +347,12 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           },
         ]
       : []),
-  ].filter((a) => a.label.toLowerCase().includes(search.toLowerCase()));
+  ].filter(
+    (a) =>
+      a.label.toLowerCase().includes(search.toLowerCase()) &&
+      (!["Create workflow", "Create automation"].includes(a.label) ||
+        canCreate),
+  );
   const matches = projects.data?.filter((p) =>
     `${p.name} ${p.owner?.login} ${p.description || ""}`
       .toLowerCase()

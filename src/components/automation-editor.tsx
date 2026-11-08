@@ -3,7 +3,12 @@ import { validCron } from "@/lib/schedule";
 import { useState } from "react";
 import { useWorkspace } from "@/mocks/workspace-store";
 import { policies, triggerCandidates } from "@/mocks/workspace";
-import { automationWarnings, dryRunMatches } from "@/lib/automations";
+import {
+  automationPolicyIssue,
+  automationWarnings,
+  dryRunMatches,
+  validAutomationLimits,
+} from "@/lib/automations";
 import { singleAgentWorkflow, validateWorkflow } from "@/lib/workflow";
 import { Dialog } from "@/components/dialog";
 import type { Automation, Trigger } from "@/types/workspace";
@@ -138,11 +143,17 @@ export function AutomationEditor({
               value={a.teamId}
               onChange={(e) => update({ teamId: e.target.value })}
             >
-              {s.teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
+              {s.teams
+                .filter(
+                  (t) =>
+                    s.currentUser.role === "Admin" ||
+                    s.currentUser.teamIds.includes(t.id),
+                )
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
             </select>
           </label>
           {a.trigger.type === "issue" && (
@@ -477,9 +488,10 @@ export function AutomationEditor({
               !a.name.trim() ||
               !workflow ||
               errors.length > 0 ||
+              !!automationPolicyIssue(a, policy, workflow) ||
               workflow?.teamId !== a.teamId ||
               a.concurrency < 1 ||
-              a.budget.perRun <= 0 ||
+              !validAutomationLimits(a) ||
               (a.trigger.type === "schedule" && !validCron(a.trigger.cron))
             }
             onClick={() => {

@@ -187,7 +187,12 @@ export const automations: Automation[] = names.map((name, i) => ({
   branch: "main",
   status: i === 5 ? "paused" : i === 6 ? "failing" : "active",
   lastRun: "2026-11-08T01:00:00Z",
-  nextRun: i === 5 ? undefined : "2026-11-09T01:00:00Z",
+  nextRun:
+    i === 1 || i === 7
+      ? "2026-11-09T01:00:00Z"
+      : i === 3
+        ? "2026-11-09T08:00:00Z"
+        : undefined,
   budget: {
     perRun: 5,
     perPeriod: 30,
@@ -215,7 +220,7 @@ export const automationRuns: AutomationRun[] = automations.flatMap((a, i) =>
     at: `2026-11-0${8 - j}T01:00:00Z`,
     durationSeconds: i === 7 ? 0 : 120 + j * 50,
     cost: i === 7 ? 0 : 0.4 + j * 0.2,
-    attentionCount: i === 7 ? 0 : i === 4 ? 2 : 1,
+    attentionCount: i === 7 || i === 3 ? 0 : i === 4 ? 2 : 1,
     reason: i === 7 ? "Weekly cost budget reached" : undefined,
   })),
 );
