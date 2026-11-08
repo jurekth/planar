@@ -1,0 +1,103 @@
+/* Values extracted from the live reference. Geometry not yet inspected is
+   documented in DESIGN_MIGRATION.md and kept here for consistent refinement. */
+:root {
+  color-scheme: dark;
+  --background: #121213;
+  --foreground: #e2e3e5;
+  --card: #171719;
+  --card-foreground: var(--foreground);
+  --popover: #202022;
+  --popover-foreground: var(--foreground);
+  --primary: #6d78d5;
+  --primary-foreground: #fff;
+  --secondary: #252627;
+  --secondary-foreground: var(--foreground);
+  --muted: #1c1c1d;
+  --muted-foreground: #97979a;
+  --accent: #252627;
+  --accent-foreground: var(--foreground);
+  --destructive: #e33e46;
+  --border: #212224;
+  --input: #343437;
+  --ring: #6d78d5;
+  --radius: 0.5rem;
+  --sidebar: #09090a;
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-accent: #232326;
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+  --text-tertiary: #6b6f76;
+  --status-backlog: #85858a;
+  --status-queued: #a7a9b0;
+  --status-running: #e2b53e;
+  --status-review: #a68be8;
+  --status-blocked: #e28b53;
+  --status-failed: #e45c66;
+  --status-verified: #58b88b;
+  --status-done: #8290e8;
+  --status-canceled: #6b6f76;
+  --diff-added-bg: color-mix(in srgb, var(--status-verified) 10%, transparent);
+  --diff-deleted-bg: color-mix(in srgb, var(--status-failed) 10%, transparent);
+  --diff-hunk-bg: color-mix(in srgb, var(--primary) 10%, transparent);
+  --sidebar-width: 244px;
+  --header-height: 44px;
+  --toolbar-height: 44px;
+  --row-height: 44px;
+  --nav-height: 28px;
+  --control-height: 28px;
+  --icon-size: 16px;
+  --space-unit: 4px;
+  --shadow-menu: 0 9px 48px #00000040, 0 6px 24px #00000030, 0 1px 1px #00000030;
+  --shadow-modal: 0 24px 80px #00000066;
+  --overlay: #00000066;
+  --speed-quick: 100ms;
+  --speed-regular: 250ms;
+  --speed-slow: 350ms;
+  --ease-out: cubic-bezier(.25, .46, .45, .94);
+  --z-sidebar: 20;
+  --z-popover: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --text-mini: 12px;
+  --text-small: 13px;
+  --text-regular: 15px;
+  --text-large: 18px;
+  --text-title: 24px;
+  --weight-normal: 450;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+}
+:root.light {
+  color-scheme: light;
+  --background: lch(97.94% 0.5 282);
+  --foreground: lch(9.794% 0 282);
+  --card: #fefeff;
+  --popover: #fefeff;
+  --secondary: lch(92.44% 0.5 282);
+  --muted: lch(94.44% 0.5 282);
+  --muted-foreground: lch(39.176% 1.25 282);
+  --accent: lch(90.94% 0.5 282);
+  --border: lch(88.49% 0 282);
+  --input: var(--border);
+  --sidebar: lch(94.44% 0.5 282);
+  --sidebar-accent: lch(88.49% 0 282);
+  --text-tertiary: lch(64.64% 1.25 282);
+  --shadow-menu: 0 9px 48px #00000014, 0 6px 24px #00000019, 0 1px 1px #0000000a;
+}
+@layer base {
+  html { font-size: 16px; -webkit-font-smoothing: antialiased; font-feature-settings: 'cv01', 'ss01', 'calt'; }
+  body { margin: 0; font-size: var(--text-small); font-weight: var(--weight-normal); line-height: 1.5; }
+  button, input, textarea, select { font: inherit; }
+  button, summary, select, a { -webkit-tap-highlight-color: transparent; }
+  button, summary { cursor: default; }
+  button:disabled { cursor: not-allowed; }
+  :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible { outline: 1px solid var(--ring); outline-offset: 2px; }
+  ::selection { background: color-mix(in srgb, var(--primary) 40%, transparent); }
+  * { scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+  .lucide { stroke-width: 1.5; }
+  a, button, input, textarea { transition: background-color var(--speed-quick) var(--ease-out), color var(--speed-quick) var(--ease-out), border-color var(--speed-quick) var(--ease-out); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+}
