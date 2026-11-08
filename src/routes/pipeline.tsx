@@ -1,0 +1,228 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Bot, GitBranch } from "lucide-react";
+import { useMockMode } from "@/mocks/mode";
+import { runs, deployments, type Run, type Deployment } from "@/mocks/pipeline";
+import {
+  ViewHeader,
+  ListToolbar,
+  GroupHeading,
+} from "@/components/view-layout";
+import { PageState } from "@/components/page-state";
+import { StatusIcon, type PipelineStatus } from "@/components/status-icon";
+import {
+  AgentAvatar,
+  ApprovalBar,
+  CheckList,
+  LogViewer,
+  RunTimeline,
+} from "@/components/pipeline";
+import { Dialog } from "@/components/dialog";
+import { toast } from "@/components/toast";
+export const Route = createFileRoute("/pipeline")({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { tab: "runs" | "deployments" | "approvals" } => ({
+    tab: s.tab === "deployments" || s.tab === "approvals" ? s.tab : "runs",
+  }),
+  component: Pipeline,
+});
+function Pipeline() {
+  const { tab } = Route.useSearch();
+  const mock = useMockMode();
+  const [filter, setFilter] = useState("");
+  const [selected, setSelected] = useState<Run | Deployment | null>(null);
+  const [decisions, setDecisions] = useState<Record<string, PipelineStatus>>(
+    {},
+  );
+  const [status, setStatus] = useState("all");
+  const data =
+    tab === "deployments"
+      ? deployments
+      : tab === "approvals"
+        ? runs.filter((r) => r.status === "review")
+        : runs;
+  const rows = mock
+    ? data.filter(
+        (r) =>
+          r.title.toLowerCase().includes(filter.toLowerCase()) &&
+          (status === "all" || (decisions[r.id] || r.status) === status),
+      )
+    : [];
+  function decide(next: PipelineStatus) {
+    if (!selected) return;
+    /* Sample actions only update local state; there is no backend approval endpoint. */ setDecisions(
+      (d) => ({ ...d, [selected.id]: next }),
+    );
+    toast(
+      next === "verified"
+        ? "Sample approved locally"
+        : "Sample changes requested locally",
+    );
+    setSelected(null);
+  }
+  return (
+    <section>
+      <ViewHeader
+        title={
+          tab === "runs"
+            ? "Agent runs"
+            : tab === "deployments"
+              ? "Deployments"
+              : "Needs review"
+        }
+        subtitle="Delivery pipeline"
+      />
+      <ListToolbar
+        search={filter}
+        onSearch={setFilter}
+        searchLabel="Filter pipeline"
+      >
+        <nav aria-label="Pipeline views" className="flex gap-1">
+          {(["runs", "deployments", "approvals"] as const).map((t) => (
+            <Link
+              key={t}
+              to="/pipeline"
+              search={{ tab: t }}
+              className="tab-pill"
+              aria-current={t === tab ? "page" : undefined}
+            >
+              {t === "runs"
+                ? "Runs"
+                : t === "deployments"
+                  ? "Deployments"
+                  : "Approvals"}
+            </Link>
+          ))}
+        </nav>
+        <select
+          className="pipeline-filter"
+          aria-label="Filter by pipeline status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="all">All statuses</option>
+          {["queued", "running", "review", "failed", "verified"].map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </ListToolbar>
+      {mock && (
+        <div className="sample-notice">
+          Sample pipeline · actions update this preview only.
+        </div>
+      )}
+      <GroupHeading
+        title={
+          tab === "approvals"
+            ? "Human review"
+            : tab === "runs"
+              ? "Sessions"
+              : "Environments"
+        }
+        count={rows.length}
+      />
+      {!rows.length ? (
+        <>
+          <PageState
+            kind="empty"
+            title={
+              filter || status !== "all"
+                ? "No matching items"
+                : tab === "runs"
+                  ? "No agent runs yet"
+                  : tab === "deployments"
+                    ? "No deployments yet"
+                    : "Nothing awaiting approval"
+            }
+            description="This workspace has no runtime or verification service connected."
+          />
+          {!mock && (
+            <div className="text-center">
+              <Link
+                to="/pipeline"
+                search={{ tab, mock: 1 }}
+                className="tab-pill"
+              >
+                Preview sample pipeline
+              </Link>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="data-list">
+          {rows.map((row) => (
+            <button
+              key={row.id}
+              onClick={() => setSelected(row)}
+              className="data-row w-full text-left"
+            >
+              <span className="row-id">{row.id}</span>
+              <StatusIcon status={decisions[row.id] || row.status} />
+              <span className="row-title">{row.title}</span>
+              <span className="row-meta hidden sm:block">
+                {"agent" in row ? row.agent : row.environment}
+              </span>
+              <span className="row-meta">
+                {decisions[row.id] || row.status}
+              </span>
+              <span className="row-date">
+                {"duration" in row ? row.duration : row.commit}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {selected && (
+        <Dialog
+          title={selected.id}
+          onClose={() => setSelected(null)}
+          className="work-dialog"
+        >
+          <div className="screen-body">
+            <div className="flex items-center gap-3">
+              <StatusIcon status={decisions[selected.id] || selected.status} />
+              <h2 className="detail-title">{selected.title}</h2>
+            </div>
+            <div className="mt-4 mb-8 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+              {"agent" in selected ? (
+                <>
+                  <AgentAvatar label={selected.agent} />
+                  {selected.agent}
+                  <GitBranch className="size-3.5" />
+                  <code>{selected.branch}</code>
+                </>
+              ) : (
+                <>
+                  <Bot className="size-4" />
+                  {selected.environment}
+                  <code>{selected.commit}</code>
+                </>
+              )}
+            </div>
+            {"steps" in selected ? (
+              <>
+                <h3 className="mb-4 font-medium">Activity</h3>
+                <RunTimeline steps={selected.steps} />
+                <LogViewer lines={selected.logs} />
+              </>
+            ) : (
+              <>
+                <h3 className="mb-4 font-medium">Verification checks</h3>
+                <CheckList checks={selected.checks} />
+              </>
+            )}
+            {(decisions[selected.id] || selected.status) === "review" && (
+              <ApprovalBar
+                onApprove={() => decide("verified")}
+                onReject={() => decide("blocked")}
+              />
+            )}
+          </div>
+        </Dialog>
+      )}
+    </section>
+  );
+}

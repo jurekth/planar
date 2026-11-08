@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
+import { Route as PipelineRouteImport } from './routes/pipeline'
+import { Route as PreferencesRouteImport } from './routes/preferences'
 import { Route as OwnerRepoRouteImport } from './routes/$owner.$repo'
 import { Route as OwnerRepoIndexRouteImport } from './routes/$owner.$repo.index'
 import { Route as OwnerRepoCommitsRouteImport } from './routes/$owner.$repo.commits'
@@ -34,6 +36,16 @@ const IndexRoute = IndexRouteImport.update({
 const DesignSystemRoute = DesignSystemRouteImport.update({
   id: '/design-system',
   path: '/design-system',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PipelineRoute = PipelineRouteImport.update({
+  id: '/pipeline',
+  path: '/pipeline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreferencesRoute = PreferencesRouteImport.update({
+  id: '/preferences',
+  path: '/preferences',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OwnerRepoRoute = OwnerRepoRouteImport.update({
@@ -110,6 +122,8 @@ const OwnerRepoTreeSplatRoute = OwnerRepoTreeSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/design-system': typeof DesignSystemRoute
+  '/pipeline': typeof PipelineRoute
+  '/preferences': typeof PreferencesRoute
   '/$owner/$repo': typeof OwnerRepoRouteWithChildren
   '/$owner/$repo/commits': typeof OwnerRepoCommitsRouteWithChildren
   '/$owner/$repo/issues': typeof OwnerRepoIssuesRouteWithChildren
@@ -128,6 +142,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design-system': typeof DesignSystemRoute
+  '/pipeline': typeof PipelineRoute
+  '/preferences': typeof PreferencesRoute
   '/$owner/$repo/plan': typeof OwnerRepoPlanRoute
   '/$owner/$repo': typeof OwnerRepoIndexRoute
   '/$owner/$repo/commits/$sha': typeof OwnerRepoCommitsShaRoute
@@ -143,6 +159,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/design-system': typeof DesignSystemRoute
+  '/pipeline': typeof PipelineRoute
+  '/preferences': typeof PreferencesRoute
   '/$owner/$repo': typeof OwnerRepoRouteWithChildren
   '/$owner/$repo/commits': typeof OwnerRepoCommitsRouteWithChildren
   '/$owner/$repo/issues': typeof OwnerRepoIssuesRouteWithChildren
@@ -163,6 +181,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/design-system'
+    | '/pipeline'
+    | '/preferences'
     | '/$owner/$repo'
     | '/$owner/$repo/commits'
     | '/$owner/$repo/issues'
@@ -181,6 +201,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/design-system'
+    | '/pipeline'
+    | '/preferences'
     | '/$owner/$repo/plan'
     | '/$owner/$repo'
     | '/$owner/$repo/commits/$sha'
@@ -195,6 +217,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/design-system'
+    | '/pipeline'
+    | '/preferences'
     | '/$owner/$repo'
     | '/$owner/$repo/commits'
     | '/$owner/$repo/issues'
@@ -214,6 +238,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DesignSystemRoute: typeof DesignSystemRoute
+  PipelineRoute: typeof PipelineRoute
+  PreferencesRoute: typeof PreferencesRoute
   OwnerRepoRoute: typeof OwnerRepoRouteWithChildren
 }
 
@@ -231,6 +257,20 @@ declare module '@tanstack/react-router' {
       path: '/design-system'
       fullPath: '/design-system'
       preLoaderRoute: typeof DesignSystemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pipeline': {
+      id: '/pipeline'
+      path: '/pipeline'
+      fullPath: '/pipeline'
+      preLoaderRoute: typeof PipelineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/preferences': {
+      id: '/preferences'
+      path: '/preferences'
+      fullPath: '/preferences'
+      preLoaderRoute: typeof PreferencesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$owner/$repo': {
@@ -402,6 +442,8 @@ const OwnerRepoRouteWithChildren = OwnerRepoRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DesignSystemRoute: DesignSystemRoute,
+  PipelineRoute: PipelineRoute,
+  PreferencesRoute: PreferencesRoute,
   OwnerRepoRoute: OwnerRepoRouteWithChildren,
 }
 export const routeTree = rootRouteImport

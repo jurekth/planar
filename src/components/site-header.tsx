@@ -1,8 +1,30 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { ToastRegion } from "@/components/toast";
 import { CommandPalette } from "@/components/command-palette";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { Box, ChevronDown, CircleDot, Code2, Columns3, FolderKanban, GitCommitHorizontal, GitPullRequest, Layers3, PanelLeftClose, PanelLeftOpen, Search, Sun, Moon, RefreshCw, SquarePen } from "lucide-react";
+import {
+  Settings2,
+  Bot,
+  CheckCheck,
+  Server,
+  Box,
+  ChevronDown,
+  CircleDot,
+  Code2,
+  Columns3,
+  FolderKanban,
+  GitCommitHorizontal,
+  GitPullRequest,
+  Layers3,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Sun,
+  Moon,
+  RefreshCw,
+  SquarePen,
+} from "lucide-react";
 import { api } from "@/api/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -13,7 +35,8 @@ function CurrentUser() {
     queryKey: ["current-user"],
     queryFn: async ({ signal }) => {
       const { data, error, response } = await api.GET("/user", { signal });
-      if (!response.ok || error || !data) throw new Error("Couldn't load your profile.");
+      if (!response.ok || error || !data)
+        throw new Error("Couldn't load your profile.");
       return data;
     },
     staleTime: 60_000,
@@ -22,7 +45,11 @@ function CurrentUser() {
 
   if (user.isPending) {
     return (
-      <div role="status" aria-label="Loading your profile" className="flex items-center gap-2">
+      <div
+        role="status"
+        aria-label="Loading your profile"
+        className="flex items-center gap-2"
+      >
         <Skeleton className="size-8 rounded-full" />
         <Skeleton className="h-4 w-16" />
       </div>
@@ -31,9 +58,17 @@ function CurrentUser() {
 
   if (user.isError) {
     return (
-      <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span>Profile unavailable</span>
-        <Button variant="ghost" size="icon-sm" aria-label="Retry loading your profile" onClick={() => void user.refetch()}>
+      <div
+        role="status"
+        className="flex items-center gap-2 text-sm text-muted-foreground"
+      >
+        <span className="current-user-label">Profile unavailable</span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Retry loading your profile"
+          onClick={() => void user.refetch()}
+        >
           <RefreshCw aria-hidden="true" />
         </Button>
       </div>
@@ -42,39 +77,335 @@ function CurrentUser() {
 
   const username = user.data.login || "User";
   return (
-    <div className="flex items-center gap-2" title={user.data.full_name || username}>
+    <div
+      className="flex items-center gap-2"
+      title={user.data.full_name || username}
+    >
       <Avatar>
         <AvatarImage src={user.data.avatar_url} alt={`${username}'s avatar`} />
         <AvatarFallback>{username.slice(0, 2).toUpperCase()}</AvatarFallback>
       </Avatar>
-      <span className="max-w-32 truncate text-sm font-medium">{username}</span>
+      <span className="current-user-label max-w-32 truncate text-sm font-medium">
+        {username}
+      </span>
     </div>
   );
 }
 
 export function SiteHeader({ children }: { children: React.ReactNode }) {
   const params = useParams({ strict: false });
-  const owner = params.owner || 'demo';
-  const repo = params.repo || 'hello-forgejo';
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('ayumi-sidebar-collapsed') === 'true');
-  const [width, setWidth] = useState(() => Number(localStorage.getItem('ayumi-sidebar-width')) || 244);
+  const owner = params.owner || "demo";
+  const repo = params.repo || "hello-forgejo";
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem("ayumi-sidebar-collapsed") === "true",
+  );
+  const [width, setWidth] = useState(
+    () => Number(localStorage.getItem("ayumi-sidebar-width")) || 244,
+  );
   const [search, setSearch] = useState(false);
-  const [light, setLight] = useState(() => localStorage.getItem('ayumi-theme') === 'light');
+  const [light, setLight] = useState(
+    () => localStorage.getItem("ayumi-theme") === "light",
+  );
   const [projectsOpen, setProjectsOpen] = useState(true);
-  useEffect(() => { document.documentElement.classList.toggle('light', light); document.documentElement.classList.toggle('dark', !light); localStorage.setItem('ayumi-theme', light ? 'light' : 'dark'); }, [light]);
-  useEffect(() => { localStorage.setItem('ayumi-sidebar-collapsed', String(collapsed)); }, [collapsed]);
-  useEffect(() => { const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearch(s => !s); } if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); setCollapsed(s => !s); } }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
-  const navClass = 'sidebar-link';
-  return <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`} style={{ '--sidebar-width': `${width}px` } as CSSProperties}>
-    <a href="#main-content" className="skip-link">Skip to content</a>
-    <aside className="app-sidebar" aria-label="Workspace navigation">
-      <div className="workspace-switcher"><details><summary><span className="workspace-mark"><Layers3/></span><span className="sidebar-label">Ayumi</span><ChevronDown className="sidebar-label size-3"/></summary><div className="workspace-menu"><p className="menu-label">Workspace</p><Link to="/">All projects</Link><Link to="/design-system">Interface foundations</Link><button onClick={()=>setLight(!light)}>{light?<Moon/>:<Sun/>}Use {light?'dark':'light'} appearance</button></div></details><button className="icon-button sidebar-label" aria-label="Search workspace" title="Search (Ctrl K)" onClick={()=>setSearch(true)}><Search/></button><Link to="/$owner/$repo/issues/new" params={{owner,repo}} className="icon-button sidebar-label" title="New issue" aria-label="New issue"><SquarePen/></Link></div>
-      <div className="sidebar-scroll"><nav aria-label="Workspace"><Link to="/" activeOptions={{exact:true}} className={navClass}><FolderKanban/><span className="sidebar-label">Projects</span></Link><button className={navClass} onClick={()=>setSearch(true)} title="Search workspace"><Search/><span className="sidebar-label">Search</span><kbd className="sidebar-label ml-auto">⌘ K</kbd></button></nav>
-      <div className="sidebar-section"><button className="sidebar-section-title" onClick={()=>setProjectsOpen(!projectsOpen)} aria-expanded={projectsOpen}><span className="sidebar-label">Project</span><ChevronDown className={`size-3 ${projectsOpen?'':'-rotate-90'}`}/></button>{projectsOpen&&<nav aria-label="Project"><Link to="/$owner/$repo/plan" params={{owner,repo}} className={navClass}><Box/><span className="sidebar-label truncate">{repo}</span></Link><div className="sidebar-subnav"><Link to="/$owner/$repo/plan" params={{owner,repo}} className={navClass}><Columns3/><span className="sidebar-label">Overview</span></Link><Link to="/$owner/$repo/issues" params={{owner,repo}} className={navClass}><CircleDot/><span className="sidebar-label">Issues</span></Link><Link to="/$owner/$repo/pulls" params={{owner,repo}} className={navClass}><GitPullRequest/><span className="sidebar-label">Pull requests</span></Link><Link to="/$owner/$repo" params={{owner,repo}} activeOptions={{exact:true}} className={navClass}><Code2/><span className="sidebar-label">Repository</span></Link><Link to="/$owner/$repo/commits" params={{owner,repo}} className={navClass}><GitCommitHorizontal/><span className="sidebar-label">Commits</span></Link></div></nav>}</div></div>
-      <div className="sidebar-bottom"><CurrentUser/><div className="flex items-center"><button className="icon-button" aria-label={`Use ${light?'dark':'light'} theme`} title="Toggle appearance" onClick={()=>setLight(!light)}>{light?<Moon/>:<Sun/>}</button><button className="icon-button" aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} title="Toggle sidebar (Ctrl \\)" onClick={()=>setCollapsed(!collapsed)}>{collapsed?<PanelLeftOpen/>:<PanelLeftClose/>}</button></div></div>
-      {!collapsed&&<div className="sidebar-resizer" role="separator" aria-label="Sidebar width" aria-orientation="vertical" aria-valuenow={width} aria-valuemin={200} aria-valuemax={360} tabIndex={0} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const w=Math.max(200,Math.min(360,width+(e.key==='ArrowRight'?8:-8)));setWidth(w);localStorage.setItem('ayumi-sidebar-width',String(w));}}} onPointerDown={e=>{ e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){const w=Math.max(200,Math.min(360,e.clientX));setWidth(w);localStorage.setItem('ayumi-sidebar-width',String(w));}}} onPointerUp={e=>e.currentTarget.releasePointerCapture(e.pointerId)}/>}
-    </aside>
-    <div className="app-content">{children}</div>
-    {search&&<CommandPalette onClose={()=>setSearch(false)}/>}
-  </div>;
+  useEffect(() => {
+    document.documentElement.classList.toggle("light", light);
+    document.documentElement.classList.toggle("dark", !light);
+    localStorage.setItem("ayumi-theme", light ? "light" : "dark");
+    window.dispatchEvent(new Event("ayumi-theme-changed"));
+  }, [light]);
+  useEffect(() => {
+    localStorage.setItem("ayumi-sidebar-collapsed", String(collapsed));
+  }, [collapsed]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearch((s) => !s);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        setCollapsed((s) => !s);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      document
+        .querySelectorAll<HTMLDetailsElement>("details[open]")
+        .forEach((detail) => {
+          if (!detail.contains(event.target as Node)) detail.open = false;
+        });
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape")
+        document
+          .querySelectorAll<HTMLDetailsElement>("details[open]")
+          .forEach((detail) => {
+            detail.open = false;
+            detail.querySelector<HTMLElement>("summary")?.focus();
+          });
+    };
+    window.addEventListener("pointerdown", outside);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("keydown", escape);
+    };
+  }, []);
+  useEffect(() => {
+    const appearance = (event: Event) =>
+      setLight((event as CustomEvent<boolean>).detail);
+    document.documentElement.toggleAttribute(
+      "data-reduced-motion",
+      localStorage.getItem("ayumi-reduced-motion") === "true",
+    );
+    window.addEventListener("ayumi-appearance", appearance);
+    return () => window.removeEventListener("ayumi-appearance", appearance);
+  }, []);
+  const navClass = "sidebar-link";
+  return (
+    <div
+      className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}
+      style={{ "--sidebar-width": `${width}px` } as CSSProperties}
+    >
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+      <aside className="app-sidebar" aria-label="Workspace navigation">
+        <div className="workspace-switcher">
+          <details>
+            <summary aria-label="Workspace menu">
+              <span className="workspace-mark">
+                <Layers3 />
+              </span>
+              <span className="sidebar-label">Ayumi</span>
+              <ChevronDown className="sidebar-label size-3" />
+            </summary>
+            <div className="workspace-menu">
+              <p className="menu-label">Workspace</p>
+              <Link to="/">All projects</Link>
+              <Link to="/preferences">Preferences</Link>
+              <Link to="/design-system">Interface foundations</Link>
+              <button onClick={() => setLight(!light)}>
+                {light ? <Moon /> : <Sun />}Use {light ? "dark" : "light"}{" "}
+                appearance
+              </button>
+            </div>
+          </details>
+          <button
+            className="icon-button sidebar-label"
+            aria-label="Search workspace"
+            title="Search (Ctrl K)"
+            onClick={() => setSearch(true)}
+          >
+            <Search />
+          </button>
+          <Link
+            to="/$owner/$repo/issues/new"
+            params={{ owner, repo }}
+            className="icon-button sidebar-label"
+            title="New issue"
+            aria-label="New issue"
+          >
+            <SquarePen />
+          </Link>
+        </div>
+        <div className="sidebar-scroll">
+          <nav aria-label="Workspace">
+            <Link
+              to="/"
+              activeOptions={{ exact: true }}
+              className={navClass}
+              aria-label="Projects"
+            >
+              <FolderKanban />
+              <span className="sidebar-label">Projects</span>
+            </Link>
+            <button
+              className={navClass}
+              onClick={() => setSearch(true)}
+              title="Search workspace"
+            >
+              <Search />
+              <span className="sidebar-label">Search</span>
+              <kbd className="sidebar-label ml-auto">⌘ K</kbd>
+            </button>
+          </nav>
+          <nav aria-label="Delivery pipeline" className="mt-3">
+            <Link
+              to="/pipeline"
+              search={{ tab: "approvals" }}
+              className={navClass}
+              aria-label="Needs review"
+            >
+              <CheckCheck />
+              <span className="sidebar-label">Needs review</span>
+            </Link>
+            <Link
+              to="/pipeline"
+              search={{ tab: "runs" }}
+              className={navClass}
+              aria-label="Agent runs"
+            >
+              <Bot />
+              <span className="sidebar-label">Agent runs</span>
+            </Link>
+            <Link
+              to="/pipeline"
+              search={{ tab: "deployments" }}
+              className={navClass}
+              aria-label="Deployments"
+            >
+              <Server />
+              <span className="sidebar-label">Deployments</span>
+            </Link>
+          </nav>
+          <div className="sidebar-section">
+            <button
+              aria-label="Toggle project navigation"
+              className="sidebar-section-title"
+              onClick={() => setProjectsOpen(!projectsOpen)}
+              aria-expanded={projectsOpen}
+            >
+              <span className="sidebar-label">Project</span>
+              <ChevronDown
+                className={`size-3 ${projectsOpen ? "" : "-rotate-90"}`}
+              />
+            </button>
+            {projectsOpen && (
+              <nav aria-label="Project">
+                <Link
+                  to="/$owner/$repo/plan"
+                  params={{ owner, repo }}
+                  aria-label={`Project ${repo}`}
+                  className="sidebar-link project-identity"
+                >
+                  <Box />
+                  <span className="sidebar-label truncate">{repo}</span>
+                </Link>
+                <div className="sidebar-subnav">
+                  <Link
+                    to="/$owner/$repo/plan"
+                    params={{ owner, repo }}
+                    className={navClass}
+                    aria-label="Overview"
+                  >
+                    <Columns3 />
+                    <span className="sidebar-label">Overview</span>
+                  </Link>
+                  <Link
+                    to="/$owner/$repo/issues"
+                    params={{ owner, repo }}
+                    className={navClass}
+                    aria-label="Issues"
+                  >
+                    <CircleDot />
+                    <span className="sidebar-label">Issues</span>
+                  </Link>
+                  <Link
+                    to="/$owner/$repo/pulls"
+                    params={{ owner, repo }}
+                    className={navClass}
+                    aria-label="Pull requests"
+                  >
+                    <GitPullRequest />
+                    <span className="sidebar-label">Pull requests</span>
+                  </Link>
+                  <Link
+                    to="/$owner/$repo"
+                    params={{ owner, repo }}
+                    activeOptions={{ exact: true }}
+                    className={navClass}
+                    aria-label="Repository"
+                  >
+                    <Code2 />
+                    <span className="sidebar-label">Repository</span>
+                  </Link>
+                  <Link
+                    to="/$owner/$repo/commits"
+                    params={{ owner, repo }}
+                    className={navClass}
+                    aria-label="Commits"
+                  >
+                    <GitCommitHorizontal />
+                    <span className="sidebar-label">Commits</span>
+                  </Link>
+                </div>
+              </nav>
+            )}
+          </div>
+        </div>
+        <div className="sidebar-bottom">
+          <CurrentUser />
+          <Link
+            to="/preferences"
+            className="icon-button"
+            aria-label="Preferences"
+            title="Preferences"
+          >
+            <Settings2 />
+          </Link>
+          <div className="flex items-center">
+            <button
+              className="icon-button"
+              aria-label={`Use ${light ? "dark" : "light"} theme`}
+              title="Toggle appearance"
+              onClick={() => setLight(!light)}
+            >
+              {light ? <Moon /> : <Sun />}
+            </button>
+            <button
+              className="icon-button"
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title="Toggle sidebar (Ctrl \\)"
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+            </button>
+          </div>
+        </div>
+        {!collapsed && (
+          <div
+            className="sidebar-resizer"
+            role="separator"
+            aria-label="Sidebar width"
+            aria-orientation="vertical"
+            aria-valuenow={width}
+            aria-valuemin={200}
+            aria-valuemax={360}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                e.preventDefault();
+                const w = Math.max(
+                  200,
+                  Math.min(360, width + (e.key === "ArrowRight" ? 8 : -8)),
+                );
+                setWidth(w);
+                localStorage.setItem("ayumi-sidebar-width", String(w));
+              }
+            }}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                const w = Math.max(200, Math.min(360, e.clientX));
+                setWidth(w);
+                localStorage.setItem("ayumi-sidebar-width", String(w));
+              }
+            }}
+            onPointerUp={(e) =>
+              e.currentTarget.releasePointerCapture(e.pointerId)
+            }
+          />
+        )}
+      </aside>
+      <div className="app-content">{children}</div>
+      <ToastRegion />
+      {search && <CommandPalette onClose={() => setSearch(false)} />}
+    </div>
+  );
 }

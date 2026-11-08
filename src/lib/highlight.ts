@@ -1,4 +1,7 @@
-import { createBundledHighlighter, createSingletonShorthands } from "shiki/core";
+import {
+  createBundledHighlighter,
+  createSingletonShorthands,
+} from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 const createHighlighter = createBundledHighlighter({
@@ -15,7 +18,10 @@ const createHighlighter = createBundledHighlighter({
     xml: () => import("@shikijs/langs/xml"),
     yaml: () => import("@shikijs/langs/yaml"),
   },
-  themes: { "vitesse-light": () => import("@shikijs/themes/vitesse-light") },
+  themes: {
+    "vitesse-light": () => import("@shikijs/themes/vitesse-light"),
+    "vitesse-dark": () => import("@shikijs/themes/vitesse-dark"),
+  },
   engine: () => createJavaScriptRegexEngine(),
 });
 
