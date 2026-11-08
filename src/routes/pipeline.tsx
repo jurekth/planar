@@ -1,3 +1,7 @@
+import { useWorkspace } from "@/mocks/workspace-store";
+import { ownership } from "@/mocks/pipeline";
+import { OriginBadge } from "@/components/origin-badge";
+import { WorkflowRuns } from "@/components/workflows/run-list";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Bot, GitBranch } from "lucide-react";
@@ -30,6 +34,9 @@ export const Route = createFileRoute("/pipeline")({
 function Pipeline() {
   const { tab } = Route.useSearch();
   const mock = useMockMode();
+  const workspace = useWorkspace();
+  const [scope, setScope] = useState("team");
+  const [source, setSource] = useState("all");
   const [filter, setFilter] = useState("");
   const [selected, setSelected] = useState<Run | Deployment | null>(null);
   const [decisions, setDecisions] = useState<Record<string, PipelineStatus>>(
@@ -46,11 +53,26 @@ function Pipeline() {
     ? data.filter(
         (r) =>
           r.title.toLowerCase().includes(filter.toLowerCase()) &&
+          (workspace.teamId === "all" ||
+            ownership[r.id]?.teamId === workspace.teamId) &&
+          (scope === "all" ||
+            (scope === "mine" &&
+              ownership[r.id]?.ownerId === workspace.userId) ||
+            (scope === "team" &&
+              workspace.currentUser.teamIds.includes(
+                ownership[r.id]?.teamId || "",
+              ))) &&
+          (source === "all" || ownership[r.id]?.origin.kind === source) &&
           (status === "all" || (decisions[r.id] || r.status) === status),
       )
     : [];
   function decide(next: PipelineStatus) {
-    if (!selected) return;
+    if (
+      !selected ||
+      workspace.currentUser.role === "Viewer" ||
+      ownership[selected.id]?.ownerId !== workspace.userId
+    )
+      return;
     // Sample actions update local state; there is no backend approval endpoint.
     setDecisions((d) => ({ ...d, [selected.id]: next }));
     toast(
@@ -94,6 +116,26 @@ function Pipeline() {
             </Link>
           ))}
         </nav>
+        <select
+          className="pipeline-filter"
+          aria-label="Run ownership scope"
+          value={scope}
+          onChange={(e) => setScope(e.target.value)}
+        >
+          <option value="mine">Mine</option>
+          <option value="team">My team</option>
+          <option value="all">All</option>
+        </select>
+        <select
+          className="pipeline-filter"
+          aria-label="Run source"
+          value={source}
+          onChange={(e) => setSource(e.target.value)}
+        >
+          {["all", "human", "automation", "event", "schedule"].map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
         <select
           className="pipeline-filter"
           aria-label="Filter by pipeline status"
@@ -166,7 +208,15 @@ function Pipeline() {
             >
               <span className="row-id">{row.id}</span>
               <StatusIcon status={decisions[row.id] || row.status} />
-              <span className="row-title">{row.title}</span>
+              <span className="row-title">
+                {row.title}
+                <small className="block">
+                  <OriginBadge
+                    origin={ownership[row.id]!.origin}
+                    linked={false}
+                  />
+                </small>
+              </span>
               <span className="row-meta hidden sm:block">
                 {"agent" in row ? row.agent : row.environment}
               </span>
@@ -180,6 +230,7 @@ function Pipeline() {
           ))}
         </div>
       )}
+      {tab === "runs" && <WorkflowRuns />}
       {selected && (
         <Dialog
           title={selected.id}
@@ -208,10 +259,24 @@ function Pipeline() {
               )}
             </div>
             {(decisions[selected.id] || selected.status) === "review" && (
-              <ApprovalBar
-                onApprove={() => decide("verified")}
-                onReject={() => decide("blocked")}
-              />
+              <div
+                title={
+                  workspace.currentUser.role === "Viewer"
+                    ? "Viewers cannot approve work."
+                    : ownership[selected.id]?.ownerId !== workspace.userId
+                      ? "Only the assigned reviewer can approve this sample."
+                      : undefined
+                }
+              >
+                <ApprovalBar
+                  disabled={
+                    workspace.currentUser.role === "Viewer" ||
+                    ownership[selected.id]?.ownerId !== workspace.userId
+                  }
+                  onApprove={() => decide("verified")}
+                  onReject={() => decide("blocked")}
+                />
+              </div>
             )}
             {"steps" in selected ? (
               <>

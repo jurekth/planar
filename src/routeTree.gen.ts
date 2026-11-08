@@ -11,12 +11,19 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AttentionRouteImport } from './routes/attention'
+import { Route as AutomationsRouteImport } from './routes/automations'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as PipelineRouteImport } from './routes/pipeline'
 import { Route as PreferencesRouteImport } from './routes/preferences'
+import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as TeamSettingsRouteImport } from './routes/team-settings'
+import { Route as WorkflowsRouteImport } from './routes/workflows'
 import { Route as WorkloadRouteImport } from './routes/workload'
 import { Route as OwnerRepoRouteImport } from './routes/$owner.$repo'
+import { Route as AutomationAutomationIdRouteImport } from './routes/automation.$automationId'
+import { Route as TaskTaskIdRouteImport } from './routes/task.$taskId'
+import { Route as WorkflowRunRunIdRouteImport } from './routes/workflow-run.$runId'
+import { Route as WorkflowWorkflowIdRouteImport } from './routes/workflow.$workflowId'
 import { Route as OwnerRepoIndexRouteImport } from './routes/$owner.$repo.index'
 import { Route as OwnerRepoCommitsRouteImport } from './routes/$owner.$repo.commits'
 import { Route as OwnerRepoIssuesRouteImport } from './routes/$owner.$repo.issues'
@@ -41,6 +48,11 @@ const AttentionRoute = AttentionRouteImport.update({
   path: '/attention',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AutomationsRoute = AutomationsRouteImport.update({
+  id: '/automations',
+  path: '/automations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DesignSystemRoute = DesignSystemRouteImport.update({
   id: '/design-system',
   path: '/design-system',
@@ -56,9 +68,19 @@ const PreferencesRoute = PreferencesRouteImport.update({
   path: '/preferences',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TasksRoute = TasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeamSettingsRoute = TeamSettingsRouteImport.update({
   id: '/team-settings',
   path: '/team-settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkflowsRoute = WorkflowsRouteImport.update({
+  id: '/workflows',
+  path: '/workflows',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkloadRoute = WorkloadRouteImport.update({
@@ -69,6 +91,26 @@ const WorkloadRoute = WorkloadRouteImport.update({
 const OwnerRepoRoute = OwnerRepoRouteImport.update({
   id: '/$owner/$repo',
   path: '/$owner/$repo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AutomationAutomationIdRoute = AutomationAutomationIdRouteImport.update({
+  id: '/automation/$automationId',
+  path: '/automation/$automationId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TaskTaskIdRoute = TaskTaskIdRouteImport.update({
+  id: '/task/$taskId',
+  path: '/task/$taskId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkflowRunRunIdRoute = WorkflowRunRunIdRouteImport.update({
+  id: '/workflow-run/$runId',
+  path: '/workflow-run/$runId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkflowWorkflowIdRoute = WorkflowWorkflowIdRouteImport.update({
+  id: '/workflow/$workflowId',
+  path: '/workflow/$workflowId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OwnerRepoIndexRoute = OwnerRepoIndexRouteImport.update({
@@ -140,12 +182,19 @@ const OwnerRepoTreeSplatRoute = OwnerRepoTreeSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/attention': typeof AttentionRoute
+  '/automations': typeof AutomationsRoute
   '/design-system': typeof DesignSystemRoute
   '/pipeline': typeof PipelineRoute
   '/preferences': typeof PreferencesRoute
+  '/tasks': typeof TasksRoute
   '/team-settings': typeof TeamSettingsRoute
+  '/workflows': typeof WorkflowsRoute
   '/workload': typeof WorkloadRoute
   '/$owner/$repo': typeof OwnerRepoRouteWithChildren
+  '/automation/$automationId': typeof AutomationAutomationIdRoute
+  '/task/$taskId': typeof TaskTaskIdRoute
+  '/workflow-run/$runId': typeof WorkflowRunRunIdRoute
+  '/workflow/$workflowId': typeof WorkflowWorkflowIdRoute
   '/$owner/$repo/commits': typeof OwnerRepoCommitsRouteWithChildren
   '/$owner/$repo/issues': typeof OwnerRepoIssuesRouteWithChildren
   '/$owner/$repo/plan': typeof OwnerRepoPlanRoute
@@ -163,11 +212,18 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/attention': typeof AttentionRoute
+  '/automations': typeof AutomationsRoute
   '/design-system': typeof DesignSystemRoute
   '/pipeline': typeof PipelineRoute
   '/preferences': typeof PreferencesRoute
+  '/tasks': typeof TasksRoute
   '/team-settings': typeof TeamSettingsRoute
+  '/workflows': typeof WorkflowsRoute
   '/workload': typeof WorkloadRoute
+  '/automation/$automationId': typeof AutomationAutomationIdRoute
+  '/task/$taskId': typeof TaskTaskIdRoute
+  '/workflow-run/$runId': typeof WorkflowRunRunIdRoute
+  '/workflow/$workflowId': typeof WorkflowWorkflowIdRoute
   '/$owner/$repo/plan': typeof OwnerRepoPlanRoute
   '/$owner/$repo': typeof OwnerRepoIndexRoute
   '/$owner/$repo/commits/$sha': typeof OwnerRepoCommitsShaRoute
@@ -183,12 +239,19 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/attention': typeof AttentionRoute
+  '/automations': typeof AutomationsRoute
   '/design-system': typeof DesignSystemRoute
   '/pipeline': typeof PipelineRoute
   '/preferences': typeof PreferencesRoute
+  '/tasks': typeof TasksRoute
   '/team-settings': typeof TeamSettingsRoute
+  '/workflows': typeof WorkflowsRoute
   '/workload': typeof WorkloadRoute
   '/$owner/$repo': typeof OwnerRepoRouteWithChildren
+  '/automation/$automationId': typeof AutomationAutomationIdRoute
+  '/task/$taskId': typeof TaskTaskIdRoute
+  '/workflow-run/$runId': typeof WorkflowRunRunIdRoute
+  '/workflow/$workflowId': typeof WorkflowWorkflowIdRoute
   '/$owner/$repo/commits': typeof OwnerRepoCommitsRouteWithChildren
   '/$owner/$repo/issues': typeof OwnerRepoIssuesRouteWithChildren
   '/$owner/$repo/plan': typeof OwnerRepoPlanRoute
@@ -208,12 +271,19 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/attention'
+    | '/automations'
     | '/design-system'
     | '/pipeline'
     | '/preferences'
+    | '/tasks'
     | '/team-settings'
+    | '/workflows'
     | '/workload'
     | '/$owner/$repo'
+    | '/automation/$automationId'
+    | '/task/$taskId'
+    | '/workflow-run/$runId'
+    | '/workflow/$workflowId'
     | '/$owner/$repo/commits'
     | '/$owner/$repo/issues'
     | '/$owner/$repo/plan'
@@ -231,11 +301,18 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/attention'
+    | '/automations'
     | '/design-system'
     | '/pipeline'
     | '/preferences'
+    | '/tasks'
     | '/team-settings'
+    | '/workflows'
     | '/workload'
+    | '/automation/$automationId'
+    | '/task/$taskId'
+    | '/workflow-run/$runId'
+    | '/workflow/$workflowId'
     | '/$owner/$repo/plan'
     | '/$owner/$repo'
     | '/$owner/$repo/commits/$sha'
@@ -250,12 +327,19 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/attention'
+    | '/automations'
     | '/design-system'
     | '/pipeline'
     | '/preferences'
+    | '/tasks'
     | '/team-settings'
+    | '/workflows'
     | '/workload'
     | '/$owner/$repo'
+    | '/automation/$automationId'
+    | '/task/$taskId'
+    | '/workflow-run/$runId'
+    | '/workflow/$workflowId'
     | '/$owner/$repo/commits'
     | '/$owner/$repo/issues'
     | '/$owner/$repo/plan'
@@ -274,12 +358,19 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AttentionRoute: typeof AttentionRoute
+  AutomationsRoute: typeof AutomationsRoute
   DesignSystemRoute: typeof DesignSystemRoute
   PipelineRoute: typeof PipelineRoute
   PreferencesRoute: typeof PreferencesRoute
+  TasksRoute: typeof TasksRoute
   TeamSettingsRoute: typeof TeamSettingsRoute
+  WorkflowsRoute: typeof WorkflowsRoute
   WorkloadRoute: typeof WorkloadRoute
   OwnerRepoRoute: typeof OwnerRepoRouteWithChildren
+  AutomationAutomationIdRoute: typeof AutomationAutomationIdRoute
+  TaskTaskIdRoute: typeof TaskTaskIdRoute
+  WorkflowRunRunIdRoute: typeof WorkflowRunRunIdRoute
+  WorkflowWorkflowIdRoute: typeof WorkflowWorkflowIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -296,6 +387,13 @@ declare module '@tanstack/react-router' {
       path: '/attention'
       fullPath: '/attention'
       preLoaderRoute: typeof AttentionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/automations': {
+      id: '/automations'
+      path: '/automations'
+      fullPath: '/automations'
+      preLoaderRoute: typeof AutomationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/design-system': {
@@ -319,11 +417,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PreferencesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tasks': {
+      id: '/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof TasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/team-settings': {
       id: '/team-settings'
       path: '/team-settings'
       fullPath: '/team-settings'
       preLoaderRoute: typeof TeamSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workflows': {
+      id: '/workflows'
+      path: '/workflows'
+      fullPath: '/workflows'
+      preLoaderRoute: typeof WorkflowsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/workload': {
@@ -338,6 +450,34 @@ declare module '@tanstack/react-router' {
       path: '/$owner/$repo'
       fullPath: '/$owner/$repo'
       preLoaderRoute: typeof OwnerRepoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/automation/$automationId': {
+      id: '/automation/$automationId'
+      path: '/automation/$automationId'
+      fullPath: '/automation/$automationId'
+      preLoaderRoute: typeof AutomationAutomationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/task/$taskId': {
+      id: '/task/$taskId'
+      path: '/task/$taskId'
+      fullPath: '/task/$taskId'
+      preLoaderRoute: typeof TaskTaskIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workflow-run/$runId': {
+      id: '/workflow-run/$runId'
+      path: '/workflow-run/$runId'
+      fullPath: '/workflow-run/$runId'
+      preLoaderRoute: typeof WorkflowRunRunIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workflow/$workflowId': {
+      id: '/workflow/$workflowId'
+      path: '/workflow/$workflowId'
+      fullPath: '/workflow/$workflowId'
+      preLoaderRoute: typeof WorkflowWorkflowIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$owner/$repo/': {
@@ -502,12 +642,19 @@ const OwnerRepoRouteWithChildren = OwnerRepoRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AttentionRoute: AttentionRoute,
+  AutomationsRoute: AutomationsRoute,
   DesignSystemRoute: DesignSystemRoute,
   PipelineRoute: PipelineRoute,
   PreferencesRoute: PreferencesRoute,
+  TasksRoute: TasksRoute,
   TeamSettingsRoute: TeamSettingsRoute,
+  WorkflowsRoute: WorkflowsRoute,
   WorkloadRoute: WorkloadRoute,
   OwnerRepoRoute: OwnerRepoRouteWithChildren,
+  AutomationAutomationIdRoute: AutomationAutomationIdRoute,
+  TaskTaskIdRoute: TaskTaskIdRoute,
+  WorkflowRunRunIdRoute: WorkflowRunRunIdRoute,
+  WorkflowWorkflowIdRoute: WorkflowWorkflowIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -9,7 +9,7 @@ import { ViewHeader } from "@/components/view-layout";
 import { PageLoading, PageState } from "@/components/page-state";
 import { OriginBadge } from "@/components/origin-badge";
 import { Discussion } from "@/components/discussion";
-import { LogViewer } from "@/components/pipeline";
+import { LogViewer, RunTimeline } from "@/components/pipeline";
 import type {
   AttentionItem,
   NodeRunState,
@@ -30,6 +30,8 @@ function RunView() {
   const [selected, setSelected] = useState(initialNode || "");
   const [heat, setHeat] = useState(false);
   const [owner, setOwner] = useState("");
+  const [humanInput, setHumanInput] = useState("");
+  const [decision, setDecision] = useState("");
   const [handoffNote, setHandoffNote] = useState("");
   if (!run)
     return (
@@ -91,9 +93,18 @@ function RunView() {
           viewers: [],
         }
       : undefined;
-  const reason = checkpoint
+  const permission = checkpoint
     ? approvalPermission(s.currentUser, checkpoint)
     : "Select a waiting human checkpoint.";
+  const reason =
+    permission ||
+    (n?.type === "checkpoint" && n.config.subtype === "decision" && !decision
+      ? "Choose one of the proposed options first."
+      : n?.type === "checkpoint" &&
+          n.config.subtype === "input" &&
+          !humanInput.trim()
+        ? "Provide the requested input first."
+        : undefined);
   function update(fn: (r: WorkflowRun) => WorkflowRun) {
     if (!canOperate) return;
     s.setActivities((a) => [
@@ -110,7 +121,18 @@ function RunView() {
     s.setWorkflowRuns((rs) => rs.map((r) => (r.id === runId ? fn(r) : r)));
   }
   function state(status: NodeRunState) {
-    update((r) => ({ ...r, status }));
+    update((r) => ({
+      ...r,
+      status,
+      nodes:
+        status === "canceled"
+          ? r.nodes.map((n) =>
+              ["succeeded", "failed", "skipped"].includes(n.status)
+                ? n
+                : { ...n, status: "canceled" },
+            )
+          : r.nodes,
+    }));
   }
   function nodeState(status: NodeRunState, fromHere = false) {
     const downstream = new Set<string>();
@@ -122,6 +144,12 @@ function RunView() {
     if (fromHere) visit(selected);
     update((r) => ({
       ...r,
+      status:
+        status === "queued"
+          ? "queued"
+          : status === "failed"
+            ? "failed"
+            : r.status,
       nodes: r.nodes.map((x) =>
         x.nodeId === selected
           ? {
@@ -171,6 +199,8 @@ function RunView() {
           ? {
               ...x,
               approvals: next.approvals,
+              humanInput,
+              selectedOptionId: decision,
               status: satisfied ? "succeeded" : x.status,
             }
           : x,
@@ -181,7 +211,7 @@ function RunView() {
     <section>
       <ViewHeader
         title={run.test ? "Test run (mock)" : run.id}
-        subtitle={`${d.name} · pinned v${run.version}`}
+        subtitle={`${d.name} · ${run.definitionSnapshot ? `draft snapshot (base v${run.version})` : `pinned v${run.version}`}`}
         actions={
           <Link
             className="tab-pill"
@@ -299,6 +329,39 @@ function RunView() {
                     )}{" "}
                     · {policy.requiredRoles.join(", ")}
                   </p>
+                  {n?.type === "checkpoint" &&
+                    n.config.subtype === "decision" && (
+                      <div className="workspace-form my-3">
+                        {nr.options?.map((option) => (
+                          <label key={option.id}>
+                            <span>
+                              <input
+                                type="radio"
+                                name="run-decision"
+                                disabled={!canOperate}
+                                checked={decision === option.id}
+                                onChange={() => setDecision(option.id)}
+                              />{" "}
+                              {option.label}
+                            </span>
+                            <small>{option.description}</small>
+                          </label>
+                        ))}
+                        {!nr.options?.length && (
+                          <p>No proposed options available yet.</p>
+                        )}
+                      </div>
+                    )}
+                  {n?.type === "checkpoint" && n.config.subtype === "input" && (
+                    <label className="workspace-form my-3">
+                      Requested input
+                      <textarea
+                        value={humanInput}
+                        disabled={!canOperate}
+                        onChange={(e) => setHumanInput(e.target.value)}
+                      />
+                    </label>
+                  )}
                   <span title={reason}>
                     <button
                       className="tab-pill"
@@ -309,7 +372,7 @@ function RunView() {
                     </button>
                     <button
                       className="tab-pill"
-                      disabled={!!reason}
+                      disabled={!!permission}
                       onClick={() => nodeState("failed")}
                     >
                       Reject
@@ -377,6 +440,24 @@ function RunView() {
                   </div>
                 </>
               )}
+              <h3>Step timeline</h3>
+              <RunTimeline
+                steps={(nr.events || []).map((e) => ({
+                  time: new Date(e.at).toLocaleTimeString(),
+                  title: e.title,
+                  detail: `${e.actorId}: ${e.detail}`,
+                  status:
+                    e.status === "waiting on human"
+                      ? "review"
+                      : e.status === "succeeded"
+                        ? "verified"
+                        : e.status === "failed" || e.status === "over budget"
+                          ? "failed"
+                          : e.status === "running"
+                            ? "running"
+                            : "queued",
+                }))}
+              />
               <h3>Tool calls</h3>
               {nr.toolCalls.map((t, i) => (
                 <p key={i} className="row-meta">
@@ -386,7 +467,10 @@ function RunView() {
               <h3 className="mt-4">Outputs and evidence</h3>
               {nr.artifacts.map((a) => (
                 <p key={a.id}>
-                  {a.name}: {String(a.value)}
+                  {a.name}:{" "}
+                  {typeof a.value === "object"
+                    ? JSON.stringify(a.value, null, 2)
+                    : String(a.value)}
                 </p>
               ))}
               <LogViewer lines={nr.logs} />

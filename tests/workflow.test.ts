@@ -93,4 +93,32 @@ describe("workflow contracts", () => {
     expect(before.nodes.some((n) => n.id === "fix")).toBe(false);
   });
 });
-test('a rejected checkpoint edge does not satisfy approval policy',()=>{const w=structuredClone(bug);w.edges.push({id:'reject-to-code',source:'approve',target:'code',outcome:'rejected',artifacts:[]});expect(validateWorkflow(w,policies[0]).some(i=>i.code==='policy-plan')).toBe(true);});
+test("a rejected checkpoint edge does not satisfy approval policy", () => {
+  const w = structuredClone(bug);
+  w.edges.push({
+    id: "reject-to-code",
+    source: "approve",
+    target: "code",
+    outcome: "rejected",
+    artifacts: [],
+  });
+  expect(
+    validateWorkflow(w, policies[0]).some((i) => i.code === "policy-plan"),
+  ).toBe(true);
+});
+test("typed artifact ports reject incompatible connections", () => {
+  const w = structuredClone(bug);
+  const plan = w.nodes.find((n) => n.id === "plan")!,
+    approve = w.nodes.find((n) => n.id === "approve")!;
+  approve.inputs = [
+    { id: "plan-input", name: "plan", type: "plan", required: true },
+  ];
+  w.edges = w.edges.map((e) =>
+    e.source === "plan" && e.target === "approve"
+      ? { ...e, sourcePort: plan.outputs[0]!.id, targetPort: "plan-input" }
+      : e,
+  );
+  expect(validateWorkflow(w).some((i) => i.code === "artifact-type")).toBe(
+    true,
+  );
+});

@@ -1,4 +1,9 @@
 import {
+  attentionToRun,
+  runToAttention,
+  attentionFromRun,
+} from "@/lib/checkpoints";
+import {
   createContext,
   useContext,
   useState,
@@ -70,50 +75,36 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setCheckpoints((previous) => {
       const attention =
         typeof action === "function" ? action(previous.attention) : action;
-      const workflowRuns = previous.workflowRuns.map((run) => ({
-        ...run,
-        nodes: run.nodes.map((node) => {
-          const item = attention.find(
-            (i) => i.origin.runId === run.id && i.origin.nodeId === node.nodeId,
-          );
-          if (!item) return node;
-          return {
-            ...node,
-            approvals: item.approvals,
-            ownerId: item.routing.ownerId,
-            status:
-              item.status === "approved"
-                ? "succeeded"
-                : item.status === "changes requested"
-                  ? "failed"
-                  : node.status,
-          };
-        }),
-      }));
+      const workflowRuns = previous.workflowRuns.map((run) =>
+        attentionToRun(run, attention),
+      );
       return { attention, workflowRuns };
     });
   const setWorkflowRuns: Dispatch<SetStateAction<WorkflowRun[]>> = (action) =>
     setCheckpoints((previous) => {
       const workflowRuns =
         typeof action === "function" ? action(previous.workflowRuns) : action;
-      const attention = previous.attention.map((item) => {
-        const node = workflowRuns
-          .find((r) => r.id === item.origin.runId)
-          ?.nodes.find((n) => n.nodeId === item.origin.nodeId);
-        return node
-          ? {
-              ...item,
-              approvals: node.approvals,
-              routing: { ...item.routing, ownerId: node.ownerId },
-              status:
-                node.status === "succeeded"
-                  ? ("approved" as const)
-                  : node.status === "failed"
-                    ? ("changes requested" as const)
-                    : item.status,
-            }
-          : item;
-      });
+      const attention = previous.attention.map((item) =>
+        runToAttention(item, workflowRuns),
+      );
+      for (const run of workflowRuns) {
+        const definition =
+          run.definitionSnapshot ||
+          versions.find(
+            (v) => v.workflowId === run.workflowId && v.version === run.version,
+          )?.definition;
+        if (!definition) continue;
+        for (const item of attentionFromRun(run, definition)) {
+          if (
+            !attention.some(
+              (i) =>
+                i.origin.runId === run.id &&
+                i.origin.nodeId === item.origin.nodeId,
+            )
+          )
+            attention.push(item);
+        }
+      }
       return { attention, workflowRuns };
     });
   const [teamId, setTeamId] = useState("all");

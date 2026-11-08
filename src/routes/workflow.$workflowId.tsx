@@ -8,18 +8,19 @@ import {
   startSimulation,
   type SimulationState,
 } from "@/lib/simulation";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   lazy,
   Suspense,
   useCallback,
+  useMemo,
   useEffect,
   useRef,
   useState,
 } from "react";
 import { applyNodeChanges } from "@xyflow/react";
 import { useWorkspace } from "@/mocks/workspace-store";
-import { policies } from "@/mocks/workspace";
+import { policies, triggerCandidates, tasks } from "@/mocks/workspace";
 import {
   artifactTypes,
   connect,
@@ -44,23 +45,45 @@ import type {
 import type { CanvasNode } from "@/components/workflows/graph";
 const Graph = lazy(() => import("@/components/workflows/graph"));
 export const Route = createFileRoute("/workflow/$workflowId")({
+  validateSearch: (search: Record<string, unknown>): { version?: number } => ({
+    version:
+      Number.isSafeInteger(Number(search.version)) && Number(search.version) > 0
+        ? Number(search.version)
+        : undefined,
+  }),
   component: WorkflowEditor,
 });
 function WorkflowEditor() {
   const { workflowId } = Route.useParams();
   const s = useWorkspace();
+  const { version } = Route.useSearch();
   const original = s.workflows.find((w) => w.id === workflowId);
-  return original ? (
-    <Editor key={workflowId} initial={original} />
+  const pinned = version
+    ? s.versions.find(
+        (v) => v.workflowId === workflowId && v.version === version,
+      )
+    : undefined;
+  return original && (!version || pinned) ? (
+    <Editor
+      key={`${workflowId}:${version || "draft"}`}
+      initial={pinned?.definition || original}
+      readonlyVersion={version}
+    />
   ) : (
     <PageState
       kind="missing"
       title="Workflow unavailable"
-      description="Choose a workflow in the library. Samples require ?mock=1."
+      description="Choose an available workflow or published version. Samples require ?mock=1."
     />
   );
 }
-function Editor({ initial }: { initial: WorkflowDefinition }) {
+function Editor({
+  initial,
+  readonlyVersion,
+}: {
+  initial: WorkflowDefinition;
+  readonlyVersion?: number;
+}) {
   const s = useWorkspace();
   const [history, setHistory] = useState([structuredClone(initial)]);
   const [cursor, setCursor] = useState(0);
@@ -85,14 +108,16 @@ function Editor({ initial }: { initial: WorkflowDefinition }) {
 
   const [simulation, setSimulation] = useState<SimulationState>();
   const [sample, setSample] = useState("Greeting fallback");
+  const [sampleSource, setSampleSource] = useState("ISS-1");
   const clipboard = useRef<WorkflowNode[]>([]);
   const canEdit =
     s.mock &&
+    !readonlyVersion &&
     s.currentUser.role !== "Viewer" &&
     (s.currentUser.role === "Admin" ||
       s.currentUser.teamIds.includes(d.teamId));
   const policy = policies.find((p) => p.id === d.policyId);
-  const issues = validateWorkflow(d, policy);
+  const issues = useMemo(() => validateWorkflow(d, policy), [d, policy]);
   const blocking = issues.some((i) => i.severity === "error");
   const canPublish =
     canEdit &&
@@ -178,6 +203,22 @@ function Editor({ initial }: { initial: WorkflowDefinition }) {
       setCursor((c) => c + 1);
     },
     [canEdit, cursor],
+  );
+  const quickAdd = useCallback((id: string) => {
+    setPreconnect(id);
+    setInsertEdgeId(undefined);
+    setAdd(true);
+  }, []);
+  const insertOnEdge = useCallback(
+    (id: string) => {
+      const edge = d.edges.find((e) => e.id === id);
+      if (edge) {
+        setPreconnect(edge.source);
+        setInsertEdgeId(id);
+        setAdd(true);
+      }
+    },
+    [d.edges],
   );
   function save() {
     if (!canEdit) return;
@@ -376,9 +417,23 @@ function Editor({ initial }: { initial: WorkflowDefinition }) {
     <section>
       <ViewHeader
         title={d.name}
-        subtitle={`${d.status} · v${latest}`}
+        subtitle={
+          readonlyVersion
+            ? `Published v${readonlyVersion} · read only`
+            : `${d.status} · v${latest}`
+        }
         actions={
           <>
+            {readonlyVersion && (
+              <Link
+                to="/workflow/$workflowId"
+                params={{ workflowId: d.id }}
+                search={{ version: undefined }}
+                className="tab-pill"
+              >
+                Open current draft
+              </Link>
+            )}
             <button className="tab-pill" onClick={() => setVersionsOpen(true)}>
               Versions
             </button>
@@ -402,7 +457,10 @@ function Editor({ initial }: { initial: WorkflowDefinition }) {
         {!canEdit && "View only: your role cannot edit this team’s workflow. "}{" "}
         {
           s.workflowRuns.filter(
-            (r) => r.workflowId === d.id && r.version < latest,
+            (r) =>
+              r.workflowId === d.id &&
+              r.version < latest &&
+              !["succeeded", "failed", "canceled"].includes(r.status),
           ).length
         }{" "}
         runs pinned to older versions.
@@ -509,38 +567,46 @@ function Editor({ initial }: { initial: WorkflowDefinition }) {
       <div className="workflow-layout">
         <div>
           {outline ? (
-            <div
-              className="workflow-outline"
-              role="listbox"
-              aria-label="Workflow outline"
-            >
+            <ol className="workflow-outline" aria-label="Workflow outline">
               {d.nodes.map((n, i) => (
-                <button
-                  key={n.id}
-                  role="option"
-                  aria-selected={selected === n.id}
-                  onClick={() => {
-                    setSelected(n.id);
-                    setEdgeId(undefined);
-                  }}
-                >
-                  <span className="row-id">{i + 1}</span>
-                  <span>
-                    {n.name}
-                    <small className="block row-meta">
-                      {n.type} →{" "}
-                      {d.edges
-                        .filter((e) => e.source === n.id)
-                        .map(
-                          (e) =>
-                            `${e.outcome}: ${d.nodes.find((n) => n.id === e.target)?.name}`,
-                        )
-                        .join(", ")}
-                    </small>
-                  </span>
-                </button>
+                <li key={n.id} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select node ${n.name}`}
+                    checked={selection.includes(n.id)}
+                    onChange={(e) =>
+                      setSelection((ids) =>
+                        e.target.checked
+                          ? [...ids, n.id]
+                          : ids.filter((id) => id !== n.id),
+                      )
+                    }
+                  />
+                  <button
+                    aria-pressed={selected === n.id}
+                    onClick={() => {
+                      setSelected(n.id);
+                      setEdgeId(undefined);
+                    }}
+                  >
+                    <span className="row-id">{i + 1}</span>
+                    <span>
+                      {n.name}
+                      <small className="block row-meta">
+                        {n.type} →{" "}
+                        {d.edges
+                          .filter((e) => e.source === n.id)
+                          .map(
+                            (e) =>
+                              `${e.outcome}: ${d.nodes.find((n) => n.id === e.target)?.name}`,
+                          )
+                          .join(", ")}
+                      </small>
+                    </span>
+                  </button>
+                </li>
               ))}
-            </div>
+            </ol>
           ) : (
             <Suspense fallback={<PageLoading />}>
               <Graph
@@ -549,17 +615,15 @@ function Editor({ initial }: { initial: WorkflowDefinition }) {
                 heatmap={heatmap === "off" ? false : heatmap}
                 changes={diff}
                 editable={canEdit && !version}
-                onQuickAdd={(id) => {
-                  setPreconnect(id);
-                  setInsertEdgeId(undefined);
-                  setAdd(true);
-                }}
+                onQuickAdd={quickAdd}
                 selectedId={selected}
+                selectedIds={selection}
                 onSelect={(id) => {
                   setSelected(id);
                   setEdgeId(undefined);
                 }}
-                onEdgeClick={(id) => setEdgeId(id)}
+                onEdgeClick={setEdgeId}
+                onEdgeInsert={insertOnEdge}
                 onSelectionChange={(ids) =>
                   setSelection((previous) =>
                     previous.join() === ids.join() ? previous : ids,
@@ -1065,6 +1129,35 @@ function Editor({ initial }: { initial: WorkflowDefinition }) {
         >
           <div className="screen-body workspace-form">
             <label>
+              Sample task or event
+              <select
+                value={sampleSource}
+                onChange={(e) => {
+                  setSampleSource(e.target.value);
+                  setSample(
+                    [...triggerCandidates, ...tasks].find(
+                      (c) => c.id === e.target.value,
+                    )?.title || "",
+                  );
+                }}
+              >
+                <optgroup label="Sample issues and events">
+                  {triggerCandidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Sample tasks">
+                  {tasks.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            </label>
+            <label>
               Sample issue
               <input
                 value={sample}
@@ -1118,7 +1211,7 @@ function Editor({ initial }: { initial: WorkflowDefinition }) {
               className="tab-pill"
               disabled={!canEdit || blocking}
               onClick={() => {
-                const version = latest || 1;
+                const version = latest || 0;
                 const id = crypto.randomUUID();
                 s.setWorkflowRuns((rs) => [
                   ...rs,
@@ -1140,7 +1233,13 @@ function Editor({ initial }: { initial: WorkflowDefinition }) {
                       summary: "Local test run",
                     },
                     test: true,
-                    context: { "issue.title": sample },
+                    context: {
+                      "issue.title": sample,
+                      sampleSource,
+                      sample: [...triggerCandidates, ...tasks].find(
+                        (c) => c.id === sampleSource,
+                      ),
+                    },
                     nodes: d.nodes.map((n) => ({
                       nodeId: n.id,
                       status: simulation.active.includes(n.id)

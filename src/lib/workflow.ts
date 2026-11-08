@@ -181,6 +181,10 @@ export function validateWorkflow(
   const ids = new Set(d.nodes.map((n) => n.id));
   if (ids.size !== d.nodes.length)
     add("duplicate-id", "Node identifiers must be unique.");
+  if (new Set(d.edges.map((e) => e.id)).size !== d.edges.length)
+    add("duplicate-edge-id", "Edge identifiers must be unique.");
+  if (new Set(d.variables.map((v) => v.name)).size !== d.variables.length)
+    add("duplicate-variable", "Workflow variable names must be unique.");
   const triggers = d.nodes.filter((n) => n.type === "trigger");
   if (!triggers.length) add("missing-trigger", "Add at least one trigger.");
   if (!d.nodes.some((n) => n.type === "end"))
@@ -292,6 +296,29 @@ export function validateWorkflow(
     if (!seen.has(n.id))
       add("unreachable", "Node is unreachable from any trigger.", n.id);
     const outgoing = d.edges.filter((e) => e.source === n.id);
+    if (n.type === "end" && outgoing.length)
+      add("terminal-outgoing", "An end node cannot have outgoing edges.", n.id);
+    if (
+      n.type === "checkpoint" &&
+      (!Number.isInteger(n.config.requiredCount) || n.config.slaHours <= 0)
+    )
+      add(
+        "invalid-approval",
+        "Approval count must be an integer and SLA must be positive.",
+        n.id,
+      );
+    if (
+      n.type === "checkpoint" &&
+      !outgoing.some((e) =>
+        ["rejected", "timeout", "failure"].includes(e.outcome),
+      )
+    )
+      add(
+        "failure-path",
+        "Checkpoint needs a rejected or timeout path.",
+        n.id,
+        "warning",
+      );
     if (n.type !== "end" && !outgoing.length)
       add("dead-end", "Connect this node to the next step.", n.id);
     if (

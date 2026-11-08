@@ -11,7 +11,8 @@
     "seed": "./seed.sh",
     "api:generate": "bun scripts/generate-api.ts",
     "lint": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
-    "test": "bun test"
+    "test": "bun test",
+    "contract:generate": "bun scripts/generate-backend-contract.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -43,6 +44,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "openapi-typescript": "^7.13.0",
+    "prettier": "^3.9.10",
     "swagger2openapi": "^7.0.8",
     "tailwindcss": "^4.3.3",
     "typescript": "^5",

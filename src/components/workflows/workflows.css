@@ -229,3 +229,15 @@
 .workflow-node[data-state="resumable"] {
   border-color: var(--status-blocked);
 }
+.react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.react-flow__minimap {
+  border: 1px solid var(--input);
+  border-radius: 4px;
+}
+.workflow-outline button[aria-pressed=true] {background:var(--muted)}
+.workflow-edge-label{position:absolute;pointer-events:all;display:flex;align-items:center;gap:4px;background:var(--background);color:var(--muted-foreground);font-size:11px;padding:2px 4px;border-radius:3px}.workflow-edge-label button+button{border:1px solid var(--input);width:15px;height:15px;line-height:12px;border-radius:3px;background:var(--card)}

@@ -211,6 +211,23 @@ export function NodeInspector({
         <>
           {field("expression", "Condition expression")}
           <label>
+            Insert condition variable
+            <select
+              value=""
+              onChange={(e) =>
+                config(
+                  "expression",
+                  `${node.config.expression} {{${e.target.value}}}`,
+                )
+              }
+            >
+              <option value="">Choose upstream input…</option>
+              {availableVariables(definition, node.id).map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <label>
             Branches (comma separated)
             <input
               value={node.config.branches.join(", ")}

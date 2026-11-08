@@ -50,7 +50,11 @@ export type Activity = {
   parentId?: string;
   targetId: string;
 };
+export type DecisionOption = { id: string; label: string; description: string };
 export type AttentionItem = {
+  decisionOptions?: DecisionOption[];
+  selectedOptionId?: string;
+  response?: string;
   id: string;
   title: string;
   teamId: string;
@@ -60,7 +64,7 @@ export type AttentionItem = {
   approvals: Approval[];
   createdAt: string;
   origin: Origin;
-  status: "waiting" | "approved" | "changes requested";
+  status: "waiting" | "approved" | "changes requested" | "canceled";
   risk: "low" | "high";
   evidence: string;
   viewers: string[];
@@ -333,6 +337,17 @@ export type NodeRunState =
   | "resumable"
   | "over budget";
 export type NodeRun = {
+  options?: DecisionOption[];
+  selectedOptionId?: string;
+  humanInput?: string;
+  events?: {
+    at: string;
+    title: string;
+    detail: string;
+    status: NodeRunState;
+    actorId: string;
+    actorKind: "human" | "agent";
+  }[];
   nodeId: string;
   status: NodeRunState;
   durationSeconds: number;

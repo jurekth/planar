@@ -203,6 +203,7 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
             </summary>
             <div className="workspace-menu">
               <p className="menu-label">Workspace</p>
+              <WorkspaceControls menu />
               <Link to="/">All projects</Link>
               <Link to="/preferences">Preferences</Link>
               <Link to="/design-system">Interface foundations</Link>
@@ -290,9 +291,42 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
             </button>
           </nav>
           <nav aria-label="Delivery pipeline" className="mt-3">
-            <Link to="/team-settings" className={navClass}><Settings2/><span className="sidebar-label">Team settings</span></Link>
-            <Link to="/workload" className={navClass}><Bot/><span className="sidebar-label">Team workload</span></Link>
-            <Link to="/attention" className={navClass}><CheckCheck/><span className="sidebar-label">Attention</span></Link>
+            <Link to="/tasks" aria-label="Tasks" className={navClass}>
+              <CircleDot />
+              <span className="sidebar-label">Tasks</span>
+            </Link>
+            <Link
+              to="/automations"
+              aria-label="Automations"
+              className={navClass}
+            >
+              <Bot />
+              <span className="sidebar-label">Automations</span>
+            </Link>
+            <Link to="/workflows" aria-label="Workflows" className={navClass}>
+              <Layers3 />
+              <span className="sidebar-label">Workflows</span>
+            </Link>
+            <Link
+              to="/team-settings"
+              aria-label="Team settings"
+              className={navClass}
+            >
+              <Settings2 />
+              <span className="sidebar-label">Team settings</span>
+            </Link>
+            <Link
+              to="/workload"
+              aria-label="Team workload"
+              className={navClass}
+            >
+              <Bot />
+              <span className="sidebar-label">Team workload</span>
+            </Link>
+            <Link to="/attention" aria-label="Attention" className={navClass}>
+              <CheckCheck />
+              <span className="sidebar-label">Attention</span>
+            </Link>
             <Link
               to="/pipeline"
               search={{ tab: "approvals" }}

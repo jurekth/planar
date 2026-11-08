@@ -1,3 +1,11 @@
+import {
+  automations as historyRules,
+  automationRuns as historyRecords,
+} from "./workspace";
+import {
+  startSimulation as startHistoricalSimulation,
+  advanceSimulation as advanceHistoricalSimulation,
+} from "@/lib/simulation";
 import type {
   WorkflowDefinition,
   WorkflowEdge,
@@ -356,18 +364,46 @@ if (report.nodes[0]?.type === "trigger")
     description: "Mondays at 09:00",
     timezone: "Europe/Berlin",
   };
-const parallel = structuredClone(dependencies);
-parallel.id = "parallel";
-parallel.name = "Parallel refactor across packages";
-parallel.description =
-  "Refactor core and web packages concurrently, then join for review.";
-parallel.nodes = parallel.nodes.map((n) =>
-  n.id === "package-a"
-    ? { ...n, name: "Refactor core" }
-    : n.id === "package-b"
-      ? { ...n, name: "Refactor web" }
-      : n,
+const parallel = definition(
+  "parallel",
+  "Parallel refactor across packages",
+  [
+    node("trigger", "trigger", "Manual refactor request"),
+    agent("plan", "Plan package boundaries", "planning"),
+    checkpoint("approve", "Approve refactor plan", "approve plan"),
+    fork,
+    agent("package-a", "Refactor core package"),
+    agent("package-b", "Refactor web package"),
+    join,
+    agent("tests", "Verify both packages", "testing"),
+    checkpoint("review", "Review combined refactor", "review"),
+    node("end", "done", "Done"),
+    node("end", "failed", "Handed off"),
+  ],
+  [
+    ["trigger", "plan"],
+    ["plan", "approve"],
+    ["plan", "failed", "failure"],
+    ["approve", "fork", "approved"],
+    ["approve", "plan", "changes requested"],
+    ["approve", "failed", "rejected"],
+    ["approve", "failed", "timeout"],
+    ["fork", "package-a"],
+    ["fork", "package-b"],
+    ["package-a", "join"],
+    ["package-b", "join"],
+    ["package-a", "failed", "failure"],
+    ["package-b", "failed", "failure"],
+    ["join", "tests"],
+    ["tests", "review"],
+    ["tests", "failed", "failure"],
+    ["review", "done", "approved"],
+    ["review", "failed", "rejected"],
+    ["review", "failed", "timeout"],
+  ],
 );
+parallel.description =
+  "Refactor core and web packages concurrently, then join for human review.";
 const invalid = definition(
   "invalid",
   "Draft with problems",
@@ -459,7 +495,7 @@ export const workflowRuns: WorkflowRun[] = runSpecs.map(
       version:
         workflowId === "bug" && i !== 5 ? 3 : workflowId === "bug" ? 2 : 1,
       teamId: d.teamId,
-      taskId: i === 0 ? "ATT-1" : undefined,
+      taskId: i === 0 ? "TASK-1" : undefined,
       status,
       origin: {
         kind: "automation",
@@ -516,6 +552,42 @@ export const workflowRuns: WorkflowRun[] = runSpecs.map(
               ]
             : [],
         approvals: [],
+        options:
+          n.type === "checkpoint" && n.config.subtype === "decision"
+            ? [
+                {
+                  id: "minimal",
+                  label: "Minimal mitigation",
+                  description: "Limit scope and verify the vulnerable path.",
+                },
+                {
+                  id: "comprehensive",
+                  label: "Comprehensive fix",
+                  description:
+                    "Update token validation and all dependent entry points.",
+                },
+              ]
+            : undefined,
+        events: [
+          {
+            at: "2026-11-08T09:00:00Z",
+            title: "Node queued",
+            detail: "Sample workflow context attached",
+            status: "queued",
+            actorId: "Workflow agent",
+            actorKind: "agent",
+          },
+          {
+            at: "2026-11-08T09:01:00Z",
+            title:
+              n.id === active ? status : j < index ? "Completed" : "Pending",
+            detail: `Sample evidence for ${n.name}`,
+            status:
+              n.id === active ? status : j < index ? "succeeded" : "pending",
+            actorId: "Workflow agent",
+            actorKind: "agent",
+          },
+        ],
         ownerId: n.type === "checkpoint" ? "maya" : undefined,
       })),
       takenEdges: d.edges
@@ -567,3 +639,90 @@ export const workflowPresence: import("@/types/workspace").WorkflowPresence[] =
       revision: 4,
     },
   ];
+
+/** Historical sample records resolve to the same immutable run graph as live samples. */
+for (const record of historyRecords) {
+  if (record.status === "skipped") continue;
+  const rule = historyRules.find((a) => a.id === record.automationId),
+    definition = workflows.find((w) => w.id === rule?.workflowId);
+  if (!rule || !definition) continue;
+  let state = startHistoricalSimulation(definition);
+  for (let step = 0; step < 100 && state.active.length; step++) {
+    const current = definition.nodes.find((n) => n.id === state.node);
+    if (!current) break;
+    if (current.type === "end") {
+      state = {
+        ...state,
+        completed: [...state.completed, current.id],
+        active: state.active.filter((id) => id !== current.id),
+      };
+      state.node = state.active[0] || "";
+      continue;
+    }
+    const outgoing = definition.edges.filter((e) => e.source === current.id);
+    const outcome =
+      record.status === "failed" && current.type === "agent"
+        ? "failure"
+        : current.type === "checkpoint"
+          ? "approved"
+          : current.type === "condition"
+            ? outgoing.some((e) => e.outcome === "patch")
+              ? "patch"
+              : "pass"
+            : "success";
+    const next = advanceHistoricalSimulation(definition, state, outcome);
+    if (next === state) break;
+    state = next;
+  }
+  const id = `history-${record.id}`;
+  record.workflowRunId = id;
+  workflowRuns.push({
+    id,
+    workflowId: definition.id,
+    version: definition.id === "bug" ? 3 : 1,
+    teamId: rule.teamId,
+    status: record.status === "failed" ? "failed" : "succeeded",
+    origin: {
+      kind: "automation",
+      workflowId: definition.id,
+      automationId: rule.id,
+      summary: rule.name,
+    },
+    test: false,
+    context: { "issue.title": record.title },
+    takenEdges: state.path,
+    startedAt: record.at,
+    budget: definition.budget,
+    nodes: definition.nodes.map((node) => ({
+      nodeId: node.id,
+      status: state.completed.includes(node.id)
+        ? record.status === "failed" &&
+          (node.type === "agent" || node.id === "failed")
+          ? "failed"
+          : "succeeded"
+        : "skipped",
+      durationSeconds: state.completed.includes(node.id)
+        ? Math.round(
+            record.durationSeconds / Math.max(1, state.completed.length),
+          )
+        : 0,
+      cost: state.completed.includes(node.id)
+        ? record.cost / Math.max(1, state.completed.length)
+        : 0,
+      attempt: 1,
+      maxAttempts: 3,
+      logs: state.completed.includes(node.id)
+        ? ["Historical sample; no actual execution."]
+        : [],
+      toolCalls: [],
+      artifacts: [],
+      approvals:
+        node.type === "checkpoint" && state.completed.includes(node.id)
+          ? [
+              { memberId: "sam", at: record.at },
+              { memberId: "noor", at: record.at },
+            ].slice(0, node.config.requiredCount)
+          : [],
+    })),
+  });
+}

@@ -195,3 +195,24 @@ export const deployments: Deployment[] = [
     ],
   },
 ];
+export const ownership: Record<
+  string,
+  import("@/types/workspace").RunOwnership
+> = Object.fromEntries(
+  [...runs, ...deployments].map((r, i) => [
+    r.id,
+    {
+      teamId: "platform",
+      ownerId: i === 2 ? "alex" : "maya",
+      origin:
+        i === 1
+          ? {
+              kind: "schedule",
+              automationId: "auto-2",
+              workflowId: "dependencies",
+              summary: "Nightly dependency updates",
+            }
+          : { kind: "human", summary: "Manual delivery run" },
+    },
+  ]),
+);

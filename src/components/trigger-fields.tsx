@@ -63,7 +63,15 @@ export function TriggerFields({
             ["issueType", "label", "priority", "project", "status"] as const
           ).map((key) => (
             <label key={key}>
-              {key}
+              {
+                {
+                  issueType: "Issue type",
+                  label: "Label",
+                  priority: "Priority",
+                  project: "Project",
+                  status: "Status",
+                }[key]
+              }
               <input
                 value={value[key] || ""}
                 onChange={(e) => update({ [key]: e.target.value })}

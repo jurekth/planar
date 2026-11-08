@@ -1,5 +1,9 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, useRef, useEffect } from "react";
 import {
+  BaseEdge,
+  EdgeLabelRenderer,
+  getSmoothStepPath,
+  type EdgeProps,
   Background,
   ViewportPortal,
   Controls,
@@ -7,6 +11,7 @@ import {
   MiniMap,
   Position,
   ReactFlow,
+  type ReactFlowInstance,
   type Node,
   type NodeProps,
   type OnNodesChange,
@@ -90,82 +95,135 @@ export function nodeSummary(n: WorkflowNode): string {
       return n.config.outcome;
   }
 }
-const WorkflowCard = memo(function WorkflowCard({
-  data,
-  selected,
-}: NodeProps<CanvasNode>) {
-  const n = data.node;
-  const Icon = icons[n.type];
-  return (
-    <div
-      className={`workflow-node ${n.type === "checkpoint" ? "human-node" : ""} ${selected ? "selected" : ""} ${data.change ? `diff-${data.change}` : ""}`}
-      data-state={data.state}
-      style={
-        data.heat ? { borderWidth: Math.min(5, 1 + data.heat) } : undefined
-      }
-    >
-      {n.type !== "trigger" && (
-        <Handle type="target" position={Position.Left} id="in" />
-      )}
-      {n.inputs.map((port, i) => (
-        <Handle
-          key={port.id}
-          type="target"
-          position={Position.Left}
-          id={port.id}
-          title={`${port.name}: ${port.type}`}
-          style={{ top: 24 + i * 14 }}
-        />
-      ))}
-      {n.outputs.map((port, i) => (
-        <Handle
-          key={port.id}
-          type="source"
-          position={Position.Right}
-          id={port.id}
-          title={`${port.name}: ${port.type}`}
-          style={{ top: 24 + i * 14 }}
-        />
-      ))}
-      <div className="workflow-node-heading">
-        <Icon size={15} />
-        <strong>{n.name}</strong>
-        {n.lockedByPolicy && (
-          <span title={`Required by ${n.lockedByPolicy} checkpoint policy`}>
-            <Lock size={12} />
-          </span>
+const WorkflowCard = memo(
+  function WorkflowCard({ data, selected }: NodeProps<CanvasNode>) {
+    const n = data.node;
+    const Icon = icons[n.type];
+    return (
+      <div
+        className={`workflow-node ${n.type === "checkpoint" ? "human-node" : ""} ${selected ? "selected" : ""} ${data.change ? `diff-${data.change}` : ""}`}
+        data-state={data.state}
+        style={
+          data.heat ? { borderWidth: Math.min(5, 1 + data.heat) } : undefined
+        }
+      >
+        {n.type !== "trigger" && (
+          <Handle type="target" position={Position.Left} id="in" />
         )}
-      </div>
-      <div className="workflow-node-summary">{nodeSummary(n)}</div>
-      <div className="workflow-ports">
-        {n.inputs.length > 0 && (
-          <span>in: {n.inputs.map((p) => p.name).join(", ")}</span>
-        )}
-        {n.outputs.length > 0 && (
-          <span>out: {n.outputs.map((p) => p.name).join(", ")}</span>
-        )}
-      </div>
-      {data.state && (
-        <div className="workflow-node-state">
-          {data.state} · {data.duration}s · ${data.cost?.toFixed(2)}{" "}
-          {data.attempt}
+        {n.inputs.map((port, i) => (
+          <Handle
+            key={port.id}
+            type="target"
+            position={Position.Left}
+            id={port.id}
+            title={`${port.name}: ${port.type}`}
+            style={{ top: 24 + i * 14 }}
+          />
+        ))}
+        {n.outputs.map((port, i) => (
+          <Handle
+            key={port.id}
+            type="source"
+            position={Position.Right}
+            id={port.id}
+            title={`${port.name}: ${port.type}`}
+            style={{ top: 24 + i * 14 }}
+          />
+        ))}
+        <div className="workflow-node-heading">
+          <Icon size={15} />
+          <strong>{n.name}</strong>
+          {n.lockedByPolicy && (
+            <span title={`Required by ${n.lockedByPolicy} checkpoint policy`}>
+              <Lock size={12} />
+            </span>
+          )}
         </div>
-      )}
-      {n.type !== "end" && data.onQuickAdd && (
-        <button
-          className="node-quick-add nodrag nopan"
-          aria-label={`Add node after ${n.name}`}
-          onClick={() => data.onQuickAdd?.(n.id)}
+        <div className="workflow-node-summary">{nodeSummary(n)}</div>
+        <div className="workflow-ports">
+          {n.inputs.length > 0 && (
+            <span>in: {n.inputs.map((p) => p.name).join(", ")}</span>
+          )}
+          {n.outputs.length > 0 && (
+            <span>out: {n.outputs.map((p) => p.name).join(", ")}</span>
+          )}
+        </div>
+        {data.state && (
+          <div className="workflow-node-state">
+            {data.state} · {data.duration}s · ${data.cost?.toFixed(2)}{" "}
+            {data.attempt}
+          </div>
+        )}
+        {n.type !== "end" && data.onQuickAdd && (
+          <button
+            className="node-quick-add nodrag nopan"
+            aria-label={`Add node after ${n.name}`}
+            onClick={() => data.onQuickAdd?.(n.id)}
+          >
+            +
+          </button>
+        )}
+        {n.type !== "end" && (
+          <Handle type="source" position={Position.Right} id="out" />
+        )}
+      </div>
+    );
+  },
+  (previous, next) =>
+    previous.selected === next.selected &&
+    previous.data.node === next.data.node &&
+    previous.data.state === next.data.state &&
+    previous.data.cost === next.data.cost &&
+    previous.data.duration === next.data.duration &&
+    previous.data.attempt === next.data.attempt &&
+    previous.data.change === next.data.change &&
+    previous.data.heat === next.data.heat,
+);
+
+type OutcomeEdgeType = Edge<{
+  onInsert?: (id: string) => void;
+  onSelect?: (id: string) => void;
+}>;
+const OutcomeEdge = memo(function OutcomeEdge(
+  props: EdgeProps<OutcomeEdgeType>,
+) {
+  const [path, x, y] = getSmoothStepPath({
+    sourceX: props.sourceX,
+    sourceY: props.sourceY,
+    targetX: props.targetX,
+    targetY: props.targetY,
+    sourcePosition: props.sourcePosition,
+    targetPosition: props.targetPosition,
+    borderRadius: 6,
+  });
+  return (
+    <>
+      <BaseEdge path={path} style={props.style} markerEnd={props.markerEnd} />
+      <EdgeLabelRenderer>
+        <div
+          className="workflow-edge-label nodrag nopan"
+          style={{ transform: `translate(-50%,-50%) translate(${x}px,${y}px)` }}
         >
-          +
-        </button>
-      )}
-      {n.type !== "end" && (
-        <Handle type="source" position={Position.Right} id="out" />
-      )}
-    </div>
+          <button
+            onClick={() => props.data?.onSelect?.(props.id)}
+            aria-label={`Inspect connection ${props.label}`}
+          >
+            {props.label}
+          </button>
+          {props.data?.onInsert && (
+            <button
+              aria-label={`Insert node on ${props.label} connection`}
+              onClick={() => props.data?.onInsert?.(props.id)}
+            >
+              +
+            </button>
+          )}
+        </div>
+      </EdgeLabelRenderer>
+    </>
   );
 });
+const edgeTypes = { outcome: OutcomeEdge };
 const types = { workflow: WorkflowCard };
 export default function WorkflowGraph({
   definition,
@@ -177,11 +235,13 @@ export default function WorkflowGraph({
   onConnectEnd,
   onSelectionChange,
   selectedId,
+  selectedIds,
   editable = false,
   changes,
   heatmap = false,
   onEdgeClick,
   onQuickAdd,
+  onEdgeInsert,
 }: {
   definition: WorkflowDefinition;
   run?: WorkflowRun;
@@ -192,6 +252,7 @@ export default function WorkflowGraph({
   onConnectEnd?: OnConnectEnd;
   onSelectionChange?: (ids: string[]) => void;
   selectedId?: string;
+  selectedIds?: string[];
   editable?: boolean;
   changes?: {
     nodes: { added: string[]; removed: string[]; changed: string[] };
@@ -200,10 +261,33 @@ export default function WorkflowGraph({
   heatmap?: boolean | "cost" | "wait" | "failures";
   onEdgeClick?: (id: string) => void;
   onQuickAdd?: (id: string) => void;
+  onEdgeInsert?: (id: string) => void;
 }) {
+  const instance = useRef<ReactFlowInstance<CanvasNode> | null>(null);
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const flow = instance.current,
+      node = definition.nodes.find((n) => n.id === selectedId);
+    if (!flow || !node) return;
+    const v = flow.getViewport(),
+      width = container.current?.clientWidth || 0,
+      height = container.current?.clientHeight || 0,
+      x = node.position.x * v.zoom + v.x,
+      y = node.position.y * v.zoom + v.y;
+    if (
+      v.zoom < 0.3 ||
+      x < 0 ||
+      x + 220 * v.zoom > width ||
+      y < 0 ||
+      y + 100 * v.zoom > height
+    )
+      void flow.setCenter(node.position.x + 110, node.position.y + 45, {
+        zoom: Math.max(0.7, v.zoom),
+      });
+  }, [selectedId]);
   const [guides, setGuides] = useState<{ x?: number; y?: number }>({});
   const [multiSelection, setMultiSelection] = useState<string[]>([]);
-  const nodes: CanvasNode[] = useMemo(
+  const baseNodes: CanvasNode[] = useMemo(
     () =>
       definition.nodes.map((n) => {
         const r = run?.nodes.find((r) => r.nodeId === n.id);
@@ -212,10 +296,7 @@ export default function WorkflowGraph({
           type: "workflow",
           position: n.position,
           ariaLabel: n.name,
-          selected:
-            multiSelection.length > 1
-              ? multiSelection.includes(n.id)
-              : n.id === selectedId,
+          selected: false,
           deletable: !n.lockedByPolicy,
           data: {
             node: n,
@@ -249,16 +330,17 @@ export default function WorkflowGraph({
           },
         };
       }),
-    [
-      definition,
-      run,
-      selectedId,
-      changes,
-      heatmap,
-      multiSelection,
-      editable,
-      onQuickAdd,
-    ],
+    [definition, run, changes, heatmap, editable, onQuickAdd],
+  );
+  const nodes = useMemo(
+    () =>
+      baseNodes.map((n) => {
+        const group = selectedIds || multiSelection;
+        const selected =
+          group.length > 1 ? group.includes(n.id) : n.id === selectedId;
+        return selected ? { ...n, selected } : n;
+      }),
+    [baseNodes, selectedId, selectedIds, multiSelection],
   );
   const edges: Edge[] = useMemo(
     () =>
@@ -268,7 +350,11 @@ export default function WorkflowGraph({
         target: e.target,
         sourceHandle: e.sourcePort || "out",
         targetHandle: e.targetPort || "in",
-        type: "smoothstep",
+        type: "outcome",
+        data: {
+          onInsert: editable ? onEdgeInsert : undefined,
+          onSelect: onEdgeClick,
+        },
         label: `${e.outcome}${e.artifacts.length ? ` · ${e.artifacts.join(", ")}` : ""}`,
         markerEnd: { type: MarkerType.ArrowClosed },
         style: {
@@ -285,14 +371,22 @@ export default function WorkflowGraph({
         },
         focusable: true,
       })),
-    [definition, run, changes],
+    [definition, run, changes, editable, onEdgeInsert, onEdgeClick],
   );
   return (
-    <div className="workflow-canvas" aria-label="Workflow graph">
+    <div
+      ref={container}
+      className="workflow-canvas"
+      aria-label="Workflow graph"
+    >
       <ReactFlow
+        onInit={(flow) => {
+          instance.current = flow;
+        }}
         nodes={nodes}
         edges={edges}
         nodeTypes={types}
+        edgeTypes={edgeTypes}
         onNodeClick={(_, n) => onSelect?.(n.id)}
         onNodeDrag={(_, node) => {
           const rest = definition.nodes.filter((n) => n.id !== node.id);
@@ -317,13 +411,14 @@ export default function WorkflowGraph({
           );
           onSelectionChange?.(ids);
         }}
+        onlyRenderVisibleElements
         nodesDraggable={editable}
         nodesConnectable={editable}
         elementsSelectable
         snapToGrid
         snapGrid={[16, 16]}
         fitView
-        minZoom={0.15}
+        minZoom={0.02}
         maxZoom={2}
         deleteKeyCode={null}
         attributionPosition="bottom-left"

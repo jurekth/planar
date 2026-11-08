@@ -1,3 +1,8 @@
+import { useWorkspace } from "@/mocks/workspace-store";
+import { policies } from "@/mocks/workspace";
+import { matchesApprover } from "@/lib/permissions";
+import { queueAutomation, makeTestRun } from "@/lib/run-commands";
+import { validateWorkflow } from "@/lib/workflow";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +18,7 @@ import { api } from "@/api/client";
 import { issuesQuery } from "@/api/issues";
 import { Dialog } from "./dialog";
 export function CommandPalette({ onClose }: { onClose: () => void }) {
+  const workspace = useWorkspace();
   const [search, setSearch] = useState("");
   const [active, setActive] = useState(0);
   const container = useRef<HTMLDivElement>(null);
@@ -37,7 +43,248 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     ...issuesQuery(owner, repo, "open"),
     enabled: !!owner && !!repo,
   });
+  const editable = workspace.mock && workspace.currentUser.role !== "Viewer";
+  const teamAllowed = (id: string) =>
+    workspace.currentUser.role === "Admin" ||
+    workspace.currentUser.teamIds.includes(id);
   const actions = [
+    {
+      label: "Go to workflows",
+      Icon: Bot,
+      run: () => void navigate({ to: "/workflows" }),
+    },
+    {
+      label: "Go to automations",
+      Icon: Bot,
+      run: () => void navigate({ to: "/automations" }),
+    },
+    {
+      label: "Go to attention",
+      Icon: CircleDot,
+      run: () => void navigate({ to: "/attention" }),
+    },
+    ...(editable
+      ? [
+          {
+            label: "Create workflow",
+            Icon: SquarePen,
+            run: () => {
+              const template = workspace.workflows.find((w) => w.id === "bug");
+              if (template) {
+                const id = crypto.randomUUID();
+                workspace.setWorkflows((ws) => [
+                  ...ws,
+                  {
+                    ...structuredClone(template),
+                    id,
+                    name: "New workflow",
+                    status: "draft",
+                  },
+                ]);
+                void navigate({
+                  to: "/workflow/$workflowId",
+                  params: { workflowId: id },
+                });
+              }
+            },
+          },
+          {
+            label: "Create automation",
+            Icon: SquarePen,
+            run: () => {
+              const template = workspace.automations[0];
+              if (template) {
+                const id = crypto.randomUUID();
+                workspace.setAutomations((as) => [
+                  ...as,
+                  {
+                    ...structuredClone(template),
+                    id,
+                    name: "New automation",
+                    trigger: { type: "manual", parameters: {} },
+                    budget: { ...template.budget, spent: 0, runs: 0 },
+                  },
+                ]);
+                void navigate({
+                  to: "/automation/$automationId",
+                  params: { automationId: id },
+                });
+              }
+            },
+          },
+          {
+            label: "Claim next unassigned item",
+            Icon: CircleDot,
+            run: () => {
+              const item = workspace.attention
+                .filter(
+                  (i) =>
+                    i.status === "waiting" &&
+                    !i.routing.ownerId &&
+                    workspace.currentUser.teamIds.includes(i.teamId) &&
+                    i.routing.eligible.some((a) =>
+                      matchesApprover(workspace.currentUser, a),
+                    ),
+                )
+                .sort(
+                  (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
+                )[0];
+              if (item)
+                workspace.setAttention((items) =>
+                  items.map((i) =>
+                    i.id === item.id
+                      ? {
+                          ...i,
+                          routing: { ...i.routing, ownerId: workspace.userId },
+                        }
+                      : i,
+                  ),
+                );
+              void navigate({ to: "/attention" });
+            },
+          },
+        ]
+      : []),
+    ...workspace.teams.map((t) => ({
+      label: `Switch team / Go to team: ${t.name}`,
+      Icon: FolderKanban,
+      run: () => {
+        workspace.setTeamId(t.id);
+        void navigate({ to: "/attention" });
+      },
+    })),
+    ...workspace.workflows.flatMap((w) => [
+      {
+        label: `Open workflow: ${w.name}`,
+        Icon: Bot,
+        run: () =>
+          void navigate({
+            to: "/workflow/$workflowId",
+            params: { workflowId: w.id },
+          }),
+      },
+      ...(editable && teamAllowed(w.teamId)
+        ? [
+            {
+              label: `Duplicate workflow: ${w.name}`,
+              Icon: Bot,
+              run: () => {
+                const id = crypto.randomUUID();
+                workspace.setWorkflows((ws) => [
+                  ...ws,
+                  {
+                    ...structuredClone(w),
+                    id,
+                    name: `${w.name} copy`,
+                    status: "draft",
+                  },
+                ]);
+                void navigate({
+                  to: "/workflow/$workflowId",
+                  params: { workflowId: id },
+                });
+              },
+            },
+            ...(!validateWorkflow(
+              w,
+              policies.find((p) => p.id === w.policyId),
+            ).some((i) => i.severity === "error") &&
+            workspace.versions.some((v) => v.workflowId === w.id)
+              ? [
+                  {
+                    label: `Run workflow (mock): ${w.name}`,
+                    Icon: Bot,
+                    run: () => {
+                      const version = workspace.versions
+                        .filter((v) => v.workflowId === w.id)
+                        .sort((a, b) => b.version - a.version)[0]!;
+                      const run = makeTestRun(
+                        version.definition,
+                        version.version,
+                      );
+                      workspace.setWorkflowRuns((rs) => [...rs, run]);
+                      void navigate({
+                        to: "/workflow-run/$runId",
+                        params: { runId: run.id },
+                      });
+                    },
+                  },
+                ]
+              : []),
+          ]
+        : []),
+    ]),
+    ...workspace.automations
+      .filter((a) => editable && teamAllowed(a.teamId))
+      .flatMap((a) => [
+        {
+          label: `Run automation now (mock): ${a.name}`,
+          Icon: Bot,
+          run: () => {
+            const result = queueAutomation(
+              a,
+              workspace.paused,
+              workspace.automationRuns,
+              workspace.versions,
+              policies.find((p) => p.id === a.policyId),
+            );
+            workspace.setAutomationRuns((rs) => [...rs, result.record]);
+            if (result.workflowRun) {
+              workspace.setWorkflowRuns((rs) => [...rs, result.workflowRun!]);
+              workspace.setAutomations((as) =>
+                as.map((x) =>
+                  x.id === a.id
+                    ? { ...x, budget: { ...x.budget, runs: x.budget.runs + 1 } }
+                    : x,
+                ),
+              );
+            }
+            void navigate({
+              to: "/automation/$automationId",
+              params: { automationId: a.id },
+            });
+          },
+        },
+        {
+          label: `Pause automation: ${a.name}`,
+          Icon: Bot,
+          run: () =>
+            workspace.setAutomations((as) =>
+              as.map((x) => (x.id === a.id ? { ...x, status: "paused" } : x)),
+            ),
+        },
+      ]),
+    ...(params.workflowId
+      ? [
+          ...(editable
+            ? [
+                {
+                  label: "Add node",
+                  Icon: SquarePen,
+                  run: () =>
+                    window.dispatchEvent(
+                      new CustomEvent("ayumi-workflow-command", {
+                        detail: { type: "add" },
+                      }),
+                    ),
+                },
+              ]
+            : []),
+          ...(
+            workspace.workflows.find((w) => w.id === params.workflowId)
+              ?.nodes || []
+          ).map((n) => ({
+            label: `Go to node: ${n.name}`,
+            Icon: CircleDot,
+            run: () =>
+              window.dispatchEvent(
+                new CustomEvent("ayumi-workflow-command", {
+                  detail: { type: "goto", id: n.id },
+                }),
+              ),
+          })),
+        ]
+      : []),
     {
       label: "All projects",
       Icon: FolderKanban,
