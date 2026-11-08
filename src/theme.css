@@ -1,5 +1,5 @@
-/* Values extracted from the live reference. Geometry not yet inspected is
-   documented in DESIGN_MIGRATION.md and kept here for consistent refinement. */
+/* Reference measurements and product adaptations are documented in
+   DESIGN_MIGRATION.md. Keep shared visual values here for consistent refinement. */
 :root {
   color-scheme: dark;
   --background: lch(5.52% 0.4 272);

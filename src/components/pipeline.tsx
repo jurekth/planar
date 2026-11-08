@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Bot, UserRound } from "lucide-react";
 import { StatusIcon, type PipelineStatus } from "./status-icon";
 import type { RunStep } from "@/mocks/pipeline";
@@ -67,8 +68,30 @@ export function ApprovalBar({
   onReject: () => void;
   disabled?: boolean;
 }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (
+        disabled ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.key !== "Enter"
+      )
+        return;
+      const dialog = bar.current?.closest("dialog");
+      if (
+        dialog &&
+        (event.target as Element | null)?.closest("dialog") !== dialog
+      )
+        return;
+      event.preventDefault();
+      if (event.shiftKey) onReject();
+      else onApprove();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [disabled, onApprove, onReject]);
   return (
-    <div className="approval-bar">
+    <div ref={bar} className="approval-bar">
       <UserRound className="size-4 text-muted-foreground" />
       <span>Human review required</span>
       <Button
@@ -77,10 +100,10 @@ export function ApprovalBar({
         disabled={disabled}
         onClick={onReject}
       >
-        Request changes
+        Request changes <kbd>Ctrl Shift Enter</kbd>
       </Button>
       <Button size="sm" disabled={disabled} onClick={onApprove}>
-        Approve
+        Approve <kbd>Ctrl Enter</kbd>
       </Button>
     </div>
   );

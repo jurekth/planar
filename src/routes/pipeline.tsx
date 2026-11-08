@@ -207,6 +207,12 @@ function Pipeline() {
                 </>
               )}
             </div>
+            {(decisions[selected.id] || selected.status) === "review" && (
+              <ApprovalBar
+                onApprove={() => decide("verified")}
+                onReject={() => decide("blocked")}
+              />
+            )}
             {"steps" in selected ? (
               <>
                 <h3 className="mb-4 font-medium">Activity</h3>
@@ -218,12 +224,6 @@ function Pipeline() {
                 <h3 className="mb-4 font-medium">Verification checks</h3>
                 <CheckList checks={selected.checks} />
               </>
-            )}
-            {(decisions[selected.id] || selected.status) === "review" && (
-              <ApprovalBar
-                onApprove={() => decide("verified")}
-                onReject={() => decide("blocked")}
-              />
             )}
           </div>
         </Dialog>
