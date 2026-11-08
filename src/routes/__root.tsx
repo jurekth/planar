@@ -10,12 +10,5 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootLayout() {
-  return (
-    <div className="min-h-screen bg-background">
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
-        <Outlet />
-      </main>
-    </div>
-  );
+  return <SiteHeader><main id="main-content" tabIndex={-1}><Outlet /></main></SiteHeader>;
 }
