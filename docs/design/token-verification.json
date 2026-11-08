@@ -1,0 +1,121 @@
+{
+  "verifiedAt": "2026-11-08T01:15:27.218Z",
+  "theme": "light",
+  "source": "Authenticated reference computed styles plus independently extracted client geometry/theme generator",
+  "comparisons": [
+    {
+      "token": "--background",
+      "expected": "lch(97.94 0.5 282)",
+      "actual": "lch(97.94 0.5 282)",
+      "matches": true
+    },
+    {
+      "token": "--foreground",
+      "expected": "lch(9.794 0 282)",
+      "actual": "lch(9.794 0 282)",
+      "matches": true
+    },
+    {
+      "token": "--muted",
+      "expected": "lch(94.44 0.5 282)",
+      "actual": "lch(94.44 0.5 282)",
+      "matches": true
+    },
+    {
+      "token": "--muted-foreground",
+      "expected": "lch(39.176 1.25 282)",
+      "actual": "lch(39.176 1.25 282)",
+      "matches": true
+    },
+    {
+      "token": "--border",
+      "expected": "lch(95.24 0 282)",
+      "actual": "lch(95.24 0 282)",
+      "matches": true
+    },
+    {
+      "token": "--input",
+      "expected": "lch(88.49 0 282)",
+      "actual": "lch(88.49 0 282)",
+      "matches": true
+    },
+    {
+      "token": "--sidebar",
+      "expected": "lch(94.44 0.5 282)",
+      "actual": "lch(94.44 0.5 282)",
+      "matches": true
+    },
+    {
+      "token": "--ring",
+      "expected": "rgb(109, 120, 213)",
+      "actual": "rgb(109, 120, 213)",
+      "matches": true
+    },
+    {
+      "token": "--primary",
+      "expected": "lch(53 52.26 286.91)",
+      "actual": "lch(53 52.26 286.91)",
+      "matches": true
+    },
+    {
+      "token": "sidebar width",
+      "expected": 244,
+      "actual": 244,
+      "matches": true
+    },
+    {
+      "token": "header height",
+      "expected": 44,
+      "actual": 44,
+      "matches": true
+    },
+    {
+      "token": "issue row height",
+      "expected": 44,
+      "actual": 44,
+      "matches": true
+    },
+    {
+      "token": "group header height",
+      "expected": 36,
+      "actual": 36,
+      "matches": true
+    },
+    {
+      "token": "navigation height",
+      "expected": 28,
+      "actual": 28,
+      "matches": true
+    },
+    {
+      "token": "main corner radius",
+      "expected": 12,
+      "actual": 12,
+      "matches": true
+    },
+    {
+      "token": "row font size",
+      "expected": 13,
+      "actual": 13,
+      "matches": true
+    },
+    {
+      "token": "row title weight",
+      "expected": 500,
+      "actual": 500,
+      "matches": true
+    },
+    {
+      "token": "compact button height",
+      "expected": 28,
+      "actual": 28,
+      "matches": true
+    }
+  ],
+  "input": {
+    "radius": "8px",
+    "padding": "6px 12px",
+    "fontSize": "13px",
+    "borderWidth": "1px"
+  }
+}

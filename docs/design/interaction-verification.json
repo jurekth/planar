@@ -1,0 +1,113 @@
+{
+  "verifiedAt": "2026-11-08T01:22:20.779Z",
+  "results": [
+    {
+      "name": "Ctrl+K opens palette and focuses search",
+      "passed": true
+    },
+    {
+      "name": "Escape restores palette trigger focus",
+      "passed": true
+    },
+    {
+      "name": "Global search includes real issue data",
+      "passed": true
+    },
+    {
+      "name": "Keyboard opens selected issue",
+      "passed": true
+    },
+    {
+      "name": "Issue context menu opens on right click",
+      "passed": true
+    },
+    {
+      "name": "Context menu keyboard selection",
+      "passed": true
+    },
+    {
+      "name": "Context menu Escape dismisses",
+      "passed": true
+    },
+    {
+      "name": "Display options dismiss with Escape",
+      "passed": true
+    },
+    {
+      "name": "Sidebar width adjusts by keyboard",
+      "passed": true
+    },
+    {
+      "name": "Collapsed sidebar is usable",
+      "passed": true
+    },
+    {
+      "name": "Work-item dialog opens",
+      "passed": true
+    },
+    {
+      "name": "Work-item focus restored",
+      "passed": true
+    },
+    {
+      "name": "Planning list view renders all fixtures",
+      "passed": true
+    },
+    {
+      "name": "Planning milestone view renders all fixtures",
+      "passed": true
+    },
+    {
+      "name": "Review has timeline, logs and approval controls",
+      "passed": true
+    },
+    {
+      "name": "Mock approval clears the review queue and says it is local",
+      "passed": true
+    },
+    {
+      "name": "Approved sample run appears verified in runs",
+      "passed": true
+    },
+    {
+      "name": "Deployment detail shows check groups",
+      "passed": true
+    },
+    {
+      "name": "Branch selector preserves real branch navigation",
+      "passed": true
+    },
+    {
+      "name": "Clone popover retains real URL",
+      "passed": true
+    },
+    {
+      "name": "Clone menu dismisses by keyboard",
+      "passed": true
+    },
+    {
+      "name": "Light appearance applied and persisted",
+      "passed": true
+    },
+    {
+      "name": "Reduce-motion switch works by keyboard",
+      "passed": true
+    },
+    {
+      "name": "Tooltip available on keyboard focus",
+      "passed": true
+    },
+    {
+      "name": "Tooltip dismisses with Escape",
+      "passed": true
+    },
+    {
+      "name": "Toast announces and dismisses",
+      "passed": true
+    },
+    {
+      "name": "Status property picker writes real state; test issue remains closed",
+      "passed": true
+    }
+  ]
+}

@@ -1,6 +1,14 @@
 # Ayumi
 
-A project-management-first demo with a custom-designed workspace, planning board, roadmap, and work-item briefs. Sample planning data lives in the frontend; work-item panels link into the seeded Forgejo repository's real code, commits, issues, and pull requests. The briefs include acceptance checks and implementation context as a foundation for later agent workflows. Issue creation and updates remain available in the Git views.
+A product development workspace with live Forgejo repositories, issues, comments,
+pull requests, commits, file previews and diffs. The interface uses a compact
+sidebar, dense lists, issue properties and activity, keyboard search, and shared
+status colors. Light mode is the default; dark mode is available in Preferences.
+
+Planning and agent delivery have no backend API in this demo. They show honest
+empty states by default. Add `?mock=1` to preview the typed planning board,
+milestones, run timelines, logs, deployment checks and local approval actions.
+Existing repository and issue features always use the real backend.
 
 ## Run locally
 
@@ -31,3 +39,20 @@ This fetches `http://localhost:3000/swagger.v1.json` and writes `src/api/schema.
 Seeding saves a Forgejo access token as `FORGEJO_DEMO_TOKEN` in the ignored `.env` file. The token stays on the development server: Vite reads it at startup and injects it only into requests proxied from `/api` to Forgejo. Browser code calls `/api/v1/...` without an Authorization header and never reads the token. Restart `bun run dev` if the token changes. Keep `.env` private; `.env.example` contains only the variable name.
 
 This is a local development setup, not a production authentication flow. The proxy is configured for `bun run dev` and is disabled for `bun run preview`.
+
+## Interface development
+
+- `/design-system` shows typography, surfaces, statuses, priorities and controls.
+- `/preferences` changes browser-local appearance, motion and shows shortcuts.
+- `/pipeline` shows delivery surfaces, with samples only when `?mock=1` is present.
+- `?preview=loading`, `?preview=empty` and `?preview=error` expose clearly labeled
+  visual states on any route. Remove the parameter to return to live data.
+- Ctrl/Cmd+K opens project and open-issue search; Ctrl/Cmd+\ toggles the sidebar.
+- In a sample review dialog, Ctrl/Cmd+Enter approves locally and
+  Ctrl/Cmd+Shift+Enter requests changes locally. These actions never call a
+  runtime backend.
+
+Run `bun run build` and `bunx tsc --noEmit --noUnusedLocals --noUnusedParameters`
+for frontend checks. No lint or unit-test scripts were configured in this repo.
+The migration inventory, source measurements, screenshots and browser checks
+are documented in [DESIGN_MIGRATION.md](DESIGN_MIGRATION.md).

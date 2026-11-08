@@ -1,0 +1,56 @@
+{
+  "verifiedAt": "2026-11-08T00:54:20.838Z",
+  "results": [
+    {
+      "name": "Issue creation navigates to real detail",
+      "passed": true,
+      "detail": "Resumed verification on already-created issue #6 after correcting harness wait expression. No duplicate created."
+    },
+    {
+      "name": "Issue creation navigates to real detail",
+      "passed": true,
+      "detail": "6"
+    },
+    {
+      "name": "Real backend saved title and body",
+      "passed": true,
+      "detail": {
+        "title": "[UI verification] Linear-style frontend regression",
+        "body": "Temporary frontend verification issue.\n\nChecks creation, comments, closing and reopening against Forgejo.",
+        "state": "open",
+        "number": 6
+      }
+    },
+    {
+      "name": "Real comment appears and clears draft",
+      "passed": true
+    },
+    {
+      "name": "Issue transitions to closed",
+      "passed": true
+    },
+    {
+      "name": "Issue transitions to open",
+      "passed": true
+    },
+    {
+      "name": "Issue transitions to closed",
+      "passed": true
+    },
+    {
+      "name": "Verification issue left closed",
+      "passed": true,
+      "detail": {
+        "issueNumber": "6"
+      }
+    },
+    {
+      "name": "Closed list refreshed after mutations",
+      "passed": true
+    },
+    {
+      "name": "Real missing issue handled",
+      "passed": true
+    }
+  ]
+}
