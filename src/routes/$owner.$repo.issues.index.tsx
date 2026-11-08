@@ -1,47 +1,179 @@
+import { RowContextMenu } from "@/components/row-context-menu";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, CircleDot, MessageCircle, Plus } from "lucide-react";
+import { useState } from "react";
+import { MessageCircle, Plus } from "lucide-react";
 import { issuesQuery } from "@/api/issues";
 import { IssueLabels } from "@/components/issue-content";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageState, QueryFailure } from "@/components/page-state";
-
-export const Route = createFileRoute("/$owner/$repo/issues/")({ component: IssueList });
-
+import {
+  DisplayOptions,
+  GroupHeading,
+  ListToolbar,
+} from "@/components/view-layout";
+import { PriorityIcon, StatusIcon } from "@/components/status-icon";
+export const Route = createFileRoute("/$owner/$repo/issues/")({
+  component: IssueList,
+});
 function IssueList() {
   const { owner, repo } = Route.useParams();
   const { ref, state } = Route.useSearch();
   const selectedState = state || "open";
+  const [filter, setFilter] = useState("");
+  const [order, setOrder] = useState("recent");
+  const [labels, setLabels] = useState(true);
   const issues = useQuery(issuesQuery(owner, repo, selectedState));
-
-  return <section className="space-y-5">
-    <header className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border bg-gradient-to-br from-orange-50 via-background to-sky-50 px-6 py-7 dark:from-orange-950/20 dark:to-sky-950/20">
-      <div><p className="mb-2 text-xs font-semibold uppercase tracking-[0.22em] text-orange-700 dark:text-orange-300">Conversation board</p>
-        <h2 className="text-2xl font-semibold">Issues</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Follow ideas, bugs, and decisions for this project.</p></div>
-      <Link to="/$owner/$repo/issues/new" params={{ owner, repo }} search={{ ref }} className={buttonVariants()}><Plus className="size-4" aria-hidden="true" />New issue</Link>
-    </header>
-
-    <nav aria-label="Issue status" className="flex w-fit gap-1 rounded-full bg-muted p-1 text-sm">
-      <Link to="/$owner/$repo/issues" params={{ owner, repo }} search={{ ref }} className={`rounded-full px-4 py-1.5 transition-colors ${selectedState === "open" ? "bg-background font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"}`} aria-current={selectedState === "open" ? "page" : undefined}>Open</Link>
-      <Link to="/$owner/$repo/issues" params={{ owner, repo }} search={{ ref, state: "closed" }} className={`rounded-full px-4 py-1.5 transition-colors ${selectedState === "closed" ? "bg-background font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"}`} aria-current={selectedState === "closed" ? "page" : undefined}>Closed</Link>
-    </nav>
-
-    {issues.isPending ? <Skeleton className="h-56 w-full" role="status" aria-label="Loading issues" />
-      : issues.isError ? <QueryFailure error={issues.error} onRetry={() => void issues.refetch()} />
-      : issues.data.length === 0 ? <PageState kind="empty" title={`No ${selectedState} issues`} description="Conversations in this state will appear here." />
-      : <ol className="grid gap-3">{issues.data.filter(issue => !issue.pull_request && issue.number).map(issue => (
-        <li key={issue.id || issue.number}>
-          <Link to="/$owner/$repo/issues/$number" params={{ owner, repo, number: String(issue.number) }} search={{ ref, state }} className="group flex gap-4 rounded-xl border bg-card p-4 shadow-sm transition-colors hover:border-orange-300 hover:bg-muted/20 dark:hover:border-orange-800">
-            <span className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg ${selectedState === "open" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}><CircleDot className="size-5" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1 space-y-2">
-              <span className="flex items-start justify-between gap-3"><span className="min-w-0 font-semibold group-hover:text-orange-700 dark:group-hover:text-orange-300">{issue.title || "Untitled issue"}</span><ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>#{issue.number} opened by {issue.user?.login || "unknown"}</span>{issue.created_at && <span>{new Date(issue.created_at).toLocaleDateString()}</span>}{(issue.comments ?? 0) > 0 && <span className="inline-flex items-center gap-1"><MessageCircle className="size-3.5" aria-hidden="true" />{issue.comments}</span>}</span>
-              <IssueLabels labels={issue.labels} />
-            </span>
+  const visible = issues.data
+    ?.filter(
+      (i) =>
+        !i.pull_request &&
+        i.number &&
+        `${i.number} ${i.title}`.toLowerCase().includes(filter.toLowerCase()),
+    )
+    .sort((a, b) =>
+      order === "title" ? (a.title || "").localeCompare(b.title || "") : 0,
+    );
+  return (
+    <section aria-label="Issues">
+      <ListToolbar
+        search={filter}
+        onSearch={setFilter}
+        searchLabel="Filter issues"
+        trailing={
+          <>
+            <DisplayOptions>
+              <label>
+                Order
+                <select
+                  value={order}
+                  onChange={(e) => setOrder(e.target.value)}
+                >
+                  <option value="recent">Recent first</option>
+                  <option value="title">Title</option>
+                </select>
+              </label>
+              <label>
+                Show labels
+                <input
+                  type="checkbox"
+                  checked={labels}
+                  onChange={(e) => setLabels(e.target.checked)}
+                />
+              </label>
+            </DisplayOptions>
+            <Link
+              to="/$owner/$repo/issues/new"
+              params={{ owner, repo }}
+              search={{ ref }}
+              className={buttonVariants({ size: "sm" })}
+            >
+              <Plus className="size-3.5" />
+              New issue
+            </Link>
+          </>
+        }
+      >
+        <nav aria-label="Issue status" className="flex gap-1">
+          <Link
+            to="/$owner/$repo/issues"
+            params={{ owner, repo }}
+            search={{ ref }}
+            className="tab-pill"
+            aria-current={selectedState === "open" ? "page" : undefined}
+          >
+            Open
           </Link>
-        </li>
-      ))}</ol>}
-  </section>;
+          <Link
+            to="/$owner/$repo/issues"
+            params={{ owner, repo }}
+            search={{ ref, state: "closed" }}
+            className="tab-pill"
+            aria-current={selectedState === "closed" ? "page" : undefined}
+          >
+            Closed
+          </Link>
+        </nav>
+      </ListToolbar>
+      <GroupHeading
+        title={selectedState === "open" ? "Open" : "Closed"}
+        count={visible?.length}
+      >
+        <StatusIcon status={selectedState === "open" ? "queued" : "done"} />
+      </GroupHeading>
+      {issues.isPending ? (
+        <div className="screen-body">
+          <Skeleton
+            className="h-44 w-full"
+            role="status"
+            aria-label="Loading issues"
+          />
+        </div>
+      ) : issues.isError ? (
+        <QueryFailure
+          error={issues.error}
+          onRetry={() => void issues.refetch()}
+        />
+      ) : !visible?.length ? (
+        <PageState
+          kind="empty"
+          title={filter ? "No matching issues" : `No ${selectedState} issues`}
+          description={
+            filter
+              ? "Try another title or issue number."
+              : "Issues in this state will appear here."
+          }
+        />
+      ) : (
+        <ol className="data-list issue-rows">
+          {visible.map((issue) => (
+            <li key={issue.id || issue.number}>
+              <RowContextMenu
+                url={`/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/${issue.number}`}
+              >
+                <Link
+                  to="/$owner/$repo/issues/$number"
+                  params={{ owner, repo, number: String(issue.number) }}
+                  search={{ ref, state }}
+                  className="data-row"
+                >
+                  <PriorityIcon priority="none" />
+                  <span className="row-id">#{issue.number}</span>
+                  <StatusIcon
+                    status={selectedState === "open" ? "queued" : "done"}
+                  />
+                  <span className="row-title">
+                    {issue.title || "Untitled issue"}
+                  </span>
+                  {labels && (
+                    <span className="hidden sm:block">
+                      <IssueLabels labels={issue.labels} />
+                    </span>
+                  )}
+                  {(issue.comments ?? 0) > 0 && (
+                    <span className="row-meta flex items-center gap-1">
+                      <MessageCircle className="size-3" />
+                      {issue.comments}
+                    </span>
+                  )}
+                  <span className="row-meta hidden md:block">
+                    {issue.user?.login || "Unknown"}
+                  </span>
+                  <time className="row-date">
+                    {issue.created_at
+                      ? new Date(issue.created_at).toLocaleDateString(
+                          undefined,
+                          { month: "short", day: "numeric" },
+                        )
+                      : ""}
+                  </time>
+                </Link>
+              </RowContextMenu>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
 }
