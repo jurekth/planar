@@ -1,0 +1,25 @@
+{
+  "name": "@newfront/git-storage",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "dev": "bun run --hot src/index.ts",
+    "build": "tsdown",
+    "start": "node dist/index.mjs"
+  },
+  "dependencies": {
+    "@newfront/git": "workspace:*",
+    "@newfront/domain": "workspace:*",
+    "hono": "catalog:",
+    "@hono/node-server": "^1.19.0",
+    "zod": "catalog:",
+    "dotenv": "catalog:"
+  },
+  "devDependencies": {
+    "@newfront/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "catalog:",
+    "tsdown": "^0.21.9"
+  }
+}

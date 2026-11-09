@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180">
-  <rect width="720" height="180" rx="16" fill="#dafbe1" />
-  <text x="48" y="102" font-family="system-ui, sans-serif" font-size="40" font-weight="700" fill="#1a7f37">Hello Forgejo</text>
-  <text x="48" y="140" font-family="system-ui, sans-serif" font-size="18" fill="#1f2328">A small project with room to grow.</text>
-</svg>

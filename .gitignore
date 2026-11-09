@@ -3,7 +3,11 @@ dist/
 .env
 .env.*
 !.env.example
-.forgejo/
 *.log
 
 .tanstack/
+
+.turbo/
+
+playwright-report/
+test-results/

@@ -1,0 +1,21 @@
+{
+  "name": "@newfront/auth",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@newfront/db": "workspace:*",
+    "better-auth": "catalog:"
+  },
+  "devDependencies": {
+    "@newfront/config": "workspace:*",
+    "typescript": "catalog:"
+  },
+  "private": true
+}

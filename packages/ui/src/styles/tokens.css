@@ -1,0 +1,179 @@
+/* Shared visual tokens for consistent product styling. */
+:root {
+  color-scheme: dark;
+  --background: lch(5.52% 0.4 272);
+  --foreground: lch(90.451% 1.2 272 / 1);
+  --card: lch(7.32% 0.85 272 / 1);
+  --card-foreground: var(--foreground);
+  --popover: lch(12.72% 0.85 272 / 1);
+  --popover-foreground: var(--foreground);
+  --primary: lch(47.918% 59.303 288.421);
+  --primary-foreground: lch(100% 5 288.421 / 1);
+  --secondary: lch(10.149% 0.689 272 / 1);
+  --secondary-foreground: var(--foreground);
+  --muted: lch(7.32% 0.85 272 / 1);
+  --muted-foreground: lch(61.803% 1.2 272 / 1);
+  --accent: lch(13.62% 0.85 272 / 1);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--status-failed);
+  --border: lch(9.84% 1.48 272 / 1);
+  --input: lch(14.16% 1.48 272 / 1);
+  --ring: lch(47.918% 59.303 288.421);
+  --radius: 0.5rem;
+  --form-width: 360px;
+  --dialog-width: 750px;
+  --dialog-radius: 21px;
+  --sidebar: lch(2.595% 0.4 272 / 1);
+  --sidebar-foreground: lch(60.621% 1.2 272 / 1);
+  --sidebar-accent: lch(13.845% 1.3 272 / 1);
+  --sidebar-accent-foreground: lch(90.155% 1.2 272 / 1);
+  --sidebar-border: var(--border);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+  --text-tertiary: lch(36.975% 1.2 272 / 1);
+  --status-backlog: #85858a;
+  --status-queued: #a7a9b0;
+  --status-running: lch(80% 90 85);
+  --status-review: lch(80% 80 288.43 / 1);
+  --status-blocked: lch(66% 80 48);
+  --status-failed: lch(58% 73 29);
+  --status-verified: lch(60% 64.37 141.95);
+  --status-done: lch(47.918% 59.303 288.421);
+  --status-canceled: #6b6f76;
+  --diff-added-bg: color-mix(in srgb, var(--status-verified) 10%, transparent);
+  --diff-deleted-bg: color-mix(in srgb, var(--status-failed) 10%, transparent);
+  --diff-hunk-bg: color-mix(in srgb, var(--primary) 10%, transparent);
+  --sidebar-width: 244px;
+  --header-height: 44px;
+  --toolbar-height: 44px;
+  --row-height: 44px;
+  --nav-height: 28px;
+  --control-height: 28px;
+  --icon-size: 16px;
+  --space-unit: 4px;
+  --shadow-menu:
+    0 3px 8px lch(0% 0 0 / 0.125), 0 2px 5px lch(0% 0 0 / 0.125),
+    0 1px 1px lch(0% 0 0 / 0.125);
+  --shadow-modal:
+    0 4px 40px lch(0% 0 0 / 0.1), 0 3px 20px lch(0% 0 0 / 0.125),
+    0 3px 12px lch(0% 0 0 / 0.125), 0 2px 8px lch(0% 0 0 / 0.125),
+    0 1px 1px lch(0% 0 0 / 0.125);
+  --overlay: lch(0% 0 0 / 0.4);
+  --speed-quick: 100ms;
+  --speed-regular: 250ms;
+  --speed-slow: 350ms;
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --z-sidebar: 20;
+  --z-popover: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --text-mini: 12px;
+  --text-small: 13px;
+  --text-regular: 15px;
+  --text-large: 18px;
+  --text-title: 24px;
+  --weight-normal: 450;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+}
+:root:not(.dark) {
+  --overlay: rgb(0 0 0 / 25%);
+  --primary: lch(53% 52.26 286.91);
+  --ring: #6d78d5;
+  color-scheme: light;
+  --background: lch(97.94% 0.5 282);
+  --foreground: lch(9.794% 0 282);
+  --card: #fefeff;
+  --popover: #fefeff;
+  --secondary: lch(92.44% 0.5 282);
+  --muted: lch(94.44% 0.5 282);
+  --muted-foreground: lch(39.176% 1.25 282);
+  --accent: lch(90.94% 0.5 282);
+  --border: lch(95.24% 0 282);
+  --input: lch(88.49% 0 282);
+  --sidebar: lch(94.44% 0.5 282);
+  --sidebar-accent: lch(88.49% 0 282);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-accent-foreground: var(--foreground);
+  --text-tertiary: lch(64.64% 1.25 282);
+  --status-running: #825f00;
+  --status-review: #4656bb;
+  --status-blocked: #b93200;
+  --status-failed: #c31930;
+  --status-verified: #007818;
+  --shadow-menu:
+    0 9px 48px #00000014, 0 6px 24px #00000019, 0 1px 1px #0000000a;
+}
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: normal;
+  }
+  body {
+    margin: 0;
+    font-size: var(--text-small);
+    font-weight: var(--weight-normal);
+    line-height: 1.5;
+  }
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+  button,
+  summary,
+  select,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  summary {
+    cursor: default;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :where(
+    a,
+    button,
+    input,
+    textarea,
+    select,
+    summary,
+    [tabindex]
+  ):focus-visible {
+    outline: 1px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 40%, transparent);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  .lucide {
+    stroke-width: 1.5;
+  }
+  a,
+  button,
+  input,
+  textarea {
+    transition:
+      background-color var(--speed-quick) var(--ease-out),
+      color var(--speed-quick) var(--ease-out),
+      border-color var(--speed-quick) var(--ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

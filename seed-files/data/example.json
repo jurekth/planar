@@ -1,5 +1,0 @@
-{
-  "name": "Hello Forgejo",
-  "languages": ["TypeScript", "Python", "HTML", "CSS"],
-  "public": true
-}

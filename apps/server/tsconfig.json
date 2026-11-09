@@ -1,0 +1,11 @@
+{
+  "extends": "@newfront/config/tsconfig.server.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts", "tsdown.config.ts"]
+}

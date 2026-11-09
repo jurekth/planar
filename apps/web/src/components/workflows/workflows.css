@@ -1,0 +1,386 @@
+.workflow-canvas {
+  width: 100%;
+  height: 540px;
+  background: var(--background);
+}
+.workflow-node {
+  width: 220px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--card);
+  padding: 10px 12px;
+  color: var(--foreground);
+  font-size: var(--text-mini);
+  box-shadow: none;
+}
+.workflow-node-heading {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.workflow-node-heading strong {
+  font-weight: var(--weight-medium);
+  flex: 1;
+}
+.workflow-node-summary {
+  color: var(--muted-foreground);
+  margin-top: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workflow-ports {
+  display: flex;
+  gap: 8px;
+  color: var(--muted-foreground);
+  margin-top: 4px;
+}
+.workflow-node.human-node {
+  border-left: 3px solid var(--status-review);
+}
+.workflow-node.selected {
+  outline: 1px solid var(--ring);
+  outline-offset: 2px;
+}
+.workflow-node[data-state="waiting on human"] {
+  background: color-mix(in srgb, var(--status-review) 10%, var(--card));
+  border-color: var(--status-review);
+}
+.workflow-node[data-state="failed"],
+.workflow-node[data-state="over budget"] {
+  border-color: var(--status-failed);
+}
+.workflow-node[data-state="running"] {
+  border-color: var(--status-running);
+}
+.workflow-node[data-state="succeeded"] {
+  border-color: var(--status-verified);
+}
+.workflow-node-state {
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.react-flow {
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-edge-label-background-color: var(--background);
+  --xy-edge-label-color: var(--muted-foreground);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-border-color: var(--input);
+  --xy-minimap-background-color: var(--card);
+  --xy-background-color: var(--background);
+  --xy-node-boxshadow-hover: none;
+  --xy-node-boxshadow-selected: none;
+}
+.react-flow__edge-text {
+  font-size: 11px;
+  fill: var(--muted-foreground);
+}
+.react-flow__handle {
+  background: var(--muted-foreground);
+  border-color: var(--card);
+  width: 7px;
+  height: 7px;
+}
+.workflow-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+.workflow-inspector {
+  border-left: 1px solid var(--border);
+  padding: 16px;
+  max-height: 680px;
+  overflow: auto;
+  background: var(--card);
+}
+.workflow-inspector h2 {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  margin-bottom: 12px;
+}
+.workflow-inspector .workspace-form {
+  font-size: var(--text-mini);
+}
+.workflow-inspector textarea {
+  width: 100%;
+}
+.workflow-outline {
+  padding: 12px;
+  display: grid;
+  gap: 4px;
+  max-height: 540px;
+  overflow: auto;
+}
+.workflow-outline button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  text-align: left;
+  border-radius: 4px;
+}
+.workflow-outline button:hover,
+.workflow-outline button[aria-selected="true"] {
+  background: var(--muted);
+}
+.workflow-problems {
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  max-height: 220px;
+  overflow: auto;
+}
+.workflow-problems button {
+  display: block;
+  padding: 4px 0;
+  font-size: var(--text-mini);
+  text-align: left;
+}
+.workflow-problems [data-severity="error"] {
+  color: var(--status-failed);
+}
+.workflow-problems [data-severity="warning"] {
+  color: var(--status-blocked);
+}
+.diff-added {
+  border: 2px solid var(--status-verified);
+}
+.diff-removed {
+  border: 2px dashed var(--status-failed);
+  opacity: 0.6;
+}
+.diff-changed {
+  border: 2px solid var(--status-running);
+}
+.path-strip {
+  display: inline-flex;
+  gap: 3px;
+}
+.path-strip span {
+  width: 8px;
+  height: 14px;
+  background: var(--input);
+  border-radius: 2px;
+}
+.path-strip [data-state="succeeded"] {
+  background: var(--status-verified);
+}
+.path-strip [data-state="failed"] {
+  background: var(--status-failed);
+}
+.path-strip [data-state="waiting on human"] {
+  background: var(--status-review);
+}
+.path-strip [data-state="running"] {
+  background: var(--status-running);
+}
+@media (max-width: 900px) {
+  .workflow-layout {
+    grid-template-columns: 1fr;
+  }
+  .workflow-inspector {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    max-height: none;
+  }
+  .workflow-canvas {
+    height: 430px;
+  }
+}
+.node-quick-add {
+  position: absolute;
+  right: -24px;
+  top: calc(50% - 10px);
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--input);
+  background: var(--card);
+  color: var(--muted-foreground);
+  border-radius: 4px;
+}
+.align-guide {
+  position: absolute;
+  pointer-events: none;
+  background: var(--ring);
+  opacity: 0.6;
+}
+.align-guide.vertical {
+  top: -10000px;
+  width: 1px;
+  height: 20000px;
+}
+.align-guide.horizontal {
+  left: -10000px;
+  height: 1px;
+  width: 20000px;
+}
+@media (max-width: 700px) {
+  .react-flow__minimap {
+    display: none;
+  }
+}
+.workflow-node[data-state="paused"],
+.workflow-node[data-state="canceled"],
+.workflow-node[data-state="skipped"] {
+  border-style: dashed;
+  color: var(--muted-foreground);
+}
+.workflow-node[data-state="resumable"] {
+  border-color: var(--status-blocked);
+}
+.react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.react-flow__minimap {
+  border: 1px solid var(--input);
+  border-radius: 4px;
+}
+.workflow-outline button[aria-pressed="true"] {
+  background: var(--muted);
+}
+.workflow-edge-label {
+  position: absolute;
+  pointer-events: all;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.workflow-edge-label button + button {
+  border: 1px solid var(--input);
+  width: 15px;
+  height: 15px;
+  line-height: 12px;
+  border-radius: 3px;
+  background: var(--card);
+}
+/* Shared graph navigation: presentation layout remains local on run views. */
+.workflow-layout {
+  --workflow-pane-height: clamp(460px, calc(100dvh - 210px), 900px);
+}
+.workflow-layout.inspector-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workflow-graph {
+  display: flex;
+  flex-direction: column;
+  height: var(--workflow-pane-height, 620px);
+  min-width: 0;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+}
+.workflow-graph-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.workflow-graph-toolbar > div {
+  flex-wrap: wrap;
+}
+.workflow-graph-toolbar select {
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  height: 28px;
+  font-size: 12px;
+  padding: 0 6px;
+}
+.workflow-graph-toolbar [aria-pressed="true"] {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.workflow-graph .workflow-canvas {
+  height: auto;
+  min-height: 0;
+  flex: 1;
+  position: relative;
+}
+.workflow-node {
+  width: 240px;
+  height: 128px;
+}
+.workflow-node-heading strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  min-width: 0;
+}
+.workflow-ports {
+  height: 18px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.workflow-node-summary {
+  height: 18px;
+}
+.workflow-node-state {
+  margin-top: 6px;
+  padding-top: 5px;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.workflow-route-handle {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.workflow-canvas-hint {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  background: var(--background);
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.workflow-layout > .workflow-inspector {
+  height: var(--workflow-pane-height);
+  max-height: var(--workflow-pane-height);
+  min-height: 0;
+}
+@media (max-width: 900px) {
+  .workflow-layout > .workflow-inspector {
+    height: auto;
+    max-height: none;
+  }
+  .workflow-layout {
+    --workflow-pane-height: 560px;
+  }
+}
+@media (max-width: 600px) {
+  .workflow-canvas-hint {
+    max-width: 230px;
+  }
+  .workflow-graph-toolbar .row-meta {
+    display: none;
+  }
+}
+.workflow-node[data-state="pending"],
+.workflow-node[data-state="skipped"] {
+  opacity: 0.65;
+}
+.workflow-node {
+  cursor: grab;
+}
+.react-flow__node.dragging .workflow-node {
+  cursor: grabbing;
+  outline: 1px solid var(--ring);
+  outline-offset: 2px;
+}
+.react-flow__node.dragging {
+  z-index: 1000 !important;
+}

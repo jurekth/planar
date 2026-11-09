@@ -1,93 +1,43 @@
 # Ayumi
 
-A product development workspace with live Forgejo repositories, issues, comments,
-pull requests, commits, file previews and diffs. The interface uses a compact
-sidebar, dense lists, issue properties and activity, keyboard search, and shared
-status colors. Light mode is the default; dark mode is available in Preferences.
+An agent-native engineering workspace where people define intent, make decisions, review evidence and approve changes. The intended lifecycle ends at a protected merge.
 
-Planning and agent delivery have no backend API in this demo. They show honest
-empty states by default. Add `?mock=1` to preview the typed planning board,
-milestones, run timelines, logs, deployment checks and local approval actions.
-Existing repository and issue features always use the real backend.
+The authenticated foundation is working: email/password accounts, sessions, private organisation/team bootstrap and retry-safe workspace creation. The Ayumi shell uses server identity and memberships. Forgejo, its shared demo token, generated client and setup tooling have been removed.
 
-## Run locally
+Private repository creation and listing now provision native bare Git storage with tenant/team access checks and recoverable setup. Git clone/push, browsing, persisted tasks, agent execution, checks and protected merge remain unfinished; their unavailable states are explicit. Sample UI compositions are available after sign-in and workspace setup with `?mock=1`; their edits and approvals stay in browser memory and never authorise product commands.
 
-You need [Bun](https://bun.sh/) 1.3.x and Docker with Compose. From the project root:
+## Setup
 
-```sh
-bun install
-bun run seed
-bun run dev
-```
+1. Run `bun install --frozen-lockfile`.
+2. Copy `apps/server/.env.example` to `apps/server/.env`. Set a **fresh** PostgreSQL database, a random auth secret of at least 32 characters, and the configured auth/browser origins.
+3. Copy `apps/git-storage/.env.example` to `apps/git-storage/.env`. Configure a private, owned storage directory on Linux. Generate a node ID with `bun -e 'console.log(crypto.randomUUID())'` and a random token with `openssl rand -hex 32`; put the same ID/token in both application env files. Native `git` and util-linux `flock` must be on `PATH`. Keep the node ID with its persistent volume.
+4. Review the baseline SQL in `packages/db/src/migrations`, then apply it with `bun run db:migrate`. Do not apply this fresh baseline over the sibling starter's database.
+5. Run `bun run dev`, then open `http://localhost:5173`. Create an account and name your organisation and first team.
 
-Open <http://127.0.0.1:5173/> for Ayumi. Forgejo itself runs at <http://localhost:3000/>. `bun run seed` starts the Compose service, waits for Forgejo, creates the `demo` user and public `demo/hello-forgejo` repository, and adds sample files, branches, commits, issues, comments, and a pull request. It can be run again without duplicating that sample content.
+Vite proxies `/api/auth` and `/rpc` to port 3000. The browser defaults to same-origin API calls. For a separate same-site API origin, set `VITE_SERVER_URL` in `apps/web/.env` and include the browser origin in the server's `CORS_ORIGIN`. Origin values have no path or trailing slash. Production auth and browser origins must use HTTPS.
 
-To manage Forgejo separately, use `docker compose up -d` and `docker compose down`. The service stores its SQLite database in the `forgejo-data` Docker volume and binds port 3000 to localhost. If you are in WSL and use the Windows Docker Desktop CLI, run `DOCKER_BIN=docker.exe bun run seed` instead; the seed script passes the Compose file through stdin so the Windows CLI can read it.
+`bun run dev:web` and `bun run dev:server` start the individual applications; `bun run --cwd apps/git-storage dev` starts storage alone. The private storage service listens only on `127.0.0.1:3002`; do not publish its internal API. The built API runs under Node 24 with `bun run --cwd apps/server start`. Agent sessions must not run `db:generate` or `db:push`; edit and review migrations instead.
 
-## API types
-
-With Forgejo running, regenerate the committed API schema from its Swagger document:
+## Checks
 
 ```sh
-bun run api:generate
+bun run validate
+TEST_DATABASE_URL=... bun run test:integration
+TEST_DATABASE_URL=... bun run test:e2e
 ```
 
-This fetches `http://localhost:3000/swagger.v1.json` and writes `src/api/schema.d.ts`. The frontend uses those types through `openapi-fetch`.
+`validate` checks formatting, import boundaries, strict types, unit/contract tests, router contract compatibility and all three application builds. It needs no database and applies no migrations.
 
-## Demo authentication
+The integration and browser commands require a disposable PostgreSQL instance with database-creation permission. Each creates, migrates and removes only its own random database and temporary Git storage directory. Integration also upgrades populated historical workspace data. They never select a test target from `DATABASE_URL`. Install the test browser once with `bunx playwright install chromium` from `apps/web`; an existing Chrome/Chromium binary can be selected through `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. CI provisions PostgreSQL and installs Chromium for these checks.
 
-Seeding saves a Forgejo access token as `FORGEJO_DEMO_TOKEN` in the ignored `.env` file. The token stays on the development server: Vite reads it at startup and injects it only into requests proxied from `/api` to Forgejo. Browser code calls `/api/v1/...` without an Authorization header and never reads the token. Restart `bun run dev` if the token changes. Keep `.env` private; `.env.example` contains only the variable name.
+## Structure
 
-This is a local development setup, not a production authentication flow. The proxy is configured for `bun run dev` and is disabled for `bun run preview`.
+- `apps/web`: protected routes, feature compositions, typed oRPC client, explicit fixtures and browser tests.
+- `apps/server`: Hono/oRPC transport, Better Auth session context and scoped product services.
+- `apps/git-storage` and `packages/git`: private single-writer bare Git storage and its internal transport.
+- `packages/{domain,api,db,auth,env}`: values, contracts, schema/migrations, auth and validated configuration.
+- `packages/ui`: Base UI components, theme tokens and primitive styles.
+- `packages/config`: shared strict TypeScript configuration.
+- `scripts/tests`: workspace boundary checks.
 
-## Interface development
-
-- `/design-system` shows typography, surfaces, statuses, priorities and controls.
-- `/preferences` changes browser-local appearance, motion and shows shortcuts.
-- `/pipeline` shows delivery surfaces, with samples only when `?mock=1` is present.
-- `?preview=loading`, `?preview=empty` and `?preview=error` expose clearly labeled
-  visual states on any route. Remove the parameter to return to live data.
-- Ctrl/Cmd+K opens project and open-issue search; Ctrl/Cmd+\ toggles the sidebar.
-- In a sample review dialog, Ctrl/Cmd+Enter approves locally and
-  Ctrl/Cmd+Shift+Enter requests changes locally. These actions never call a
-  runtime backend.
-
-Run `bun run build`, `bun run lint` and `bun test` for frontend checks.
-The migration inventory, source measurements, screenshots and browser checks
-are documented in [DESIGN_MIGRATION.md](DESIGN_MIGRATION.md).
-
-## Teams, automation rules and workflow graphs
-
-New orchestration surfaces are frontend-only and **off by default**:
-
-- `/attention?mock=1`: routed decisions, claims, handoffs, escalation and safe
-  bulk dependency reviews. Switch sample people to check role/quorum gates.
-- `/tasks?mock=1`: team and source filters, sample PR evidence, diff-line threads
-  and a task's pinned workflow pipeline.
-- `/team-settings?mock=1`: member roles, approver roles, team defaults, personal
-  notifications, shared policies and the global automation pause switch.
-- `/automations?mock=1`: rules, upcoming sample schedule slots, creation/editing,
-  dry-run candidates, usage/budgets, manual parameters and simulated run history.
-- `/workflows?mock=1`: templates and versioned definitions. The editor includes
-  graph/outline, property inspectors, validation, ports, input variables,
-  undo/redo, JSON import/export, version comparison/restore and simulation.
-- `/workflow-run/WR-1?mock=1`: pinned run, human checkpoint, logs, evidence,
-  approvals and local operator actions. Other fixtures cover parallel work,
-  exhausted retries, over-budget work and an older version.
-- `/workflow/large?mock=1`: 63-node stress fixture. Only visible graph elements
-  are rendered. Arrow keys navigate, Enter focuses the inspector, `/` adds a
-  node, `C` connects, Ctrl/Cmd+D duplicates, Ctrl/Cmd+C/V copies/pastes, and
-  Ctrl/Cmd+Z / Shift+Z undo/redo. Cmd+K adds/searches nodes and workflow actions.
-
-React Flow (`@xyflow/react`, MIT) is loaded with graph/editor routes. Its UI is
-styled with the existing tokens; the serialized definition has no library types.
-All new writes update React state only and reset on reload. Simulation does not
-execute prompts, tools, cron, webhooks, merges, deployments or notifications.
-Real Forgejo screens continue to use real APIs even when mock mode is enabled.
-
-`bun run lint` runs strict TypeScript/no-unused checks. `bun test` covers approval
-eligibility/quorum, graph/policy validation, serialization, trigger matching,
-schedules, skipped-run guards and parallel/loop simulation. `bun run
-contract:generate` regenerates [BACKEND_CONTRACT.md](BACKEND_CONTRACT.md) from the
-shared domain types. [PRODUCT_CHANGES.md](PRODUCT_CHANGES.md) tracks implementation
-and [PRODUCT_VERIFICATION.md](PRODUCT_VERIFICATION.md) records checks and limits.
+Product scope and architecture live in [product.md](product.md), [tech.md](tech.md) and [architecture.md](architecture.md). [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) records accepted slices and remaining work; [foundation verification](docs/implementation/foundation-verification.md) contains foundation evidence; [repository provisioning](docs/implementation/repository-provisioning.md) records the current slice and limits.

@@ -1,0 +1,22 @@
+{
+  "name": "@newfront/api",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@orpc/contract": "catalog:",
+    "@newfront/domain": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@newfront/config": "workspace:*",
+    "typescript": "catalog:"
+  },
+  "private": true
+}

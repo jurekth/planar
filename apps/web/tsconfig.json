@@ -1,0 +1,12 @@
+{
+  "extends": "@newfront/config/tsconfig.web.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "types": ["vite/client", "bun"]
+  },
+  "include": ["src", "tests", "vite.config.ts", "e2e", "playwright.config.ts"]
+}
