@@ -1,3 +1,4 @@
+import "@/components/workflows/workflows.css";
 /** Mock-only actions mutate local WorkspaceProvider state; no backend commands are sent. */
 import { validCron } from "@/lib/schedule";
 import { useState } from "react";
@@ -396,66 +397,66 @@ export function AutomationEditor({
                 />
               </label>
             </div>
-          </details>
-          <label>
-            Default decision and review owner
-            <select
-              value={
-                a.routing.eligible[0]
-                  ? `${a.routing.eligible[0].kind}:${a.routing.eligible[0].id}`
-                  : ""
-              }
-              onChange={(e) => {
-                const [kind, id] = e.target.value.split(":");
-                update({
-                  routing: {
-                    ...a.routing,
-                    ownerId: kind === "person" ? id : undefined,
-                    eligible: [{ kind: kind as "person", id: id! }],
-                  },
-                });
-              }}
-            >
-              {s.members
-                .filter((m) => m.role !== "Viewer")
-                .map((m) => (
-                  <option key={m.id} value={`person:${m.id}`}>
+            <label>
+              Default decision and review owner
+              <select
+                value={
+                  a.routing.eligible[0]
+                    ? `${a.routing.eligible[0].kind}:${a.routing.eligible[0].id}`
+                    : ""
+                }
+                onChange={(e) => {
+                  const [kind, id] = e.target.value.split(":");
+                  update({
+                    routing: {
+                      ...a.routing,
+                      ownerId: kind === "person" ? id : undefined,
+                      eligible: [{ kind: kind as "person", id: id! }],
+                    },
+                  });
+                }}
+              >
+                {s.members
+                  .filter((m) => m.role !== "Viewer")
+                  .map((m) => (
+                    <option key={m.id} value={`person:${m.id}`}>
+                      {m.name}
+                    </option>
+                  ))}
+                {s.teams.map((t) => (
+                  <option key={t.id} value={`team:${t.id}`}>
+                    {t.name} team
+                  </option>
+                ))}
+                {["Security approver", "Release approver"].map((r) => (
+                  <option key={r} value={`role:${r}`}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Notify on failure
+              <select
+                multiple
+                value={a.notify.map((n) => n.id)}
+                onChange={(e) =>
+                  update({
+                    notify: Array.from(e.target.selectedOptions, (o) => ({
+                      kind: "person",
+                      id: o.value,
+                    })),
+                  })
+                }
+              >
+                {s.members.map((m) => (
+                  <option key={m.id} value={m.id}>
                     {m.name}
                   </option>
                 ))}
-              {s.teams.map((t) => (
-                <option key={t.id} value={`team:${t.id}`}>
-                  {t.name} team
-                </option>
-              ))}
-              {["Security approver", "Release approver"].map((r) => (
-                <option key={r} value={`role:${r}`}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Notify on failure
-            <select
-              multiple
-              value={a.notify.map((n) => n.id)}
-              onChange={(e) =>
-                update({
-                  notify: Array.from(e.target.selectedOptions, (o) => ({
-                    kind: "person",
-                    id: o.value,
-                  })),
-                })
-              }
-            >
-              {s.members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              </select>
+            </label>
+          </details>
         </fieldset>
         {workflow && workflow.teamId !== a.teamId && (
           <p role="alert">
@@ -507,18 +508,23 @@ export function AutomationEditor({
           </button>
         </div>
         {preview && (
-          <div>
-            <h3>Dry run · no work started</h3>
-            {dryRunMatches(a, triggerCandidates).map((m) => (
-              <p className="activity-thread" key={m.id}>
-                {m.title}
-                <small className="block row-meta">{m.reason}</small>
-              </p>
-            ))}
-            {!dryRunMatches(a, triggerCandidates).length && (
-              <p>No matching sample candidates.</p>
-            )}
-          </div>
+          <Dialog
+            title="Dry run · no work started"
+            className="workflow-side-panel"
+            onClose={() => setPreview(false)}
+          >
+            <div className="screen-body">
+              {dryRunMatches(a, triggerCandidates).map((m) => (
+                <p className="data-row" key={m.id}>
+                  {m.title}
+                  <small className="block row-meta">{m.reason}</small>
+                </p>
+              ))}
+              {!dryRunMatches(a, triggerCandidates).length && (
+                <p>No matching sample candidates.</p>
+              )}
+            </div>
+          </Dialog>
         )}
       </div>
     </Dialog>

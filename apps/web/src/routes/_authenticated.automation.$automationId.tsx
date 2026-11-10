@@ -76,13 +76,6 @@ function AutomationDetail() {
             <button
               className="tab-pill"
               disabled={!canEdit}
-              onClick={() => setEdit(true)}
-            >
-              Edit rule
-            </button>
-            <button
-              className="tab-pill"
-              disabled={!canEdit}
               onClick={() =>
                 s.setAutomations((as) =>
                   as.map((x) =>
@@ -98,6 +91,38 @@ function AutomationDetail() {
             >
               {a.status === "paused" ? "Activate" : "Pause"}
             </button>
+            <details>
+              <summary className="tab-pill">More</summary>
+              <div className="display-menu">
+                {" "}
+                <button
+                  className="tab-pill"
+                  disabled={!canEdit}
+                  onClick={() => setEdit(true)}
+                >
+                  Edit rule
+                </button>{" "}
+                <div className="flex gap-2 mt-4">
+                  <button
+                    className="tab-pill"
+                    disabled={!canEdit}
+                    onClick={() => runNow()}
+                  >
+                    Run now (mock)
+                  </button>
+                  <button
+                    className="tab-pill"
+                    disabled={!canEdit}
+                    onClick={() => {
+                      setParameters("{}");
+                      setError("");
+                    }}
+                  >
+                    Run with parameters
+                  </button>
+                </div>
+              </div>
+            </details>{" "}
           </>
         }
       />
@@ -161,25 +186,6 @@ function AutomationDetail() {
           </p>
         ))}
         {s.paused && <p className="overdue">Global kill switch is active.</p>}
-        <div className="flex gap-2 mt-4">
-          <button
-            className="tab-pill"
-            disabled={!canEdit}
-            onClick={() => runNow()}
-          >
-            Run now (mock)
-          </button>
-          <button
-            className="tab-pill"
-            disabled={!canEdit}
-            onClick={() => {
-              setParameters("{}");
-              setError("");
-            }}
-          >
-            Run with parameters
-          </button>
-        </div>
       </div>
       <GroupHeading title="Run history" count={runs.length} />
       {runs.map((r) => (

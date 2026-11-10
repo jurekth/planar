@@ -1,3 +1,4 @@
+import { WorkStatus } from "@/components/work-status";
 import "@/components/workflows/workflows.css";
 import { fixtureView } from "@/features/workspace";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -18,6 +19,7 @@ function Workflows() {
   const s = useWorkspace();
   const [search, setSearch] = useState("");
   const [templates, setTemplates] = useState(false);
+  const [templateSearch, setTemplateSearch] = useState("");
   const [properties, setProperties] = useState(false);
   const canEdit =
     s.mock &&
@@ -138,7 +140,8 @@ function Workflows() {
                   .join(", ")}
               </span>
               <span className="row-meta">
-                v{Math.max(0, ...versions.map((v) => v.version))} · {w.status}
+                <WorkStatus status={w.status} compact /> v
+                {Math.max(0, ...versions.map((v) => v.version))}
               </span>
               {properties && (
                 <>
@@ -173,7 +176,14 @@ function Workflows() {
       {templates && (
         <Dialog title="New workflow" onClose={() => setTemplates(false)}>
           <div className="screen-body">
-            <p className="mb-4 row-meta">Creates an editable local draft.</p>
+            <input
+              data-autofocus
+              className="mb-4"
+              aria-label="Find template"
+              placeholder="Find template…"
+              value={templateSearch}
+              onChange={(event) => setTemplateSearch(event.target.value)}
+            />
             {s.workflows
               .filter((w) =>
                 [
@@ -184,6 +194,9 @@ function Workflows() {
                   "docs",
                   "parallel",
                 ].includes(w.id),
+              )
+              .filter((w) =>
+                w.name.toLowerCase().includes(templateSearch.toLowerCase()),
               )
               .map((w) => (
                 <button

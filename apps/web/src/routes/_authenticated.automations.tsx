@@ -1,3 +1,4 @@
+import "@/components/workflows/workflows.css";
 import { fixtureView } from "@/features/workspace";
 import { WorkStatus } from "@/components/work-status";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -19,6 +20,7 @@ function Automations() {
   const s = useWorkspace();
   const [search, setSearch] = useState("");
   const [schedule, setSchedule] = useState(false);
+  const [properties, setProperties] = useState(false);
   const [edit, setEdit] = useState<Automation>();
   const rows = s.automations.filter(
     (a) =>
@@ -81,6 +83,17 @@ function Automations() {
         onSearch={setSearch}
         searchLabel="Filter automations"
       >
+        <details>
+          <summary className="tab-pill">Display</summary>
+          <label className="display-menu">
+            <input
+              type="checkbox"
+              checked={properties}
+              onChange={(event) => setProperties(event.target.checked)}
+            />{" "}
+            More properties
+          </label>
+        </details>
         <button
           className="tab-pill"
           aria-pressed={!schedule}
@@ -144,7 +157,7 @@ function Automations() {
             key={a.id}
             to="/automation/$automationId"
             params={{ automationId: a.id }}
-            className="data-row automation-row"
+            className={`data-row automation-row ${properties ? "" : "automation-row-compact"}`}
           >
             <span className="row-title">
               {a.name}
@@ -155,18 +168,23 @@ function Automations() {
             <span className="row-meta">
               {s.workflows.find((w) => w.id === a.workflowId)?.name} · {a.agent}
             </span>
-            <span className="row-meta">{a.policyId}</span>
+            {properties && <span className="row-meta">{a.policyId}</span>}
             <span className="row-meta">
               <WorkStatus status={s.paused ? "paused" : a.status} />
             </span>
-            <span className="row-meta">
-              Last {a.lastRun ? new Date(a.lastRun).toLocaleDateString() : "—"}{" "}
-              · Next{" "}
-              {a.nextRun ? new Date(a.nextRun).toLocaleDateString() : "—"}
-            </span>
-            <span className="row-meta">
-              {a.budget.runs} runs · ${a.budget.spent}/${a.budget.perPeriod}
-            </span>
+            {properties && (
+              <>
+                <span className="row-meta">
+                  Last{" "}
+                  {a.lastRun ? new Date(a.lastRun).toLocaleDateString() : "—"} ·
+                  Next{" "}
+                  {a.nextRun ? new Date(a.nextRun).toLocaleDateString() : "—"}
+                </span>
+                <span className="row-meta">
+                  {a.budget.runs} runs · ${a.budget.spent}/${a.budget.perPeriod}
+                </span>{" "}
+              </>
+            )}
           </Link>
         ))
       )}
