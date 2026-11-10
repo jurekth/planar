@@ -287,39 +287,39 @@ function RunView() {
           {run.budget} · {run.nodes.reduce((a, n) => a + n.durationSeconds, 0)}s
           · {run.status}
         </span>
-        {["pause", "resume", "cancel"].map((action) => (
-          <span
-            key={action}
-            title={
-              !canOperate
-                ? "Only team Members and Admins can operate runs"
-                : undefined
-            }
-          >
+        <button
+          className="tab-pill"
+          disabled={!canOperate}
+          onClick={() => state(run.status === "paused" ? "running" : "paused")}
+        >
+          {run.status === "paused" ? "Resume" : "Pause"}
+        </button>
+        <details>
+          <summary className="tab-pill">More</summary>
+          <div className="display-menu">
             <button
               className="tab-pill"
               disabled={!canOperate}
-              onClick={() =>
-                state(
-                  action === "pause"
-                    ? "paused"
-                    : action === "cancel"
-                      ? "canceled"
-                      : "running",
-                )
-              }
+              onClick={() => state("canceled")}
             >
-              {action}
+              Cancel
             </button>
-          </span>
-        ))}
-        <button
-          className="tab-pill"
-          onClick={() => setHeat((h) => !h)}
-          aria-pressed={heat}
-        >
-          Cost heatmap
-        </button>
+            <button
+              className="tab-pill"
+              onClick={() => setHeat((h) => !h)}
+              aria-pressed={heat}
+            >
+              Cost heatmap
+            </button>
+            <Link
+              className="tab-pill"
+              to="/workflow/$workflowId"
+              params={{ workflowId: d.id }}
+            >
+              Open definition
+            </Link>
+          </div>
+        </details>
       </div>
       <div className={`workflow-layout ${n ? "" : "inspector-closed"}`}>
         <Suspense fallback={<PageLoading />}>

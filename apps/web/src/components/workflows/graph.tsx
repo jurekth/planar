@@ -3,11 +3,8 @@ import {
   applyNodeChanges,
   BaseEdge,
   EdgeLabelRenderer,
-  getSmoothStepPath,
   type EdgeProps,
-  Background,
   ViewportPortal,
-  Panel,
   Handle,
   MiniMap,
   Position,
@@ -44,6 +41,7 @@ import type {
 import { layoutWorkflow, type GraphDirection } from "@/lib/workflow-layout";
 import "@xyflow/react/dist/style.css";
 import "./workflows.css";
+import { type RoutedConnection } from "@/lib/workflow-routing";
 type CardData = {
   node: WorkflowNode;
   state?: string;
@@ -120,17 +118,17 @@ const WorkflowCard = memo(
             id="in"
           />
         )}
-        {n.inputs.map((port, i) => (
+        {n.inputs.map((port) => (
           <Handle
             key={port.id}
             type="target"
             position={data.direction === "LR" ? Position.Left : Position.Top}
             id={port.id}
             title={`${port.name}: ${port.type}`}
-            style={{ top: 24 + i * 14 }}
+            style={data.direction === "LR" ? { top: "50%" } : { left: "50%" }}
           />
         ))}
-        {n.outputs.map((port, i) => (
+        {n.outputs.map((port) => (
           <Handle
             key={port.id}
             type="source"
@@ -139,10 +137,10 @@ const WorkflowCard = memo(
             }
             id={port.id}
             title={`${port.name}: ${port.type}`}
-            style={{ top: 24 + i * 14 }}
+            style={data.direction === "LR" ? { top: "50%" } : { left: "50%" }}
           />
         ))}
-        {data.incoming.map((port, index) => (
+        {data.incoming.map((port) => (
           <Handle
             key={port.id}
             id={port.id}
@@ -153,15 +151,15 @@ const WorkflowCard = memo(
             style={
               data.direction === "LR"
                 ? {
-                    top: `${((index + 1) * 100) / (data.incoming.length + 1)}%`,
+                    top: "50%",
                   }
                 : {
-                    left: `${((index + 1) * 100) / (data.incoming.length + 1)}%`,
+                    left: "50%",
                   }
             }
           />
         ))}
-        {data.outgoing.map((port, index) => (
+        {data.outgoing.map((port) => (
           <Handle
             key={port.id}
             id={port.id}
@@ -174,15 +172,18 @@ const WorkflowCard = memo(
             style={
               data.direction === "LR"
                 ? {
-                    top: `${((index + 1) * 100) / (data.outgoing.length + 1)}%`,
+                    top: "50%",
                   }
                 : {
-                    left: `${((index + 1) * 100) / (data.outgoing.length + 1)}%`,
+                    left: "50%",
                   }
             }
           />
         ))}
-        <div className="workflow-node-heading">
+        <div
+          className="workflow-node-heading"
+          title={`${nodeSummary(n)}${data.state ? ` · ${data.state} · ${data.duration}s · $${data.cost?.toFixed(2)} ${data.attempt || ""}` : ""}`}
+        >
           <Icon size={15} />
           <strong>{n.name}</strong>
           {n.lockedByPolicy && (
@@ -190,22 +191,15 @@ const WorkflowCard = memo(
               <Lock size={12} />
             </span>
           )}
-        </div>
-        <div className="workflow-node-summary">{nodeSummary(n)}</div>
-        <div className="workflow-ports">
-          {n.inputs.length > 0 && (
-            <span>in: {n.inputs.map((p) => p.name).join(", ")}</span>
+          {data.state && (
+            <span
+              className="workflow-state-dot"
+              data-state={data.state}
+              title={data.state}
+              aria-label={data.state}
+            />
           )}
-          {n.outputs.length > 0 && (
-            <span>out: {n.outputs.map((p) => p.name).join(", ")}</span>
-          )}
         </div>
-        {data.state && (
-          <div className="workflow-node-state">
-            {data.outcome ? `Routed: ${data.outcome}` : data.state} ·{" "}
-            {data.duration}s · ${data.cost?.toFixed(2)} {data.attempt}
-          </div>
-        )}
         {n.type !== "end" && data.onQuickAdd && (
           <button
             className="node-quick-add nodrag nopan"
@@ -248,6 +242,7 @@ type OutcomeEdgeType = Edge<{
   onInsert?: (id: string) => void;
   onSelect?: (id: string) => void;
   showLabel: boolean;
+  route?: RoutedConnection;
   returnLane?: number;
   direction: GraphDirection;
   top: number;
@@ -256,37 +251,9 @@ type OutcomeEdgeType = Edge<{
 const OutcomeEdge = memo(function OutcomeEdge(
   props: EdgeProps<OutcomeEdgeType>,
 ) {
-  const [normalPath, normalX, normalY] = getSmoothStepPath({
-    sourceX: props.sourceX,
-    sourceY: props.sourceY,
-    targetX: props.targetX,
-    targetY: props.targetY,
-    sourcePosition: props.sourcePosition,
-    targetPosition: props.targetPosition,
-    borderRadius: 8,
-    offset: 28,
-  });
-  const back = props.data?.returnLane !== undefined;
-  const lane = props.data?.returnLane || 0;
-  const horizontal = props.data?.direction !== "TB";
-  const corridor = horizontal
-    ? (props.data?.top || 0) - 64 - lane * 32
-    : (props.data?.left || 0) - 64 - lane * 32;
-  const path = !back
-    ? normalPath
-    : horizontal
-      ? `M ${props.sourceX} ${props.sourceY} C ${props.sourceX + 56} ${props.sourceY}, ${props.sourceX + 56} ${corridor}, ${props.sourceX} ${corridor} L ${props.targetX} ${corridor} C ${props.targetX - 56} ${corridor}, ${props.targetX - 56} ${props.targetY}, ${props.targetX} ${props.targetY}`
-      : `M ${props.sourceX} ${props.sourceY} C ${props.sourceX} ${props.sourceY + 56}, ${corridor} ${props.sourceY + 56}, ${corridor} ${props.sourceY} L ${corridor} ${props.targetY} C ${corridor} ${props.targetY - 56}, ${props.targetX} ${props.targetY - 56}, ${props.targetX} ${props.targetY}`;
-  const x = back
-      ? horizontal
-        ? (props.sourceX + props.targetX) / 2
-        : corridor
-      : normalX,
-    y = back
-      ? horizontal
-        ? corridor
-        : (props.sourceY + props.targetY) / 2
-      : normalY;
+  const route = props.data?.route;
+  if (!route) return null;
+  const { path, x, y } = route;
   return (
     <>
       <g>
@@ -449,6 +416,28 @@ export default function WorkflowGraph({
     }),
     [arranged, localPositions],
   );
+  const [routes, setRoutes] = useState<Record<string, RoutedConnection>>({});
+  const [routingError, setRoutingError] = useState<string>();
+  useEffect(() => {
+    const worker = new Worker(
+      new URL("../../lib/workflow-routing.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    worker.onmessage = ({
+      data,
+    }: MessageEvent<{
+      routes?: Record<string, RoutedConnection>;
+      error?: string;
+    }>) => {
+      if (data.routes) {
+        setRoutes(data.routes);
+        setRoutingError(undefined);
+      } else setRoutingError(data.error || "Routing failed");
+    };
+    worker.onerror = (event) => setRoutingError(event.message);
+    worker.postMessage({ definition: drawing, direction });
+    return () => worker.terminate();
+  }, [drawing, direction]);
   const returns = useMemo(
     () =>
       drawing.edges
@@ -637,7 +626,17 @@ export default function WorkflowGraph({
           },
         };
       }),
-    [definition, run, changes, heatmap, editable, onQuickAdd],
+    [
+      definition,
+      drawing,
+      direction,
+      traced,
+      run,
+      changes,
+      heatmap,
+      editable,
+      onQuickAdd,
+    ],
   );
   const nodes = useMemo(
     () =>
@@ -659,6 +658,7 @@ export default function WorkflowGraph({
         targetHandle: e.targetPort || `route-in-${e.id}`,
         type: "outcome",
         data: {
+          route: routes[e.id],
           onInsert: editable ? onEdgeInsert : undefined,
           onSelect: onEdgeClick,
           showLabel:
@@ -676,26 +676,19 @@ export default function WorkflowGraph({
           top,
           left,
         },
-        label: `${e.outcome}${e.artifacts.length ? ` · ${e.artifacts.join(", ")}` : ""}`,
+        label: e.outcome,
         markerEnd: { type: MarkerType.ArrowClosed },
         style: {
           opacity: run && !traced.has(e.id) ? 0.14 : 1,
           strokeWidth: run && traced.has(e.id) ? 1.8 : 1.1,
-          stroke: changes?.edges.added.includes(e.id)
-            ? "var(--status-verified)"
-            : changes?.edges.removed.includes(e.id)
-              ? "var(--status-failed)"
-              : changes?.edges.changed.includes(e.id)
-                ? "var(--status-running)"
-                : run?.takenEdges.includes(e.id)
-                  ? "var(--status-review)"
-                  : "var(--muted-foreground)",
+          stroke: "var(--muted-foreground)",
         },
         focusable: true,
         ariaLabel: `${definition.nodes.find((n) => n.id === e.source)?.name} to ${definition.nodes.find((n) => n.id === e.target)?.name}: ${e.outcome}`,
       })),
     [
       drawing,
+      routes,
       run,
       changes,
       editable,
@@ -713,100 +706,104 @@ export default function WorkflowGraph({
   );
   return (
     <div className="workflow-graph">
-      <div className="workflow-graph-toolbar">
-        <div className="flex items-center gap-1">
-          <button
-            className="tab-pill"
-            onClick={() => fitDiagram(180)}
-            title="Fit every visible step and return path"
-          >
-            Fit graph
-          </button>
-          <button
-            className="tab-pill"
-            onClick={focusStep}
-            disabled={!selectedId && !run}
-          >
-            Focus step
-          </button>
-          <button
-            className="tab-pill"
-            onClick={() => arrange()}
-            title={
-              editable
-                ? "Arrange nodes in the workflow definition"
-                : "Arrange this view; the workflow definition stays unchanged"
-            }
-          >
-            Arrange
-          </button>
-          <select
-            aria-label="Graph direction"
-            value={direction}
-            onChange={(e) => arrange(e.target.value as GraphDirection)}
-          >
-            <option value="LR">Horizontal</option>
-            <option value="TB">Vertical</option>
-          </select>
+      {routingError && <p role="alert">Graph routing failed: {routingError}</p>}
+      <details className="workflow-graph-options">
+        <summary className="tab-pill">Graph controls</summary>
+        <div className="workflow-graph-toolbar">
+          <div className="flex items-center gap-1">
+            <button
+              className="tab-pill"
+              onClick={() => fitDiagram(180)}
+              title="Fit every visible step and return path"
+            >
+              Fit graph
+            </button>
+            <button
+              className="tab-pill"
+              onClick={focusStep}
+              disabled={!selectedId && !run}
+            >
+              Focus step
+            </button>
+            <button
+              className="tab-pill"
+              onClick={() => arrange()}
+              title={
+                editable
+                  ? "Arrange nodes in the workflow definition"
+                  : "Arrange this view; the workflow definition stays unchanged"
+              }
+            >
+              Arrange
+            </button>
+            <select
+              aria-label="Graph direction"
+              value={direction}
+              onChange={(e) => arrange(e.target.value as GraphDirection)}
+            >
+              <option value="LR">Horizontal</option>
+              <option value="TB">Vertical</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-1">
+            {run &&
+              (["step", "path", "all"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  className="tab-pill"
+                  aria-pressed={viewMode === mode}
+                  onClick={() => setViewMode(mode)}
+                >
+                  {mode === "step"
+                    ? "Step focus"
+                    : mode === "path"
+                      ? "Run path"
+                      : "All steps"}
+                </button>
+              ))}
+            <span className="row-meta">
+              {drawing.nodes.length}/{definition.nodes.length} steps
+            </span>
+            <button
+              className="tab-pill"
+              aria-label="Zoom out graph"
+              onClick={() => {
+                overview.current = false;
+                void instance.current?.zoomOut();
+              }}
+            >
+              −
+            </button>
+            <button
+              className="tab-pill"
+              aria-label="Set graph zoom to 100 percent"
+              onClick={() => {
+                overview.current = false;
+                void instance.current?.zoomTo(1);
+              }}
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              className="tab-pill"
+              aria-label="Zoom in graph"
+              onClick={() => {
+                overview.current = false;
+                void instance.current?.zoomIn();
+              }}
+            >
+              +
+            </button>
+            <button
+              className="tab-pill"
+              aria-pressed={showMap}
+              onClick={() => setShowMap((v) => !v)}
+            >
+              Map
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-1">
-          {run &&
-            (["step", "path", "all"] as const).map((mode) => (
-              <button
-                key={mode}
-                className="tab-pill"
-                aria-pressed={viewMode === mode}
-                onClick={() => setViewMode(mode)}
-              >
-                {mode === "step"
-                  ? "Step focus"
-                  : mode === "path"
-                    ? "Run path"
-                    : "All steps"}
-              </button>
-            ))}
-          <span className="row-meta">
-            {drawing.nodes.length}/{definition.nodes.length} steps
-          </span>
-          <button
-            className="tab-pill"
-            aria-label="Zoom out graph"
-            onClick={() => {
-              overview.current = false;
-              void instance.current?.zoomOut();
-            }}
-          >
-            −
-          </button>
-          <button
-            className="tab-pill"
-            aria-label="Set graph zoom to 100 percent"
-            onClick={() => {
-              overview.current = false;
-              void instance.current?.zoomTo(1);
-            }}
-          >
-            {Math.round(zoom * 100)}%
-          </button>
-          <button
-            className="tab-pill"
-            aria-label="Zoom in graph"
-            onClick={() => {
-              overview.current = false;
-              void instance.current?.zoomIn();
-            }}
-          >
-            +
-          </button>
-          <button
-            className="tab-pill"
-            aria-pressed={showMap}
-            onClick={() => setShowMap((v) => !v)}
-          >
-            Map
-          </button>
-        </div>
-      </div>
+      </details>
       <div
         ref={container}
         className="workflow-canvas"
@@ -952,10 +949,7 @@ export default function WorkflowGraph({
               />
             )}
           </ViewportPortal>
-          <Background gap={16} size={1} color="var(--input)" />
-          <Panel position="bottom-left" className="workflow-canvas-hint">
-            Drag nodes to arrange · drag canvas to pan · Ctrl/⌘ + scroll to zoom
-          </Panel>
+
           {showMap && (
             <MiniMap
               pannable

@@ -100,7 +100,7 @@ function Editor({
   const [selected, setSelected] = useState<string>(d.nodes[0]?.id || "");
   const [selection, setSelection] = useState<string[]>([]);
   const [edgeId, setEdgeId] = useState<string>();
-  const [outline, setOutline] = useState(false);
+  const [outline, setOutline] = useState(true);
   const [heatmap, setHeatmap] = useState<"off" | "cost" | "wait" | "failures">(
     "off",
   );
@@ -232,13 +232,14 @@ function Editor({
     },
     [d.edges],
   );
-  function save() {
+  useEffect(() => {
     if (!canEdit) return;
-    s.setWorkflows((ws) =>
-      ws.map((w) => (w.id === d.id ? structuredClone(d) : w)),
+    s.setWorkflows((definitions) =>
+      definitions.map((definition) =>
+        definition.id === d.id ? structuredClone(d) : definition,
+      ),
     );
-    toast("Draft saved locally");
-  }
+  }, [d, canEdit, s.setWorkflows]);
   function addNode(type: WorkflowNode["type"]) {
     const n = createNode(type);
     n.position = {
@@ -467,15 +468,10 @@ function Editor({
             </button>
             <button
               className="tab-pill"
-              disabled={!canEdit}
-              title={
-                !canEdit
-                  ? "Only team Members and Admins can save drafts"
-                  : undefined
-              }
-              onClick={save}
+              disabled={!canPublish || blocking}
+              onClick={() => setVersionsOpen(true)}
             >
-              Save draft
+              Publish
             </button>
           </>
         }
@@ -498,98 +494,103 @@ function Editor({
         runs pinned to older versions.
       </div>
       <div className="list-toolbar flex-wrap gap-2">
-        <details>
-          <summary className="tab-pill">Node palette</summary>
-          <div className="display-menu">
-            {nodeTypes.map((type) => (
-              <button
-                key={type}
-                className="sidebar-link"
-                disabled={!canEdit}
-                onClick={() => addNode(type)}
-              >
-                {type}
-              </button>
-            ))}
-          </div>
-        </details>
-        <select
-          className="pipeline-filter"
-          aria-label="Workflow heatmap"
-          value={heatmap}
-          onChange={(e) => setHeatmap(e.target.value as typeof heatmap)}
-        >
-          <option value="off">Heatmap off</option>
-          <option value="cost">Total cost across runs</option>
-          <option value="wait">Human wait duration across runs</option>
-          <option value="failures">Failed nodes across runs</option>
-        </select>
         <button className="tab-pill" onClick={() => setOutline((o) => !o)}>
           {outline ? "Graph" : "Outline"}
         </button>
-        <button
-          className="tab-pill"
-          disabled={!canEdit}
-          onClick={() => {
-            setPreconnect(undefined);
-            setAdd(true);
-          }}
-        >
-          + Add node
-        </button>
-        <button
-          className="tab-pill"
-          disabled={!canEdit}
-          onClick={() =>
-            void import("@/lib/workflow-layout").then(({ layoutWorkflow }) =>
-              commit(layoutWorkflow(d)),
-            )
-          }
-        >
-          Tidy
-        </button>
-        <button
-          className="tab-pill"
-          disabled={!canEdit || !cursor}
-          onClick={() => setCursor((c) => c - 1)}
-        >
-          Undo
-        </button>
-        <button
-          className="tab-pill"
-          disabled={!canEdit || cursor >= history.length - 1}
-          onClick={() => setCursor((c) => c + 1)}
-        >
-          Redo
-        </button>
-        <button
-          className="tab-pill"
-          disabled={!canEdit}
-          onClick={() => duplicate()}
-        >
-          Duplicate
-        </button>
-        <button
-          className="tab-pill"
-          disabled={!canEdit || !!node?.lockedByPolicy}
-          title={
-            node?.lockedByPolicy
-              ? `Required by ${node.lockedByPolicy} policy`
-              : undefined
-          }
-          onClick={remove}
-        >
-          Delete
-        </button>
-        <button
-          className="tab-pill"
-          onClick={() => {
-            setJson(serializeWorkflow(d));
-            setJsonError("");
-          }}
-        >
-          Import / export
-        </button>
+        <details>
+          <summary className="tab-pill">More actions</summary>
+          <div className="display-menu">
+            <details>
+              <summary className="tab-pill">Node palette</summary>
+              <div className="display-menu">
+                {nodeTypes.map((type) => (
+                  <button
+                    key={type}
+                    className="sidebar-link"
+                    disabled={!canEdit}
+                    onClick={() => addNode(type)}
+                  >
+                    {type}
+                  </button>
+                ))}
+              </div>
+            </details>
+            <select
+              className="pipeline-filter"
+              aria-label="Workflow heatmap"
+              value={heatmap}
+              onChange={(e) => setHeatmap(e.target.value as typeof heatmap)}
+            >
+              <option value="off">Heatmap off</option>
+              <option value="cost">Total cost across runs</option>
+              <option value="wait">Human wait duration across runs</option>
+              <option value="failures">Failed nodes across runs</option>
+            </select>
+            <button
+              className="tab-pill"
+              disabled={!canEdit}
+              onClick={() => {
+                setPreconnect(undefined);
+                setAdd(true);
+              }}
+            >
+              + Add node
+            </button>
+            <button
+              className="tab-pill"
+              disabled={!canEdit}
+              onClick={() =>
+                void import("@/lib/workflow-layout").then(
+                  ({ layoutWorkflow }) => commit(layoutWorkflow(d)),
+                )
+              }
+            >
+              Tidy
+            </button>
+            <button
+              className="tab-pill"
+              disabled={!canEdit || !cursor}
+              onClick={() => setCursor((c) => c - 1)}
+            >
+              Undo
+            </button>
+            <button
+              className="tab-pill"
+              disabled={!canEdit || cursor >= history.length - 1}
+              onClick={() => setCursor((c) => c + 1)}
+            >
+              Redo
+            </button>
+            <button
+              className="tab-pill"
+              disabled={!canEdit}
+              onClick={() => duplicate()}
+            >
+              Duplicate
+            </button>
+            <button
+              className="tab-pill"
+              disabled={!canEdit || !!node?.lockedByPolicy}
+              title={
+                node?.lockedByPolicy
+                  ? `Required by ${node.lockedByPolicy} policy`
+                  : undefined
+              }
+              onClick={remove}
+            >
+              Delete
+            </button>
+            <button
+              className="tab-pill"
+              onClick={() => {
+                setJson(serializeWorkflow(d));
+                setJsonError("");
+              }}
+            >
+              Import / export
+            </button>
+          </div>
+        </details>
         <button
           className="tab-pill"
           onClick={() => {
@@ -599,6 +600,20 @@ function Editor({
         >
           Simulate
         </button>
+        <details className="workflow-problems">
+          <summary>
+            {issues.length ? `${issues.length} issues` : "No issues"}
+          </summary>
+          {issues.map((i) => (
+            <button
+              key={i.id}
+              data-severity={i.severity}
+              onClick={() => i.nodeId && setSelected(i.nodeId)}
+            >
+              {i.severity} · {i.message}
+            </button>
+          ))}
+        </details>
       </div>
       <div className="workflow-layout">
         <div>
@@ -732,22 +747,6 @@ function Editor({
               />
             </Suspense>
           )}
-          <div className="workflow-problems">
-            <strong>
-              {issues.length
-                ? `${issues.length} problems`
-                : "No validation problems"}
-            </strong>
-            {issues.map((i) => (
-              <button
-                key={i.id}
-                data-severity={i.severity}
-                onClick={() => i.nodeId && setSelected(i.nodeId)}
-              >
-                {i.severity} · {i.message}
-              </button>
-            ))}
-          </div>
         </div>
         <aside className="workflow-inspector" aria-label="Node inspector">
           <h2>{edge ? "Connection" : node?.name || "Workflow properties"}</h2>

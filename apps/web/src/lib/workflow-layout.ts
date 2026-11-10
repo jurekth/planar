@@ -1,6 +1,6 @@
 import { Graph, layout } from "@dagrejs/dagre";
 import type { WorkflowDefinition } from "@/types/workspace";
-export const workflowGeometry = { width: 240, height: 128, gap: 96 };
+export const workflowGeometry = { width: 220, height: 40, gap: 96 };
 export type GraphDirection = "LR" | "TB";
 /** Layout is presentation metadata; neither graph library leaks into the JSON schema. */
 export function layoutWorkflow(

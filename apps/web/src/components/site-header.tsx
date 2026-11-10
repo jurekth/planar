@@ -183,14 +183,6 @@ export function SiteHeader({ children }: { children: ReactNode }) {
               <span className="sidebar-label">Workflows</span>
             </Link>
             <Link
-              to="/automations"
-              className="sidebar-link"
-              aria-label="Automations"
-            >
-              <Bot />
-              <span className="sidebar-label">Automations</span>
-            </Link>
-            <Link
               to="/team-settings"
               className="sidebar-link"
               aria-label="Team settings"

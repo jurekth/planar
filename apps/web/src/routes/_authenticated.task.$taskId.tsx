@@ -1,6 +1,6 @@
 import { fixtureView } from "@/features/workspace";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useWorkspace } from "@/mocks/workspace-store";
 import { policies, tasks } from "@/mocks/workspace";
 import { approvalPermission, approvalSatisfied } from "@/lib/permissions";
@@ -8,15 +8,14 @@ import { pinnedDefinition } from "@/lib/workflow";
 import { ViewHeader } from "@/components/view-layout";
 import { OriginBadge } from "@/components/origin-badge";
 import { Discussion } from "@/components/discussion";
-import { PageLoading, PageState } from "@/components/page-state";
-const Graph = lazy(() => import("@/components/workflows/graph"));
+import { PageState } from "@/components/page-state";
+import "@/components/workflows/workflows.css";
 export const Route = createFileRoute("/_authenticated/task/$taskId")({
   component: fixtureView(TaskDetail, "Task"),
 });
 function TaskDetail() {
   const { taskId } = Route.useParams();
   const s = useWorkspace();
-  const navigate = useNavigate();
   const [line, setLine] = useState<number>();
   const task = s.mock ? tasks.find((t) => t.id === taskId) : undefined;
   if (!task)
@@ -77,25 +76,51 @@ function TaskDetail() {
           {d && run && (
             <div className="my-6">
               <h3 className="font-medium">Pipeline · pinned v{run.version}</h3>
-              <Suspense fallback={<PageLoading />}>
-                <Graph
-                  definition={d}
-                  run={run}
-                  onSelect={(node) =>
-                    void navigate({
-                      to: "/workflow-run/$runId",
-                      params: { runId: run.id },
-                      search: { node },
-                    })
-                  }
-                />
-              </Suspense>
+              <div className="workflow-step-strip" aria-label="Pipeline steps">
+                {d.nodes.map((node) => {
+                  const result = run.nodes.find(
+                    (step) => step.nodeId === node.id,
+                  );
+                  const status = result?.status || "pending";
+                  return (
+                    <Link
+                      key={node.id}
+                      to="/workflow-run/$runId"
+                      params={{ runId: run.id }}
+                      search={{ node: node.id }}
+                      data-active={[
+                        "running",
+                        "waiting on human",
+                        "failed",
+                      ].includes(status)}
+                      data-future={status === "pending"}
+                      title={`${status}${result ? ` · ${result.durationSeconds}s · $${result.cost.toFixed(2)}` : ""}`}
+                    >
+                      <span
+                        className="workflow-state-dot"
+                        data-state={status}
+                        aria-hidden="true"
+                      />
+                      <span>{node.name}</span>
+                      {status === "waiting on human" && (
+                        <span>· Waiting for review</span>
+                      )}
+                      {result && result.attempt > 1 && (
+                        <span>
+                          {result.attempt}/{result.maxAttempts}
+                        </span>
+                      )}
+                      <span className="sr-only">{status}</span>
+                    </Link>
+                  );
+                })}
+              </div>
               <Link
                 className="tab-pill"
                 to="/workflow-run/$runId"
                 params={{ runId: run.id }}
               >
-                Open node details
+                View graph
               </Link>
             </div>
           )}

@@ -116,7 +116,7 @@ function AutomationDetail() {
           </Link>{" "}
           on {a.repo}/{a.branch} · {policy?.name}
         </p>
-        <div className="flex gap-6 my-6 flex-wrap">
+        <div className="flex gap-3 my-3 flex-wrap row-meta">
           <span>
             {runs.length
               ? Math.round(

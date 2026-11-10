@@ -68,6 +68,14 @@ function Automations() {
           </button>
         }
       />
+      <nav className="list-toolbar" aria-label="Workflow views">
+        <Link className="tab-pill" to="/workflows">
+          Definitions
+        </Link>
+        <Link className="tab-pill" to="/automations">
+          Rules
+        </Link>
+      </nav>
       <ListToolbar
         search={search}
         onSearch={setSearch}

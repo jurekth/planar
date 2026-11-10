@@ -1,3 +1,4 @@
+import "@/components/workflows/workflows.css";
 import { fixtureView } from "@/features/workspace";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -17,6 +18,7 @@ function Workflows() {
   const s = useWorkspace();
   const [search, setSearch] = useState("");
   const [templates, setTemplates] = useState(false);
+  const [properties, setProperties] = useState(false);
   const canEdit =
     s.mock &&
     s.currentUser.role !== "Viewer" &&
@@ -62,16 +64,35 @@ function Workflows() {
               disabled={!canEdit}
               onClick={() => setTemplates(true)}
             >
-              Create workflow
+              New workflow
             </button>
           </span>
         }
       />
+      <nav className="list-toolbar" aria-label="Workflow views">
+        <Link className="tab-pill" to="/workflows">
+          Definitions
+        </Link>
+        <Link className="tab-pill" to="/automations">
+          Rules
+        </Link>
+      </nav>
       <ListToolbar
         search={search}
         onSearch={setSearch}
         searchLabel="Filter workflows"
       >
+        <details>
+          <summary className="tab-pill">Display</summary>
+          <label className="display-menu">
+            <input
+              type="checkbox"
+              checked={properties}
+              onChange={(e) => setProperties(e.target.checked)}
+            />{" "}
+            More properties
+          </label>
+        </details>
         <span className="row-meta">
           {s.teamId === "all"
             ? "All teams"
@@ -103,12 +124,9 @@ function Workflows() {
               key={w.id}
               to="/workflow/$workflowId"
               params={{ workflowId: w.id }}
-              className="data-row workflow-list-row"
+              className={`data-row workflow-list-row ${properties ? "" : "workflow-list-compact"}`}
             >
-              <span className="row-title">
-                {w.name}
-                <small className="block row-meta">{w.description}</small>
-              </span>
+              <span className="row-title">{w.name}</span>
               <span className="row-meta">
                 {w.nodes
                   .filter((n) => n.type === "trigger")
@@ -122,20 +140,28 @@ function Workflows() {
               <span className="row-meta">
                 v{Math.max(0, ...versions.map((v) => v.version))} · {w.status}
               </span>
-              <span className="row-meta">
-                {s.automations.filter((a) => a.workflowId === w.id).length}{" "}
-                rules · {runs.length} runs
-              </span>
+              {properties && (
+                <>
+                  <span className="row-meta">
+                    {s.automations.filter((a) => a.workflowId === w.id).length}{" "}
+                    rules · {runs.length} runs
+                  </span>
+                </>
+              )}
               <span className="row-meta">
                 {runs.length
                   ? `${Math.round((runs.filter((r) => r.status === "succeeded").length / runs.length) * 100)}% success`
                   : "No runs"}
               </span>
-              <span className="row-meta">
-                {runs.length
-                  ? `Avg $${(runs.reduce((sum, r) => sum + r.nodes.reduce((a, n) => a + n.cost, 0), 0) / runs.length).toFixed(2)} · ${Math.round(runs.reduce((sum, r) => sum + r.nodes.reduce((a, n) => a + n.durationSeconds, 0), 0) / runs.length)}s`
-                  : "—"}
-              </span>
+              {properties && (
+                <>
+                  <span className="row-meta">
+                    {runs.length
+                      ? `Avg $${(runs.reduce((sum, r) => sum + r.nodes.reduce((a, n) => a + n.cost, 0), 0) / runs.length).toFixed(2)} · ${Math.round(runs.reduce((sum, r) => sum + r.nodes.reduce((a, n) => a + n.durationSeconds, 0), 0) / runs.length)}s`
+                      : "—"}
+                  </span>
+                </>
+              )}
               <span className="row-meta">
                 {s.teams.find((t) => t.id === w.teamId)?.name} ·{" "}
                 {new Date(w.editedAt).toLocaleDateString()}
@@ -145,10 +171,7 @@ function Workflows() {
         })
       )}
       {templates && (
-        <Dialog
-          title="Create from template"
-          onClose={() => setTemplates(false)}
-        >
+        <Dialog title="New workflow" onClose={() => setTemplates(false)}>
           <div className="screen-body">
             <p className="mb-4 row-meta">Creates an editable local draft.</p>
             {s.workflows

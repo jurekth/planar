@@ -308,7 +308,7 @@ export function AutomationEditor({
             </>
           )}
           <details>
-            <summary>Budgets, limits and retries</summary>
+            <summary>Advanced</summary>
             <div className="workspace-form mt-3">
               {(["perRun", "perPeriod", "maxRuns"] as const).map((key) => (
                 <label key={key}>
