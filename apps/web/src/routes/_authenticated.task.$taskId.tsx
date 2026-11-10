@@ -1,10 +1,11 @@
+import { WorkStatus } from "@/components/work-status";
 import { fixtureView } from "@/features/workspace";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useWorkspace } from "@/mocks/workspace-store";
 import { policies, tasks } from "@/mocks/workspace";
 import { approvalPermission, approvalSatisfied } from "@/lib/permissions";
-import { pinnedDefinition } from "@/lib/workflow";
+import { pinnedDefinition, workflowSteps } from "@/lib/workflow";
 import { ViewHeader } from "@/components/view-layout";
 import { OriginBadge } from "@/components/origin-badge";
 import { Discussion } from "@/components/discussion";
@@ -48,6 +49,51 @@ function TaskDetail() {
       <div className="issue-detail-grid">
         <div className="issue-main">
           <h2 className="detail-title">{task.title}</h2>
+          {d && run && (
+            <div className="my-6">
+              <h3 className="font-medium">Pipeline · pinned v{run.version}</h3>
+              <div className="workflow-step-strip" aria-label="Pipeline steps">
+                {workflowSteps(d).map((node) => {
+                  const result = run.nodes.find(
+                    (step) => step.nodeId === node.id,
+                  );
+                  const status = result?.status || "pending";
+                  return (
+                    <a
+                      key={node.id}
+                      href={`#step-${node.id}`}
+                      data-active={[
+                        "running",
+                        "waiting on human",
+                        "failed",
+                      ].includes(status)}
+                      data-future={status === "pending"}
+                      title={`${status}${result ? ` · ${result.durationSeconds}s · $${result.cost.toFixed(2)}` : ""}`}
+                    >
+                      <WorkStatus status={status} compact />
+                      <span>{node.name}</span>
+                      {status === "waiting on human" && (
+                        <span>· Waiting for review</span>
+                      )}
+                      {result && result.attempt > 1 && (
+                        <span>
+                          {result.attempt}/{result.maxAttempts}
+                        </span>
+                      )}
+                      <span className="sr-only">{status}</span>
+                    </a>
+                  );
+                })}
+              </div>
+              <Link
+                className="tab-pill"
+                to="/workflow-run/$runId"
+                params={{ runId: run.id }}
+              >
+                View graph
+              </Link>
+            </div>
+          )}
           {task.artifacts.map((a) => (
             <div key={a.kind} className="my-6">
               <h3 className="font-medium mb-3">{a.title}</h3>
@@ -66,6 +112,33 @@ function TaskDetail() {
               )}
             </div>
           ))}
+          {d &&
+            run &&
+            workflowSteps(d).map((node) => {
+              const result = run.nodes.find((step) => step.nodeId === node.id);
+              return (
+                <section key={node.id} id={`step-${node.id}`} className="my-6">
+                  <h3 className="font-medium">{node.name}</h3>
+                  <p className="row-meta">{result?.status || "pending"}</p>
+                  {result?.artifacts.map((artifact) => (
+                    <p key={artifact.id}>
+                      {artifact.name}:{" "}
+                      {typeof artifact.value === "object"
+                        ? JSON.stringify(artifact.value)
+                        : String(artifact.value)}
+                    </p>
+                  ))}
+                  <Link
+                    className="row-meta"
+                    to="/workflow-run/$runId"
+                    params={{ runId: run.id }}
+                    search={{ node: node.id }}
+                  >
+                    Open step details
+                  </Link>
+                </section>
+              );
+            })}
           {line !== undefined && (
             <>
               <h3>Diff line {line}</h3>
@@ -73,57 +146,6 @@ function TaskDetail() {
             </>
           )}
           <Discussion targetId={item?.id || task.id} />
-          {d && run && (
-            <div className="my-6">
-              <h3 className="font-medium">Pipeline · pinned v{run.version}</h3>
-              <div className="workflow-step-strip" aria-label="Pipeline steps">
-                {d.nodes.map((node) => {
-                  const result = run.nodes.find(
-                    (step) => step.nodeId === node.id,
-                  );
-                  const status = result?.status || "pending";
-                  return (
-                    <Link
-                      key={node.id}
-                      to="/workflow-run/$runId"
-                      params={{ runId: run.id }}
-                      search={{ node: node.id }}
-                      data-active={[
-                        "running",
-                        "waiting on human",
-                        "failed",
-                      ].includes(status)}
-                      data-future={status === "pending"}
-                      title={`${status}${result ? ` · ${result.durationSeconds}s · $${result.cost.toFixed(2)}` : ""}`}
-                    >
-                      <span
-                        className="workflow-state-dot"
-                        data-state={status}
-                        aria-hidden="true"
-                      />
-                      <span>{node.name}</span>
-                      {status === "waiting on human" && (
-                        <span>· Waiting for review</span>
-                      )}
-                      {result && result.attempt > 1 && (
-                        <span>
-                          {result.attempt}/{result.maxAttempts}
-                        </span>
-                      )}
-                      <span className="sr-only">{status}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-              <Link
-                className="tab-pill"
-                to="/workflow-run/$runId"
-                params={{ runId: run.id }}
-              >
-                View graph
-              </Link>
-            </div>
-          )}
         </div>
         <aside className="issue-properties">
           <h3>Source</h3>

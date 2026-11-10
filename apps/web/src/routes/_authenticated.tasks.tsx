@@ -1,3 +1,4 @@
+import { WorkStatus } from "@/components/work-status";
 import { fixtureView } from "@/features/workspace";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -88,8 +89,12 @@ function Tasks() {
             </Link>
             <OriginBadge origin={t.origin} />
             <span className="row-meta">
-              {s.attention.find((a) => a.id === t.attentionId)?.status ||
-                t.status}
+              <WorkStatus
+                status={
+                  s.attention.find((a) => a.id === t.attentionId)?.status ||
+                  t.status
+                }
+              />
             </span>
           </div>
         ))

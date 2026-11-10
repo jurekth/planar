@@ -709,3 +709,26 @@ export function availableVariables(d: WorkflowDefinition, nodeId: string) {
       .flatMap((n) => n.outputs.map((p) => `${n.id}.${p.name}`)),
   ];
 }
+
+/** The normal lifecycle follows successful outcomes; branches remain in the graph. */
+export function workflowSteps(definition: WorkflowDefinition): WorkflowNode[] {
+  const steps: WorkflowNode[] = [];
+  const visited = new Set<string>();
+  let node: WorkflowNode | undefined = definition.nodes.find(
+    (node) => node.type === "trigger",
+  );
+  while (node && !visited.has(node.id)) {
+    visited.add(node.id);
+    if (!["condition", "fork", "join", "loop"].includes(node.type))
+      steps.push(node);
+    const next = definition.edges.find(
+      (edge) =>
+        edge.source === node!.id &&
+        ["success", "approved", "pass", "patch"].includes(edge.outcome),
+    );
+    node = next
+      ? definition.nodes.find((node) => node.id === next.target)
+      : undefined;
+  }
+  return steps;
+}
