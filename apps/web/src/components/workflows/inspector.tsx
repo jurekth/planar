@@ -72,272 +72,278 @@ export function NodeInspector({
           ? ` · Locked by ${node.lockedByPolicy} policy`
           : ""}
       </p>
-      {node.type === "trigger" && (
-        <TriggerFields
-          value={node.config.trigger}
-          onChange={(trigger) => config("trigger", trigger)}
-        />
-      )}
-      {node.type === "agent" && (
-        <>
-          {pick("role", "Agent role", [
-            "planning",
-            "coding",
-            "testing",
-            "review",
-            "docs",
-            "triage",
-            "custom",
-          ])}
-          {field("agent", "Agent")}
-          {field("repo", "Repository")}
-          {field("branch", "Branch")}
-          <label>
-            Instructions
-            <textarea
-              value={node.config.prompt}
-              onChange={(e) => config("prompt", e.target.value)}
-            />
-          </label>
-          <label>
-            Insert variable
-            <select
-              value=""
-              onChange={(e) =>
-                config("prompt", `${node.config.prompt} {{${e.target.value}}}`)
-              }
-            >
-              <option value="">Choose input or output…</option>
-              {availableVariables(definition, node.id).map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          {field("model", "Model")}
-          {field("runtime", "Runtime")}
-          {pick("permissions", "Permission scope", ["read", "branch-write"])}
-          <label>
-            Tools
-            <input
-              value={node.config.tools.join(", ")}
-              onChange={(e) =>
-                config(
-                  "tools",
-                  e.target.value.split(",").map((t) => t.trim()),
-                )
-              }
-            />
-          </label>
-          {field("budget", "Cost budget ($)", "number")}
-          {field("timeoutMinutes", "Timeout (minutes)", "number")}
-          <label>
-            Retry attempts
-            <input
-              type="number"
-              min={1}
-              max={100}
-              value={node.config.retry.maxAttempts}
-              onChange={(e) =>
-                config("retry", {
-                  ...node.config.retry,
-                  maxAttempts: Number(e.target.value),
-                })
-              }
-            />
-          </label>
-          <label>
-            Retry delay (seconds)
-            <input
-              type="number"
-              min={0}
-              value={node.config.retry.delaySeconds}
-              onChange={(e) =>
-                config("retry", {
-                  ...node.config.retry,
-                  delaySeconds: Number(e.target.value),
-                })
-              }
-            />
-          </label>
-        </>
-      )}
-      {node.type === "checkpoint" && (
-        <>
-          {pick("subtype", "Checkpoint", [
-            "approve plan",
-            "decision",
-            "review",
-            "approve deploy",
-            "input",
-          ])}
-          <label>
-            Eligible approvers
-            <select
-              multiple
-              value={node.config.approvers.map((a) => `${a.kind}:${a.id}`)}
-              onChange={(e) =>
-                config(
-                  "approvers",
-                  Array.from(e.target.selectedOptions, (o) => {
-                    const [kind, id] = o.value.split(":");
-                    return { kind, id };
-                  }),
-                )
-              }
-            >
-              {s.members.map((m) => (
-                <option value={`person:${m.id}`} key={m.id}>
-                  {m.name}
-                </option>
-              ))}
-              {s.teams.map((t) => (
-                <option value={`team:${t.id}`} key={t.id}>
-                  {t.name} team
-                </option>
-              ))}
-              {["Security approver", "Release approver"].map((r) => (
-                <option key={r} value={`role:${r}`}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </label>
-          {field("requiredCount", "Distinct approvals required", "number")}
-          {field("slaHours", "Escalate after (hours)", "number")}
-          {pick("onTimeout", "On timeout", ["escalate", "reject", "cancel"])}
-        </>
-      )}
-      {node.type === "condition" && (
-        <>
-          {field("expression", "Condition expression")}
-          <label>
-            Insert condition variable
-            <select
-              value=""
-              onChange={(e) =>
-                config(
-                  "expression",
-                  `${node.config.expression} {{${e.target.value}}}`,
-                )
-              }
-            >
-              <option value="">Choose upstream input…</option>
-              {availableVariables(definition, node.id).map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Branches (comma separated)
-            <input
-              value={node.config.branches.join(", ")}
-              onChange={(e) =>
-                config(
-                  "branches",
-                  e.target.value.split(",").map((v) => v.trim()),
-                )
-              }
-            />
-          </label>
-          {field("defaultBranch", "Default branch")}
-        </>
-      )}
-      {node.type === "fork" && field("joinId", "Matching join node ID")}
-      {node.type === "join" && (
-        <>
-          {field("forkId", "Matching fork node ID")}
-          {pick("rule", "Join rule", ["all", "any", "quorum"])}
-          {field("count", "Required successes", "number")}
-        </>
-      )}
-      {node.type === "loop" && (
-        <>
-          {field("maxAttempts", "Maximum attempts", "number")}
-          {field("exitOutcome", "Exhausted outcome")}
-        </>
-      )}
-      {node.type === "action" && (
-        <>
-          {pick("action", "Action", [
-            "open PR",
-            "update PR",
-            "comment",
-            "merge",
-            "deploy",
-            "create task",
-            "update task",
-            "notify",
-            "webhook",
-            "set variable",
-          ])}
-          {field("target", "Target")}
-          <label>
-            Template
-            <textarea
-              value={node.config.template}
-              onChange={(e) => config("template", e.target.value)}
-            />
-          </label>
-          <label>
-            <span>
+      <details>
+        <summary>Configuration</summary>
+        {node.type === "trigger" && (
+          <TriggerFields
+            value={node.config.trigger}
+            onChange={(trigger) => config("trigger", trigger)}
+          />
+        )}
+        {node.type === "agent" && (
+          <>
+            {pick("role", "Agent role", [
+              "planning",
+              "coding",
+              "testing",
+              "review",
+              "docs",
+              "triage",
+              "custom",
+            ])}
+            {field("agent", "Agent")}
+            {field("repo", "Repository")}
+            {field("branch", "Branch")}
+            <label>
+              Instructions
+              <textarea
+                value={node.config.prompt}
+                onChange={(e) => config("prompt", e.target.value)}
+              />
+            </label>
+            <label>
+              Insert variable
+              <select
+                value=""
+                onChange={(e) =>
+                  config(
+                    "prompt",
+                    `${node.config.prompt} {{${e.target.value}}}`,
+                  )
+                }
+              >
+                <option value="">Choose input or output…</option>
+                {availableVariables(definition, node.id).map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            {field("model", "Model")}
+            {field("runtime", "Runtime")}
+            {pick("permissions", "Permission scope", ["read", "branch-write"])}
+            <label>
+              Tools
               <input
-                type="checkbox"
-                checked={node.config.production}
-                onChange={(e) => config("production", e.target.checked)}
-              />{" "}
-              Production action
-            </span>
-          </label>
-        </>
-      )}
-      {node.type === "wait" && (
-        <>
-          {pick("kind", "Wait for", ["duration", "event", "run"])}
-          {field("seconds", "Duration (seconds)", "number")}
-          {field("event", "External event")}
-          {field("runId", "Run ID")}
-        </>
-      )}
-      {node.type === "subworkflow" && (
-        <>
-          <label>
-            Workflow
-            <select
-              value={node.config.workflowId}
-              onChange={(e) => config("workflowId", e.target.value)}
-            >
-              {s.workflows
-                .filter((w) => w.id !== definition.id)
-                .map((w) => (
-                  <option value={w.id} key={w.id}>
-                    {w.name}
+                value={node.config.tools.join(", ")}
+                onChange={(e) =>
+                  config(
+                    "tools",
+                    e.target.value.split(",").map((t) => t.trim()),
+                  )
+                }
+              />
+            </label>
+            {field("budget", "Cost budget ($)", "number")}
+            {field("timeoutMinutes", "Timeout (minutes)", "number")}
+            <label>
+              Retry attempts
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={node.config.retry.maxAttempts}
+                onChange={(e) =>
+                  config("retry", {
+                    ...node.config.retry,
+                    maxAttempts: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label>
+              Retry delay (seconds)
+              <input
+                type="number"
+                min={0}
+                value={node.config.retry.delaySeconds}
+                onChange={(e) =>
+                  config("retry", {
+                    ...node.config.retry,
+                    delaySeconds: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+          </>
+        )}
+        {node.type === "checkpoint" && (
+          <>
+            {pick("subtype", "Checkpoint", [
+              "approve plan",
+              "decision",
+              "review",
+              "approve deploy",
+              "input",
+            ])}
+            <label>
+              Eligible approvers
+              <select
+                multiple
+                value={node.config.approvers.map((a) => `${a.kind}:${a.id}`)}
+                onChange={(e) =>
+                  config(
+                    "approvers",
+                    Array.from(e.target.selectedOptions, (o) => {
+                      const [kind, id] = o.value.split(":");
+                      return { kind, id };
+                    }),
+                  )
+                }
+              >
+                {s.members.map((m) => (
+                  <option value={`person:${m.id}`} key={m.id}>
+                    {m.name}
                   </option>
                 ))}
-            </select>
-          </label>
-          <label>
-            Version
-            <input
-              value={node.config.version}
-              onChange={(e) =>
-                config(
-                  "version",
-                  e.target.value === "latest"
-                    ? "latest"
-                    : Number(e.target.value),
-                )
-              }
-            />
-          </label>
-        </>
-      )}
-      {node.type === "end" &&
-        pick("outcome", "Terminal state", [
-          "done",
-          "failed",
-          "canceled",
-          "handed off",
-        ])}
+                {s.teams.map((t) => (
+                  <option value={`team:${t.id}`} key={t.id}>
+                    {t.name} team
+                  </option>
+                ))}
+                {["Security approver", "Release approver"].map((r) => (
+                  <option key={r} value={`role:${r}`}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {field("requiredCount", "Distinct approvals required", "number")}
+            {field("slaHours", "Escalate after (hours)", "number")}
+            {pick("onTimeout", "On timeout", ["escalate", "reject", "cancel"])}
+          </>
+        )}
+        {node.type === "condition" && (
+          <>
+            {field("expression", "Condition expression")}
+            <label>
+              Insert condition variable
+              <select
+                value=""
+                onChange={(e) =>
+                  config(
+                    "expression",
+                    `${node.config.expression} {{${e.target.value}}}`,
+                  )
+                }
+              >
+                <option value="">Choose upstream input…</option>
+                {availableVariables(definition, node.id).map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Branches (comma separated)
+              <input
+                value={node.config.branches.join(", ")}
+                onChange={(e) =>
+                  config(
+                    "branches",
+                    e.target.value.split(",").map((v) => v.trim()),
+                  )
+                }
+              />
+            </label>
+            {field("defaultBranch", "Default branch")}
+          </>
+        )}
+        {node.type === "fork" && field("joinId", "Matching join node ID")}
+        {node.type === "join" && (
+          <>
+            {field("forkId", "Matching fork node ID")}
+            {pick("rule", "Join rule", ["all", "any", "quorum"])}
+            {field("count", "Required successes", "number")}
+          </>
+        )}
+        {node.type === "loop" && (
+          <>
+            {field("maxAttempts", "Maximum attempts", "number")}
+            {field("exitOutcome", "Exhausted outcome")}
+          </>
+        )}
+        {node.type === "action" && (
+          <>
+            {pick("action", "Action", [
+              "open PR",
+              "update PR",
+              "comment",
+              "merge",
+              "deploy",
+              "create task",
+              "update task",
+              "notify",
+              "webhook",
+              "set variable",
+            ])}
+            {field("target", "Target")}
+            <label>
+              Template
+              <textarea
+                value={node.config.template}
+                onChange={(e) => config("template", e.target.value)}
+              />
+            </label>
+            <label>
+              <span>
+                <input
+                  type="checkbox"
+                  checked={node.config.production}
+                  onChange={(e) => config("production", e.target.checked)}
+                />{" "}
+                Production action
+              </span>
+            </label>
+          </>
+        )}
+        {node.type === "wait" && (
+          <>
+            {pick("kind", "Wait for", ["duration", "event", "run"])}
+            {field("seconds", "Duration (seconds)", "number")}
+            {field("event", "External event")}
+            {field("runId", "Run ID")}
+          </>
+        )}
+        {node.type === "subworkflow" && (
+          <>
+            <label>
+              Workflow
+              <select
+                value={node.config.workflowId}
+                onChange={(e) => config("workflowId", e.target.value)}
+              >
+                {s.workflows
+                  .filter((w) => w.id !== definition.id)
+                  .map((w) => (
+                    <option value={w.id} key={w.id}>
+                      {w.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              Version
+              <input
+                value={node.config.version}
+                onChange={(e) =>
+                  config(
+                    "version",
+                    e.target.value === "latest"
+                      ? "latest"
+                      : Number(e.target.value),
+                  )
+                }
+              />
+            </label>
+          </>
+        )}
+        {node.type === "end" &&
+          pick("outcome", "Terminal state", [
+            "done",
+            "failed",
+            "canceled",
+            "handed off",
+          ])}
+      </details>
       <details>
         <summary>Inputs / outputs</summary>
         {(["inputs", "outputs"] as const).map((key) => (

@@ -1,15 +1,5 @@
-import {
-  Ban,
-  Check,
-  Circle,
-  CircleDashed,
-  CircleDot,
-  Ellipsis,
-  Clock3,
-  LoaderCircle,
-  Pause,
-  X,
-} from "lucide-react";
+import { Ellipsis, LoaderCircle } from "lucide-react";
+import { statusPresentation } from "./work-status";
 export type PipelineStatus =
   | "backlog"
   | "queued"
@@ -20,17 +10,6 @@ export type PipelineStatus =
   | "verified"
   | "done"
   | "canceled";
-const icons = {
-  backlog: CircleDashed,
-  queued: Circle,
-  running: CircleDot,
-  review: Clock3,
-  blocked: Pause,
-  failed: X,
-  verified: Check,
-  done: Check,
-  canceled: Ban,
-};
 export function StatusIcon({
   status,
   label,
@@ -40,13 +19,14 @@ export function StatusIcon({
   label?: string;
   spinning?: boolean;
 }) {
-  const Icon = spinning ? LoaderCircle : icons[status];
+  const presentation = statusPresentation(status);
+  const Icon = spinning ? LoaderCircle : presentation.Icon;
   return (
     <span
       className="status-icon"
-      style={{ color: `var(--status-${status})` }}
+      style={{ color: `var(--status-${presentation.color})` }}
       role="img"
-      aria-label={label || status}
+      aria-label={label || presentation.label}
     >
       <Icon className={spinning ? "animate-spin" : ""} aria-hidden="true" />
     </span>

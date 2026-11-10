@@ -44,6 +44,8 @@ import type {
   WorkflowRun,
 } from "@/types/workspace";
 import type { CanvasNode } from "@/components/workflows/graph";
+import "@/components/workflows/workflows.css";
+import { layoutWorkflow } from "@/lib/workflow-layout";
 const Graph = lazy(() => import("@/components/workflows/graph"));
 export const Route = createFileRoute("/_authenticated/workflow/$workflowId")({
   validateSearch: (search: Record<string, unknown>): { version?: number } => ({
@@ -87,7 +89,7 @@ function Editor({
 }) {
   const s = useWorkspace();
   const [historyState, setHistoryState] = useState({
-    entries: [structuredClone(initial)],
+    entries: [layoutWorkflow(structuredClone(initial))],
     cursor: 0,
   });
   const { entries: history, cursor } = historyState;
@@ -100,7 +102,6 @@ function Editor({
   const [selected, setSelected] = useState<string>(d.nodes[0]?.id || "");
   const [selection, setSelection] = useState<string[]>([]);
   const [edgeId, setEdgeId] = useState<string>();
-  const [outline, setOutline] = useState(true);
   const [heatmap, setHeatmap] = useState<"off" | "cost" | "wait" | "failures">(
     "off",
   );
@@ -119,7 +120,9 @@ function Editor({
   const [sample, setSample] = useState("Greeting fallback");
   const [sampleSource, setSampleSource] = useState("ISS-1");
   const clipboard = useRef<WorkflowNode[]>([]);
+  const [experimental, setExperimental] = useState(false);
   const canEdit =
+    experimental &&
     s.mock &&
     !readonlyVersion &&
     s.currentUser.role !== "Viewer" &&
@@ -320,7 +323,7 @@ function Editor({
       if (
         target instanceof HTMLElement &&
         (target.matches("input,textarea,select,[contenteditable]") ||
-          target.closest("dialog"))
+          target.closest("[role=dialog],dialog"))
       )
         return;
       const cmd = e.metaKey || e.ctrlKey;
@@ -346,7 +349,7 @@ function Editor({
         setSelected(nextId);
         document
           .querySelector<HTMLButtonElement>(
-            `[data-outline-node="${CSS.escape(nextId)}"]`,
+            `.react-flow__node[data-id="${CSS.escape(nextId)}"]`,
           )
           ?.focus();
         e.preventDefault();
@@ -356,8 +359,7 @@ function Editor({
         e.key === "Enter" &&
         (target === document.body ||
           (target instanceof HTMLElement &&
-            (target.closest(".react-flow__node") ||
-              target.matches("[data-outline-node]"))))
+            target.closest(".react-flow__node")))
       ) {
         e.preventDefault();
         document
@@ -453,6 +455,12 @@ function Editor({
         }
         actions={
           <>
+            <Presence
+              memberIds={
+                workflowPresence.find((p) => p.workflowId === d.id)
+                  ?.memberIds || [s.userId]
+              }
+            />
             {readonlyVersion && (
               <Link
                 to="/workflow/$workflowId"
@@ -480,9 +488,11 @@ function Editor({
         Local definition editor · no execution engine connected.{" "}
         {readonlyVersion
           ? "Published snapshots are immutable. "
-          : !canEdit
-            ? "View only: your role cannot edit this team’s workflow. "
-            : ""}{" "}
+          : !experimental
+            ? "Custom editing is experimental; enable it in More actions. "
+            : !canEdit
+              ? "View only: your role cannot edit this team’s workflow. "
+              : ""}{" "}
         {
           s.workflowRuns.filter(
             (r) =>
@@ -494,12 +504,17 @@ function Editor({
         runs pinned to older versions.
       </div>
       <div className="list-toolbar flex-wrap gap-2">
-        <button className="tab-pill" onClick={() => setOutline((o) => !o)}>
-          {outline ? "Graph" : "Outline"}
-        </button>
         <details>
           <summary className="tab-pill">More actions</summary>
           <div className="display-menu">
+            <label>
+              <input
+                type="checkbox"
+                checked={experimental}
+                onChange={(event) => setExperimental(event.target.checked)}
+              />{" "}
+              Experimental editing
+            </label>
             <details>
               <summary className="tab-pill">Node palette</summary>
               <div className="display-menu">
@@ -617,136 +632,95 @@ function Editor({
       </div>
       <div className="workflow-layout">
         <div>
-          {outline ? (
-            <ol className="workflow-outline" aria-label="Workflow outline">
-              {d.nodes.map((n, i) => (
-                <li key={n.id} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select node ${n.name}`}
-                    checked={selection.includes(n.id)}
-                    onChange={(e) =>
-                      setSelection((ids) =>
-                        e.target.checked
-                          ? [...ids, n.id]
-                          : ids.filter((id) => id !== n.id),
-                      )
-                    }
-                  />
-                  <button
-                    data-outline-node={n.id}
-                    aria-pressed={selected === n.id}
-                    onClick={() => {
-                      setSelected(n.id);
-                      setEdgeId(undefined);
-                    }}
-                  >
-                    <span className="row-id">{i + 1}</span>
-                    <span>
-                      {n.name}
-                      <small className="block row-meta">
-                        {n.type} →{" "}
-                        {d.edges
-                          .filter((e) => e.source === n.id)
-                          .map(
-                            (e) =>
-                              `${e.outcome}: ${d.nodes.find((n) => n.id === e.target)?.name}`,
-                          )
-                          .join(", ")}
-                      </small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <Suspense fallback={<PageLoading />}>
-              <Graph
-                definition={display}
-                run={aggregate}
-                heatmap={heatmap === "off" ? false : heatmap}
-                changes={diff}
-                editable={canEdit && !version}
-                onQuickAdd={quickAdd}
-                onLayout={commit}
-                selectedId={selected}
-                selectedIds={selection}
-                onSelect={(id) => {
-                  setSelected(id);
-                  setEdgeId(undefined);
-                }}
-                onEdgeClick={setEdgeId}
-                onEdgeInsert={insertOnEdge}
-                onSelectionChange={(ids) =>
-                  setSelection((previous) =>
-                    previous.join() === ids.join() ? previous : ids,
-                  )
-                }
-                onConnect={(c) => {
-                  if (c.source && c.target)
-                    commit({
-                      ...d,
-                      edges: [
-                        ...d.edges,
-                        {
-                          ...connect(c.source, c.target),
-                          sourcePort:
-                            c.sourceHandle && c.sourceHandle !== "out"
-                              ? c.sourceHandle
-                              : undefined,
-                          targetPort:
-                            c.targetHandle && c.targetHandle !== "in"
-                              ? c.targetHandle
-                              : undefined,
-                        },
-                      ],
-                    });
-                }}
-                onConnectEnd={(_, state) => {
-                  if (!state.isValid && state.fromNode) {
-                    setPreconnect(state.fromNode.id);
-                    setAdd(true);
-                  }
-                }}
-                onNodesChange={(changes) => {
-                  const moves = changes.filter(
-                    (c) => c.type === "position" && c.position,
-                  );
-                  if (!moves.length) return;
-                  const temp: CanvasNode[] = d.nodes.map((n) => ({
-                    id: n.id,
-                    position: n.position,
-                    data: {
-                      node: n,
-                      direction: "LR",
-                      incoming: [],
-                      outgoing: [],
-                    },
-                  }));
-                  const updated = applyNodeChanges(moves, temp);
+          <Suspense fallback={<PageLoading />}>
+            <Graph
+              definition={display}
+              invalidIds={issues.flatMap((issue) =>
+                issue.nodeId ? [issue.nodeId] : [],
+              )}
+              run={aggregate}
+              heatmap={heatmap === "off" ? false : heatmap}
+              changes={diff}
+              editable={canEdit && !version}
+              onQuickAdd={quickAdd}
+              onLayout={commit}
+              selectedId={selected}
+              selectedIds={selection}
+              onSelect={(id) => {
+                setSelected(id);
+                setEdgeId(undefined);
+              }}
+              onEdgeClick={setEdgeId}
+              onEdgeInsert={insertOnEdge}
+              onSelectionChange={(ids) =>
+                setSelection((previous) =>
+                  previous.join() === ids.join() ? previous : ids,
+                )
+              }
+              onConnect={(c) => {
+                if (c.source && c.target)
                   commit({
                     ...d,
-                    nodes: d.nodes.map((n) => ({
-                      ...n,
-                      position:
-                        updated.find((u) => u.id === n.id)?.position ||
-                        n.position,
-                    })),
+                    edges: [
+                      ...d.edges,
+                      {
+                        ...connect(c.source, c.target),
+                        sourcePort:
+                          c.sourceHandle && c.sourceHandle !== "out"
+                            ? c.sourceHandle
+                            : undefined,
+                        targetPort:
+                          c.targetHandle && c.targetHandle !== "in"
+                            ? c.targetHandle
+                            : undefined,
+                      },
+                    ],
                   });
-                }}
-                onEdgesChange={(changes) => {
-                  const removed = changes
-                    .filter((c) => c.type === "remove")
-                    .map((c) => c.id);
-                  if (removed.length)
-                    commit({
-                      ...d,
-                      edges: d.edges.filter((e) => !removed.includes(e.id)),
-                    });
-                }}
-              />
-            </Suspense>
-          )}
+              }}
+              onConnectEnd={(_, state) => {
+                if (!state.isValid && state.fromNode) {
+                  setPreconnect(state.fromNode.id);
+                  setAdd(true);
+                }
+              }}
+              onNodesChange={(changes) => {
+                const moves = changes.filter(
+                  (c) => c.type === "position" && c.position,
+                );
+                if (!moves.length) return;
+                const temp: CanvasNode[] = d.nodes.map((n) => ({
+                  id: n.id,
+                  position: n.position,
+                  data: {
+                    node: n,
+                    direction: "LR",
+                    incoming: [],
+                    outgoing: [],
+                  },
+                }));
+                const updated = applyNodeChanges(moves, temp);
+                commit({
+                  ...d,
+                  nodes: d.nodes.map((n) => ({
+                    ...n,
+                    position:
+                      updated.find((u) => u.id === n.id)?.position ||
+                      n.position,
+                  })),
+                });
+              }}
+              onEdgesChange={(changes) => {
+                const removed = changes
+                  .filter((c) => c.type === "remove")
+                  .map((c) => c.id);
+                if (removed.length)
+                  commit({
+                    ...d,
+                    edges: d.edges.filter((e) => !removed.includes(e.id)),
+                  });
+              }}
+            />
+          </Suspense>
         </div>
         <aside className="workflow-inspector" aria-label="Node inspector">
           <h2>{edge ? "Connection" : node?.name || "Workflow properties"}</h2>
@@ -1008,13 +982,7 @@ function Editor({
             </fieldset>
           </details>
           <details className="mt-6">
-            <summary>Comments and presence</summary>
-            <Presence
-              memberIds={
-                workflowPresence.find((p) => p.workflowId === d.id)
-                  ?.memberIds || [s.userId]
-              }
-            />
+            <summary>Comments</summary>
             <p className="row-meta mt-2">Local draft editing session.</p>
             <button className="tab-pill" onClick={() => setConflict((c) => !c)}>
               Simulate concurrent edit notice
@@ -1034,7 +1002,8 @@ function Editor({
       </div>
       {versionsOpen && (
         <Dialog
-          title="Versions and publishing"
+          title="Version"
+          className="workflow-version-panel"
           onClose={() => setVersionsOpen(false)}
         >
           <div className="screen-body workspace-form">
@@ -1167,6 +1136,7 @@ function Editor({
       {simulation && (
         <Dialog
           title="Simulation · no real work is started"
+          className="workflow-side-panel"
           onClose={() => setSimulation(undefined)}
         >
           <div className="screen-body workspace-form">
@@ -1319,7 +1289,10 @@ function Editor({
           </div>
         </Dialog>
       )}
-      <WorkflowRuns workflowId={d.id} />
+      <details className="screen-body">
+        <summary>Run history</summary>
+        <WorkflowRuns workflowId={d.id} />
+      </details>
       {add && (
         <Dialog
           title={preconnect ? "Add connected node" : "Add node"}

@@ -1,3 +1,4 @@
+import { WorkStatus } from "@/components/work-status";
 import { memo, useMemo, useState, useRef, useEffect, useCallback } from "react";
 import {
   applyNodeChanges,
@@ -5,6 +6,7 @@ import {
   EdgeLabelRenderer,
   type EdgeProps,
   ViewportPortal,
+  Panel,
   Handle,
   MiniMap,
   Position,
@@ -21,6 +23,7 @@ import {
 } from "@xyflow/react";
 import {
   Bot,
+  TriangleAlert,
   CheckCheck,
   GitBranch,
   Play,
@@ -44,6 +47,7 @@ import "./workflows.css";
 import { type RoutedConnection } from "@/lib/workflow-routing";
 type CardData = {
   node: WorkflowNode;
+  invalid?: boolean;
   state?: string;
   duration?: number;
   cost?: number;
@@ -186,19 +190,17 @@ const WorkflowCard = memo(
         >
           <Icon size={15} />
           <strong>{n.name}</strong>
+          {data.invalid && (
+            <span title="Validation issue">
+              <TriangleAlert size={12} />
+            </span>
+          )}
           {n.lockedByPolicy && (
             <span title={`Required by ${n.lockedByPolicy} checkpoint policy`}>
               <Lock size={12} />
             </span>
           )}
-          {data.state && (
-            <span
-              className="workflow-state-dot"
-              data-state={data.state}
-              title={data.state}
-              aria-label={data.state}
-            />
-          )}
+          {data.state && <WorkStatus status={data.state} compact />}
         </div>
         {n.type !== "end" && data.onQuickAdd && (
           <button
@@ -224,6 +226,7 @@ const WorkflowCard = memo(
   (previous, next) =>
     previous.selected === next.selected &&
     previous.data.node === next.data.node &&
+    previous.data.invalid === next.data.invalid &&
     previous.data.direction === next.data.direction &&
     previous.data.incoming.map((p) => p.id).join() ===
       next.data.incoming.map((p) => p.id).join() &&
@@ -243,10 +246,6 @@ type OutcomeEdgeType = Edge<{
   onSelect?: (id: string) => void;
   showLabel: boolean;
   route?: RoutedConnection;
-  returnLane?: number;
-  direction: GraphDirection;
-  top: number;
-  left: number;
 }>;
 const OutcomeEdge = memo(function OutcomeEdge(
   props: EdgeProps<OutcomeEdgeType>,
@@ -293,6 +292,7 @@ const edgeTypes = { outcome: OutcomeEdge };
 const types = { workflow: WorkflowCard };
 export default function WorkflowGraph({
   definition,
+  invalidIds,
   run,
   onSelect,
   onNodesChange,
@@ -311,6 +311,7 @@ export default function WorkflowGraph({
   onLayout,
 }: {
   definition: WorkflowDefinition;
+  invalidIds?: string[];
   run?: WorkflowRun;
   onSelect?: (id: string) => void;
   onNodesChange?: OnNodesChange<CanvasNode>;
@@ -339,7 +340,7 @@ export default function WorkflowGraph({
   const [localPositions, setLocalPositions] = useState<
     Record<string, { x: number; y: number }>
   >({});
-  const [zoom, setZoom] = useState(1);
+
   const [dragNodes, setDragNodes] = useState<CanvasNode[]>();
   const dragging = useRef(false),
     overview = useRef(true),
@@ -438,50 +439,42 @@ export default function WorkflowGraph({
     worker.postMessage({ definition: drawing, direction });
     return () => worker.terminate();
   }, [drawing, direction]);
-  const returns = useMemo(
-    () =>
-      drawing.edges
-        .filter((e) => {
-          const source = drawing.nodes.find((n) => n.id === e.source),
-            target = drawing.nodes.find((n) => n.id === e.target);
-          return (
-            source &&
-            target &&
-            (direction === "LR"
-              ? target.position.x <= source.position.x
-              : target.position.y <= source.position.y)
-          );
-        })
-        .map((e) => e.id),
-    [drawing, direction],
-  );
-  const top = Math.min(0, ...drawing.nodes.map((n) => n.position.y)),
-    left = Math.min(0, ...drawing.nodes.map((n) => n.position.x));
   const fitDiagram = useCallback(
-    (duration = 0) => {
+    (duration = 0, readable = true) => {
       const flow = instance.current;
       if (!flow || !drawing.nodes.length) return;
       const xs = drawing.nodes.map((n) => n.position.x),
-        ys = drawing.nodes.map((n) => n.position.y),
-        extra = returns.length ? 96 + returns.length * 32 : 32;
-      const x = Math.min(...xs) - 64 - (direction === "TB" ? extra : 0),
-        y = Math.min(...ys) - 64 - (direction === "LR" ? extra : 0);
+        ys = drawing.nodes.map((n) => n.position.y);
+      const x = Math.min(...xs) - 32,
+        y = Math.min(...ys) - 32;
       overview.current = true;
       void flow
         .fitBounds(
           {
             x,
             y,
-            width: Math.max(...xs) + 240 - x + 64,
-            height: Math.max(...ys) + 128 - y + 64,
+            width: Math.max(...xs) + 220 - x + 32,
+            height: Math.max(...ys) + 40 - y + 32,
           },
           { padding: 0.08, duration },
         )
         .then(() => {
-          if (flow.getViewport().zoom > 1) void flow.zoomTo(1);
+          const viewport = flow.getViewport();
+          if (readable && viewport.zoom < 0.55) {
+            const anchor =
+              drawing.nodes.find((node) => node.id === selectedId) ||
+              drawing.nodes[0]!;
+            void flow.setViewport({
+              zoom: 0.8,
+              x: 32 - anchor.position.x * 0.8,
+              y:
+                (container.current?.clientHeight || 540) / 2 -
+                (anchor.position.y + 20) * 0.8,
+            });
+          } else if (viewport.zoom > 1) void flow.zoomTo(1);
         });
     },
-    [drawing, returns.length, direction],
+    [drawing, selectedId],
   );
   useEffect(() => {
     const observer = new ResizeObserver(() => {
@@ -517,8 +510,7 @@ export default function WorkflowGraph({
   useEffect(() => {
     const flow = instance.current,
       node = drawing.nodes.find((n) => n.id === selectedId);
-    if (!flow || !node || dragging.current || !keyboardNavigation.current)
-      return;
+    if (!flow || !node || dragging.current) return;
     keyboardNavigation.current = false;
     overview.current = false;
     const v = flow.getViewport(),
@@ -580,6 +572,7 @@ export default function WorkflowGraph({
           selected: false,
           deletable: !n.lockedByPolicy,
           data: {
+            invalid: invalidIds?.includes(n.id),
             node:
               definition.nodes.find((original) => original.id === n.id) || n,
             direction,
@@ -628,6 +621,7 @@ export default function WorkflowGraph({
       }),
     [
       definition,
+      invalidIds,
       drawing,
       direction,
       traced,
@@ -669,12 +663,6 @@ export default function WorkflowGraph({
                 ["condition", "checkpoint", "loop"].includes(
                   definition.nodes.find((n) => n.id === e.source)?.type || "",
                 ))),
-          returnLane: returns.includes(e.id)
-            ? returns.indexOf(e.id)
-            : undefined,
-          direction,
-          top,
-          left,
         },
         label: e.outcome,
         markerEnd: { type: MarkerType.ArrowClosed },
@@ -695,10 +683,7 @@ export default function WorkflowGraph({
       onEdgeInsert,
       onEdgeClick,
       selectedId,
-      returns,
       direction,
-      top,
-      left,
       traced,
       viewMode,
       definition,
@@ -708,16 +693,9 @@ export default function WorkflowGraph({
     <div className="workflow-graph">
       {routingError && <p role="alert">Graph routing failed: {routingError}</p>}
       <details className="workflow-graph-options">
-        <summary className="tab-pill">Graph controls</summary>
+        <summary className="tab-pill">Display</summary>
         <div className="workflow-graph-toolbar">
           <div className="flex items-center gap-1">
-            <button
-              className="tab-pill"
-              onClick={() => fitDiagram(180)}
-              title="Fit every visible step and return path"
-            >
-              Fit graph
-            </button>
             <button
               className="tab-pill"
               onClick={focusStep}
@@ -764,36 +742,6 @@ export default function WorkflowGraph({
             <span className="row-meta">
               {drawing.nodes.length}/{definition.nodes.length} steps
             </span>
-            <button
-              className="tab-pill"
-              aria-label="Zoom out graph"
-              onClick={() => {
-                overview.current = false;
-                void instance.current?.zoomOut();
-              }}
-            >
-              −
-            </button>
-            <button
-              className="tab-pill"
-              aria-label="Set graph zoom to 100 percent"
-              onClick={() => {
-                overview.current = false;
-                void instance.current?.zoomTo(1);
-              }}
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button
-              className="tab-pill"
-              aria-label="Zoom in graph"
-              onClick={() => {
-                overview.current = false;
-                void instance.current?.zoomIn();
-              }}
-            >
-              +
-            </button>
             <button
               className="tab-pill"
               aria-pressed={showMap}
@@ -844,7 +792,6 @@ export default function WorkflowGraph({
           onMoveStart={(event) => {
             if (event) overview.current = false;
           }}
-          onMove={(_, viewport) => setZoom(viewport.zoom)}
           panOnScroll
           zoomOnScroll={false}
           zoomOnPinch
@@ -950,6 +897,21 @@ export default function WorkflowGraph({
             )}
           </ViewportPortal>
 
+          <Panel position="bottom-right" className="workflow-zoom">
+            <button
+              aria-label="Zoom out graph"
+              onClick={() => void instance.current?.zoomOut()}
+            >
+              −
+            </button>
+            <button onClick={() => fitDiagram(180, false)}>Fit</button>
+            <button
+              aria-label="Zoom in graph"
+              onClick={() => void instance.current?.zoomIn()}
+            >
+              +
+            </button>
+          </Panel>
           {showMap && (
             <MiniMap
               pannable
