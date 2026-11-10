@@ -262,23 +262,60 @@ function RunView() {
         title={run.test ? "Test run (mock)" : run.id}
         subtitle={`${d.name} · ${run.definitionSnapshot ? `draft snapshot (base v${run.version})` : `pinned v${run.version}`}`}
         actions={
-          <Link
-            className="tab-pill"
-            to="/workflow/$workflowId"
-            params={{ workflowId: d.id }}
-          >
-            Open definition
-          </Link>
+          <>
+            {" "}
+            <button
+              className="tab-pill"
+              disabled={!canOperate}
+              onClick={() =>
+                state(run.status === "paused" ? "running" : "paused")
+              }
+            >
+              {run.status === "paused" ? "Resume" : "Pause"}
+            </button>
+            <details>
+              <summary className="tab-pill">More</summary>
+              <div className="display-menu">
+                <button
+                  className="tab-pill"
+                  disabled={!canOperate}
+                  onClick={() => state("canceled")}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="tab-pill"
+                  onClick={() => setHeat((h) => !h)}
+                  aria-pressed={heat}
+                >
+                  Cost heatmap
+                </button>
+                <Link
+                  className="tab-pill"
+                  to="/workflow/$workflowId"
+                  params={{ workflowId: d.id }}
+                >
+                  Open definition
+                </Link>
+              </div>
+            </details>
+          </>
         }
       />
       <div className="sample-notice">
         Sample run visualization · operator actions update local state only.
       </div>
       {latest > run.version && (
-        <div className="sample-notice">
-          Workflow changed since this run started. Showing immutable v
-          {run.version}.
-        </div>
+        <p className="row-meta screen-body">
+          Workflow changed since this run started.{" "}
+          <Link
+            to="/workflow/$workflowId"
+            params={{ workflowId: d.id }}
+            search={{ version: run.version }}
+          >
+            View pinned v{run.version}
+          </Link>
+        </p>
       )}
       <div className="list-toolbar gap-2 flex-wrap">
         <OriginBadge origin={run.origin} />
@@ -287,39 +324,6 @@ function RunView() {
           {run.budget} · {run.nodes.reduce((a, n) => a + n.durationSeconds, 0)}s
           · {run.status}
         </span>
-        <button
-          className="tab-pill"
-          disabled={!canOperate}
-          onClick={() => state(run.status === "paused" ? "running" : "paused")}
-        >
-          {run.status === "paused" ? "Resume" : "Pause"}
-        </button>
-        <details>
-          <summary className="tab-pill">More</summary>
-          <div className="display-menu">
-            <button
-              className="tab-pill"
-              disabled={!canOperate}
-              onClick={() => state("canceled")}
-            >
-              Cancel
-            </button>
-            <button
-              className="tab-pill"
-              onClick={() => setHeat((h) => !h)}
-              aria-pressed={heat}
-            >
-              Cost heatmap
-            </button>
-            <Link
-              className="tab-pill"
-              to="/workflow/$workflowId"
-              params={{ workflowId: d.id }}
-            >
-              Open definition
-            </Link>
-          </div>
-        </details>
       </div>
       <div className={`workflow-layout ${n ? "" : "inspector-closed"}`}>
         <Suspense fallback={<PageLoading />}>
@@ -349,37 +353,40 @@ function RunView() {
                   {nr.status} · {nr.durationSeconds}s · ${nr.cost.toFixed(2)} ·
                   attempt {nr.attempt}/{nr.maxAttempts}
                 </p>
-                <div className="flex flex-wrap gap-2 my-4">
-                  {["retry", "retry from here", "skip"].map((action) => (
-                    <button
-                      key={action}
-                      className="tab-pill"
-                      disabled={
-                        !canOperate ||
-                        n?.type === "checkpoint" ||
-                        (action.startsWith("retry") &&
-                          (nr.attempt >= nr.maxAttempts || budgetReached))
-                      }
-                      title={
-                        n?.type === "checkpoint"
-                          ? "Policy checkpoints cannot be skipped or retried past approval"
-                          : budgetReached
-                            ? "Workflow budget reached"
-                            : nr.attempt >= nr.maxAttempts
-                              ? "Retry limit exhausted"
-                              : undefined
-                      }
-                      onClick={() =>
-                        nodeState(
-                          action === "skip" ? "skipped" : "queued",
-                          action === "retry from here",
-                        )
-                      }
-                    >
-                      {action}
-                    </button>
-                  ))}
-                </div>
+                <details>
+                  <summary className="tab-pill">Step actions</summary>
+                  <div className="display-menu">
+                    {["retry", "retry from here", "skip"].map((action) => (
+                      <button
+                        key={action}
+                        className="tab-pill"
+                        disabled={
+                          !canOperate ||
+                          n?.type === "checkpoint" ||
+                          (action.startsWith("retry") &&
+                            (nr.attempt >= nr.maxAttempts || budgetReached))
+                        }
+                        title={
+                          n?.type === "checkpoint"
+                            ? "Policy checkpoints cannot be skipped or retried past approval"
+                            : budgetReached
+                              ? "Workflow budget reached"
+                              : nr.attempt >= nr.maxAttempts
+                                ? "Retry limit exhausted"
+                                : undefined
+                        }
+                        onClick={() =>
+                          nodeState(
+                            action === "skip" ? "skipped" : "queued",
+                            action === "retry from here",
+                          )
+                        }
+                      >
+                        {action}
+                      </button>
+                    ))}
+                  </div>
+                </details>
                 {checkpoint && (
                   <>
                     <p>
@@ -440,109 +447,130 @@ function RunView() {
                         Reject
                       </button>
                     </span>
-                    <div className="workspace-form my-4">
-                      <label>
-                        Reassign checkpoint
-                        <select
-                          value={owner}
-                          disabled={!canOperate}
-                          onChange={(e) => setOwner(e.target.value)}
+                    <details>
+                      <summary>Reassign checkpoint</summary>
+                      <div className="workspace-form my-4">
+                        <label>
+                          Person
+                          <select
+                            value={owner}
+                            disabled={!canOperate}
+                            onChange={(e) => setOwner(e.target.value)}
+                          >
+                            <option value="">Choose person</option>
+                            {s.members
+                              .filter(
+                                (m) =>
+                                  m.role !== "Viewer" &&
+                                  checkpoint.routing.eligible.some((a) =>
+                                    a.kind === "person"
+                                      ? a.id === m.id
+                                      : a.kind === "team"
+                                        ? m.teamIds.includes(a.id)
+                                        : m.approverRoles.some(
+                                            (r) => r === a.id,
+                                          ),
+                                  ),
+                              )
+                              .map((m) => (
+                                <option key={m.id} value={m.id}>
+                                  {m.name}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        <label>
+                          Handoff context
+                          <textarea
+                            value={handoffNote}
+                            onChange={(e) => setHandoffNote(e.target.value)}
+                            placeholder="Explain the handoff…"
+                          />
+                        </label>
+                        <button
+                          className="tab-pill"
+                          disabled={
+                            !canOperate || !owner || !handoffNote.trim()
+                          }
+                          onClick={() =>
+                            update((r) => ({
+                              ...r,
+                              nodes: r.nodes.map((x) =>
+                                x.nodeId === selected
+                                  ? {
+                                      ...x,
+                                      ownerId: owner,
+                                      logs: [
+                                        ...x.logs,
+                                        `${s.currentUser.name} handed off to ${owner}: ${handoffNote}`,
+                                      ],
+                                    }
+                                  : x,
+                              ),
+                            }))
+                          }
                         >
-                          <option value="">Choose person</option>
-                          {s.members
-                            .filter(
-                              (m) =>
-                                m.role !== "Viewer" &&
-                                checkpoint.routing.eligible.some((a) =>
-                                  a.kind === "person"
-                                    ? a.id === m.id
-                                    : a.kind === "team"
-                                      ? m.teamIds.includes(a.id)
-                                      : m.approverRoles.some((r) => r === a.id),
-                                ),
-                            )
-                            .map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.name}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                      <label>
-                        Handoff context
-                        <textarea
-                          value={handoffNote}
-                          onChange={(e) => setHandoffNote(e.target.value)}
-                          placeholder="Explain the handoff…"
-                        />
-                      </label>
-                      <button
-                        className="tab-pill"
-                        disabled={!canOperate || !owner || !handoffNote.trim()}
-                        onClick={() =>
-                          update((r) => ({
-                            ...r,
-                            nodes: r.nodes.map((x) =>
-                              x.nodeId === selected
-                                ? {
-                                    ...x,
-                                    ownerId: owner,
-                                    logs: [
-                                      ...x.logs,
-                                      `${s.currentUser.name} handed off to ${owner}: ${handoffNote}`,
-                                    ],
-                                  }
-                                : x,
-                            ),
-                          }))
-                        }
-                      >
-                        Reassign locally
-                      </button>
-                    </div>
+                          Reassign locally
+                        </button>
+                      </div>
+                    </details>
                   </>
                 )}
-                <h3>Step timeline</h3>
-                <RunTimeline
-                  steps={(nr.events || []).map((e) => ({
-                    time: new Date(e.at).toLocaleTimeString(),
-                    title: e.title,
-                    detail: `${e.actorId}: ${e.detail}`,
-                    status:
-                      e.status === "waiting on human"
-                        ? "review"
-                        : e.status === "succeeded"
-                          ? "verified"
-                          : e.status === "failed" || e.status === "over budget"
-                            ? "failed"
-                            : e.status === "running"
-                              ? "running"
-                              : "queued",
-                  }))}
-                />
-                <h3>Tool calls</h3>
-                {nr.toolCalls.map((t, i) => (
-                  <p key={i} className="row-meta">
-                    {t.tool}: {t.summary}
-                  </p>
-                ))}
-                <h3 className="mt-4">Outputs and evidence</h3>
-                {nr.artifacts.map((a) => (
-                  <p key={a.id}>
-                    {a.name}:{" "}
-                    {typeof a.value === "object"
-                      ? JSON.stringify(a.value, null, 2)
-                      : String(a.value)}
-                  </p>
-                ))}
-                <LogViewer lines={nr.logs} />
+                <details>
+                  <summary>Timeline and tool calls</summary>
+                  <h3>Step timeline</h3>
+                  <RunTimeline
+                    steps={(nr.events || []).map((e) => ({
+                      time: new Date(e.at).toLocaleTimeString(),
+                      title: e.title,
+                      detail: `${e.actorId}: ${e.detail}`,
+                      status:
+                        e.status === "waiting on human"
+                          ? "review"
+                          : e.status === "succeeded"
+                            ? "verified"
+                            : e.status === "failed" ||
+                                e.status === "over budget"
+                              ? "failed"
+                              : e.status === "running"
+                                ? "running"
+                                : "queued",
+                    }))}
+                  />
+                  <h3>Tool calls</h3>
+                  {nr.toolCalls.map((t, i) => (
+                    <p key={i} className="row-meta">
+                      {t.tool}: {t.summary}
+                    </p>
+                  ))}
+                </details>
+                <details>
+                  <summary>Output and evidence</summary>
+                  {nr.artifacts.map((a) => (
+                    <p key={a.id}>
+                      {a.name}:{" "}
+                      {typeof a.value === "object"
+                        ? JSON.stringify(a.value, null, 2)
+                        : String(a.value)}
+                    </p>
+                  ))}
+                </details>
+                <details>
+                  <summary>Logs</summary>
+                  <LogViewer lines={nr.logs} />
+                </details>
               </>
             )}
-            <Discussion targetId={runId} />
-            <h3 className="mt-4">Shared context</h3>
-            <pre className="text-xs whitespace-pre-wrap">
-              {JSON.stringify(run.context, null, 2)}
-            </pre>
+            <details>
+              <summary>Comments</summary>
+              <Discussion targetId={runId} />
+            </details>
+            <details>
+              <summary>Shared context</summary>
+              <pre className="text-xs whitespace-pre-wrap">
+                {JSON.stringify(run.context, null, 2)}
+              </pre>
+            </details>
           </aside>
         )}
       </div>

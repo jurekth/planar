@@ -8,6 +8,7 @@ export function WorkflowRuns({ workflowId }: { workflowId?: string }) {
   const s = useWorkspace();
   const [scope, setScope] = useState("team");
   const [source, setSource] = useState("all");
+  const [showPath, setShowPath] = useState(false);
   const runs = s.workflowRuns.filter(
     (r) =>
       (!workflowId || r.workflowId === workflowId) &&
@@ -21,6 +22,17 @@ export function WorkflowRuns({ workflowId }: { workflowId?: string }) {
     <>
       <GroupHeading title="Workflow runs" count={runs.length} />
       <div className="list-toolbar gap-2">
+        <details>
+          <summary className="tab-pill">Display</summary>
+          <label className="display-menu">
+            <input
+              type="checkbox"
+              checked={showPath}
+              onChange={(event) => setShowPath(event.target.checked)}
+            />{" "}
+            Step states
+          </label>
+        </details>
         <select
           className="pipeline-filter"
           aria-label="Workflow run ownership scope"
@@ -56,14 +68,19 @@ export function WorkflowRuns({ workflowId }: { workflowId?: string }) {
               <OriginBadge origin={r.origin} linked={false} />
             </small>
           </span>
-          <span
-            className="path-strip"
-            aria-label={r.nodes.map((n) => n.status).join(", ")}
-          >
-            {r.nodes.map((n) => (
-              <span key={n.nodeId} data-state={n.status} />
-            ))}
-          </span>
+          {showPath && (
+            <>
+              <span
+                className="path-strip"
+                aria-label={r.nodes.map((n) => n.status).join(", ")}
+              >
+                {r.nodes.map((n) => (
+                  <span key={n.nodeId} data-state={n.status} />
+                ))}
+              </span>{" "}
+            </>
+          )}
+
           <span className="row-meta">
             v{r.version} · <WorkStatus status={r.status} />
           </span>
