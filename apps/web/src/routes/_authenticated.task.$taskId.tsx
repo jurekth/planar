@@ -119,7 +119,9 @@ function TaskDetail() {
               return (
                 <section key={node.id} id={`step-${node.id}`} className="my-6">
                   <h3 className="font-medium">{node.name}</h3>
-                  <p className="row-meta">{result?.status || "pending"}</p>
+                  <p className="row-meta">
+                    <WorkStatus status={result?.status || "pending"} />
+                  </p>
                   {result?.artifacts.map((artifact) => (
                     <p key={artifact.id}>
                       {artifact.name}:{" "}

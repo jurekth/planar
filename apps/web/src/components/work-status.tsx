@@ -52,7 +52,9 @@ export function statusPresentation(status: string) {
         ? "failed"
         : status === "running"
           ? "running"
-          : "queued";
+          : status === "blocked"
+            ? "blocked"
+            : "queued";
   return {
     Icon,
     color,
@@ -76,9 +78,9 @@ export function WorkStatus({
       className="work-status"
       title={label}
       aria-label={compact ? label : undefined}
-      style={{ color: `var(--status-${color})` }}
+      data-human={label === "Waiting for review"}
     >
-      <Icon size={13} aria-hidden />
+      <Icon size={13} aria-hidden style={{ color: `var(--status-${color})` }} />
       {!compact && label}
     </span>
   );

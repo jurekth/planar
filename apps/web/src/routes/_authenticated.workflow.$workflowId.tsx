@@ -515,21 +515,6 @@ function Editor({
               />{" "}
               Experimental editing
             </label>
-            <details>
-              <summary className="tab-pill">Node palette</summary>
-              <div className="display-menu">
-                {nodeTypes.map((type) => (
-                  <button
-                    key={type}
-                    className="sidebar-link"
-                    disabled={!canEdit}
-                    onClick={() => addNode(type)}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
-            </details>
             <select
               className="pipeline-filter"
               aria-label="Workflow heatmap"
@@ -619,15 +604,17 @@ function Editor({
           <summary>
             {issues.length ? `${issues.length} issues` : "No issues"}
           </summary>
-          {issues.map((i) => (
-            <button
-              key={i.id}
-              data-severity={i.severity}
-              onClick={() => i.nodeId && setSelected(i.nodeId)}
-            >
-              {i.severity} · {i.message}
-            </button>
-          ))}
+          <div className="display-menu">
+            {issues.map((i) => (
+              <button
+                key={i.id}
+                data-severity={i.severity}
+                onClick={() => i.nodeId && setSelected(i.nodeId)}
+              >
+                {i.severity} · {i.message}
+              </button>
+            ))}{" "}
+          </div>
         </details>
       </div>
       <div className="workflow-layout">

@@ -1,3 +1,4 @@
+import { WorkStatus } from "@/components/work-status";
 import { fixtureView } from "@/features/workspace";
 /** Mock-only actions mutate local WorkspaceProvider state; no backend commands are sent. */
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -322,7 +323,7 @@ function RunView() {
         <span className="row-meta">
           ${run.nodes.reduce((a, n) => a + n.cost, 0).toFixed(2)} / $
           {run.budget} · {run.nodes.reduce((a, n) => a + n.durationSeconds, 0)}s
-          · {run.status}
+          · <WorkStatus status={run.status} />
         </span>
       </div>
       <div className={`workflow-layout ${n ? "" : "inspector-closed"}`}>
@@ -350,8 +351,8 @@ function RunView() {
             {nr && (
               <>
                 <p>
-                  {nr.status} · {nr.durationSeconds}s · ${nr.cost.toFixed(2)} ·
-                  attempt {nr.attempt}/{nr.maxAttempts}
+                  <WorkStatus status={nr.status} /> · {nr.durationSeconds}s · $
+                  {nr.cost.toFixed(2)} · attempt {nr.attempt}/{nr.maxAttempts}
                 </p>
                 <details>
                   <summary className="tab-pill">Step actions</summary>

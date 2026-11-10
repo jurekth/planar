@@ -1,5 +1,13 @@
 import { WorkStatus } from "@/components/work-status";
-import { memo, useMemo, useState, useRef, useEffect, useCallback } from "react";
+import {
+  type CSSProperties,
+  memo,
+  useMemo,
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+} from "react";
 import {
   applyNodeChanges,
   BaseEdge,
@@ -41,7 +49,11 @@ import type {
   WorkflowNode,
   WorkflowRun,
 } from "@/types/workspace";
-import { layoutWorkflow, type GraphDirection } from "@/lib/workflow-layout";
+import {
+  layoutWorkflow,
+  workflowGeometry,
+  type GraphDirection,
+} from "@/lib/workflow-layout";
 import "@xyflow/react/dist/style.css";
 import "./workflows.css";
 import { type RoutedConnection } from "@/lib/workflow-routing";
@@ -665,7 +677,7 @@ export default function WorkflowGraph({
                 ))),
         },
         label: e.outcome,
-        markerEnd: { type: MarkerType.ArrowClosed },
+        markerEnd: { type: MarkerType.ArrowClosed, width: 10, height: 10 },
         style: {
           opacity: run && !traced.has(e.id) ? 0.14 : 1,
           strokeWidth: run && traced.has(e.id) ? 1.8 : 1.1,
@@ -690,7 +702,15 @@ export default function WorkflowGraph({
     ],
   );
   return (
-    <div className="workflow-graph">
+    <div
+      className="workflow-graph"
+      style={
+        {
+          "--workflow-node-width": `${workflowGeometry.width}px`,
+          "--workflow-node-height": `${workflowGeometry.height}px`,
+        } as CSSProperties
+      }
+    >
       {routingError && <p role="alert">Graph routing failed: {routingError}</p>}
       <details className="workflow-graph-options">
         <summary className="tab-pill">Display</summary>

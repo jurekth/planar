@@ -4,8 +4,8 @@
   background: var(--background);
 }
 .workflow-node {
-  width: 220px;
-  height: 40px;
+  width: var(--workflow-node-width);
+  height: var(--workflow-node-height);
   border: 1px solid var(--input);
   border-radius: 6px;
   background: var(--card);
@@ -58,7 +58,7 @@
   --xy-node-boxshadow-selected: none;
 }
 .react-flow__edge-text {
-  font-size: 11px;
+  font-size: var(--text-mini);
   fill: var(--muted-foreground);
 }
 .react-flow__handle {
@@ -184,21 +184,6 @@
     display: none;
   }
 }
-.workflow-node[data-state="paused"],
-.workflow-node[data-state="canceled"],
-.workflow-node[data-state="skipped"] {
-  border-style: dashed;
-  color: var(--muted-foreground);
-}
-.workflow-node[data-state="resumable"] {
-  border-color: var(--status-blocked);
-}
-.react-flow__controls {
-  box-shadow: none;
-  border: 1px solid var(--input);
-  border-radius: 4px;
-  overflow: hidden;
-}
 .react-flow__minimap {
   border: 1px solid var(--input);
   border-radius: 4px;
@@ -211,7 +196,7 @@
   gap: 4px;
   background: var(--background);
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: var(--text-mini);
   padding: 2px 4px;
   border-radius: 3px;
 }
@@ -257,7 +242,7 @@
   border: 1px solid var(--input);
   border-radius: 4px;
   height: 28px;
-  font-size: 12px;
+  font-size: var(--text-mini);
   padding: 0 6px;
 }
 .workflow-graph-toolbar [aria-pressed="true"] {
@@ -272,15 +257,6 @@
 }
 .workflow-route-handle {
   opacity: 0 !important;
-  pointer-events: none;
-}
-.workflow-canvas-hint {
-  font-size: 11px;
-  color: var(--muted-foreground);
-  background: var(--background);
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
   pointer-events: none;
 }
 .workflow-layout > .workflow-inspector {
@@ -298,9 +274,6 @@
   }
 }
 @media (max-width: 600px) {
-  .workflow-canvas-hint {
-    max-width: 230px;
-  }
   .workflow-graph-toolbar .row-meta {
     display: none;
   }
@@ -383,7 +356,7 @@
   padding: 0;
   overflow: visible;
 }
-.workflow-problems[open] {
+.workflow-problems .display-menu {
   max-height: 220px;
   overflow: auto;
 }
@@ -428,4 +401,22 @@
 }
 .workflow-node.diff-changed::after {
   content: "~";
+}
+
+.work-status[data-human="true"] {
+  font-weight: var(--weight-medium);
+}
+
+.view-header details,
+.list-toolbar details {
+  position: relative;
+}
+.list-toolbar .display-menu > button {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.list-toolbar details > .display-menu {
+  left: 0;
+  right: auto;
 }
