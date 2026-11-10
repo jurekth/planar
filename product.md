@@ -6,6 +6,8 @@
 
 Scope note: this version has no live previews and no deployment pipeline. The lifecycle ends at an approved, merged change. Reuse newfront’s application structure and Better Auth email/password identity. Retain and adapt the existing Ayumi UI on Base UI primitives. Forgejo is removed; native Git and product-owned metadata are the target.
 
+Milestone scope update, 10 November: users initialise the supported Bun/TypeScript repository through the app. Access from a user's own computer, public clone/push and personal Git credentials are deferred. Agents still need scoped internal Git access; protected merge remains required.
+
 ---
 
 ## 1. Vision

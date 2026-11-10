@@ -1,6 +1,17 @@
 import { protectedProcedure } from "../../auth";
 import { productHandler } from "../../lib/product-handler";
 export const repositoryRouter = {
+  initialize: protectedProcedure.repositories.initialize.handler(
+    ({ context, input }) =>
+      productHandler(() =>
+        context.repositories.initialize(context.actor, input.repoId),
+      ),
+  ),
+  read: protectedProcedure.repositories.read.handler(({ context, input }) =>
+    productHandler(() =>
+      context.repositories.read(context.actor, input.repoId, input.query),
+    ),
+  ),
   list: protectedProcedure.repositories.list.handler(({ context, input }) =>
     productHandler(() =>
       context.repositories.list(

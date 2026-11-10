@@ -1,10 +1,12 @@
 # Implementation plan
 
-Planning baseline: `product.md`, `tech.md`, and `architecture.md` v0.3; inspected Ayumi and `../newfront` on 9 November 2026. The foundation migration has started; the acceptance record below distinguishes completed groundwork from unfinished product behavior.
+Updated 10 November 2026. Product baseline: `product.md`, `tech.md`, and `architecture.md` v0.3. Preserve the verified foundation below; the delivery sequence now prioritises one complete vertical slice. Pending work is a plan, not acceptance evidence.
 
 ## Starting point and working rules
 
-Phases 0–1 have reached the verified foundation milestone. The first repository provisioning slice in phases 2–3 is verified; Git transport/browsing and persisted tasks remain next. Work in this repository, beginning with phases 0–1. `../newfront` is a source of reusable code and structure, not a replacement checkout. Read `AGENTS.md`, then `product.md`, `tech.md`, and `architecture.md` before following this plan. These are the current engineering principles and target documents; obsolete prompts, migration reports and prototype contract documents have been removed.
+Authentication, workspace onboarding and repository provisioning are verified. The next milestone is one real task reaching protected merge. Read `AGENTS.md` and the product, technology and architecture documents before implementation. Evolve this repository in place; no further starter migration is needed. The sequence below supersedes the earlier phases 2–7.
+
+Scope update from the user, 10 November: users do not need Git access from their own computers for this milestone. Initialise the supported TypeScript/Bun template through the app. Public clone/push, personal Git credentials and local-PC setup are deferred. Native Git storage, protected refs and scoped internal repository access for agents remain required.
 
 Backwards compatibility is not required. Delete obsolete code, routes, dependencies, tests and documentation as their replacements land. Do not retain experimental implementations or compatibility adapters merely to avoid removing them. Preserve useful UI behavior, not every old interface or implementation. Existing uncommitted work must be inspected and incorporated deliberately rather than overwritten blindly; it does not exempt obsolete code from cleanup.
 
@@ -46,174 +48,139 @@ Completed native repository provisioning in the fourth slice:
 - Connected the real repository list/create/retry UI, account-scoped queries and response identity checks. Sample repository views cannot call production commands. Setup docs/env examples cover the private service; clone/push remains explicitly unavailable.
 - Verified `bun run validate` (46 tests / 191 assertions, formatting/lint/types and three application builds), historical migration upgrade/replay, 18 PostgreSQL integration tests / 145 assertions, built API repository HTTP checks under Node/Bun, and nine browser tests. See `docs/decisions/0003-native-repository-provisioning.md` and `docs/implementation/repository-provisioning.md` for the design, evidence and limits.
 
-Next unfinished work: authenticated native Git HTTPS and restricted SSH, protected refs, file/commit/diff browsing and accepted-push events; then persist issues/comments and connect the reused UI. Continue phase 2 contracts/policy as those commands require. The rest of phase 3 and phases 4–6 (isolated execution, durable human checkpoints, checks/review/protected merge) remain required for the core-loop milestone. Rich team/project/automation features remain phase 7. The full product goal remains active.
+## Next milestone: one task reaches protected merge
 
-## Settled direction
+Increment 1 in progress — 10 November 2026:
 
-- Reuse newfront’s code architecture and file structure: Bun workspaces, isolated installs, Turborepo, `apps/web`, `apps/server`, and `packages/{domain,api,db,auth,env,ui,config}`. Keep its package names during migration. No Nx migration, duplicate API app or separate contracts package.
-- Reuse Better Auth email/password, Drizzle auth schema/migrations, session context, protected oRPC procedure, browser auth client, session cache and authenticated route layout. Extend identity with organisation/team membership and authorisation.
-- Remove Forgejo from the application: service configuration, token proxy, OpenAPI client/schema, seeds and generated API workflow. Build native Git and product metadata behind new contracts. There is no Forgejo compatibility backend or mandatory data import in this plan. Do not delete external data or Docker volumes as part of code cleanup.
-- Reuse Ayumi’s UI rather than the starter’s todo UI. Restructure screens into features and replace data access. Preserve useful interactions, visual density, themes, file rendering and diff presentation.
-- Base UI is the shared interactive component foundation. Both repos already use it. Consolidate wrappers and styling in `packages/ui`; keep product compositions in web features.
-- Implement the fixed issue → plan → checkpoint → implement → checks → review → merge lifecycle. The general editor/simulator is not the production engine. Reuse the rendering needed for the fixed lifecycle and delete unused editor/simulator code. Deployments and previews are outside the target.
-- Treat the documents as an adaptable target. Record substantive changes as small decisions with their tradeoffs, then update the affected docs; do not preserve speculative services or abstractions merely because a draft lists them.
+- Inspected the existing native reader and private read protocol. Added a protected `repositories.read` product contract and service/router path for branch summaries, immutable trees/files, history and commit patches. Reads check current team membership, readiness and configured storage placement before dispatch; responses include the authenticated identity for cache isolation. Storage read errors remain explicit product errors.
+- Added integration coverage for anonymous/cross-tenant denial, an authorised empty summary, seeded immutable trees/files/history/patches, missing paths, membership revocation, readiness/placement checks before dispatch and explicit storage failures. The fixture seeds Git directly in the disposable storage root; it does not prove authenticated HTTPS import.
+- Added one shared Base UI select, used by signed-in organisation/team selection and repository creation. Browser checks cover keyboard selection, Escape, focus return, submission and light/dark behavior. Prototype selects remain for later screen replacements.
+- Installed Node 24.13.1, Bun 1.3.12, PostgreSQL 17.11 and Chromium dependencies outside the repository for this minimal environment. `bun install --frozen-lockfile` and `bun run validate` passed (46 tests / 191 assertions and three builds). Disposable PostgreSQL integration passed (20 tests / 169 assertions), including historical migration upgrade/replay and built API HTTP smoke checks under Node/Bun. All nine browser tests passed with locally unpacked Chromium libraries/fonts. No application database or external repository was changed.
+- Added the private native Git HTTP boundary using `git-http-backend`, binary transport, response identity binding, body/output/time/concurrency limits and process-group termination. A trusted content-addressed pre-receive hook enforces read, initial-import and ordinary branch grants. It rejects direct protected writes/deletions, reserved agent refs, non-head refs and mixed invalid batches. Native ref locking/compare-and-swap gives one winner for concurrent initial imports. Repository-local hooks cannot replace the HTTP policy hook. The test bridge is not sandbox capability enforcement; public human Git credentials/gateway are now deferred by the user's scope update. See `docs/decisions/0004-native-git-http-protection.md`.
+- Following the user's tooling instruction, replaced the temporary runtimes/libraries with normal installations: Docker Engine 29.9.3 and Compose 5.7.0, Node 24.22.2 from apt, Bun 1.3.12 through its npm installer and Debian Chromium 156. Stopped the temporary database and removed `/tmp/ayumi-tools`. Added `compose.yaml` with a persistent development database and a separate PostgreSQL 17.11 test container using tmpfs and loopback-only ports; updated setup docs and the development env example.
+- Verified the current changes using installed tools and Docker PostgreSQL: `bun run validate` passed (50 tests / 233 assertions, formatting/lint/types and three builds); integration passed (20 tests / 169 assertions plus migration upgrade/replay and built API HTTP checks under Node/Bun); all nine browser tests passed with `/usr/bin/chromium`. `docker compose config --quiet` and container health checks passed. Tests used only disposable databases/storage roots.
+- Applied the user's scope update: removed the unfinished personal Git credential contracts/services, public gateway and unused credential schema/migration. Only its empty table in the newly created local development database had been migrated; guarded cleanup verified that no credentials, receipts or credential audit data existed before removing it and its exact migration record. Accepted baseline migrations 0000–0002 are unchanged. No external database or repository was changed.
+- Set the frontend development port to 3001, updated the origin example/docs, and verified HTTP 200. Started the real local API and storage with private ignored env files and a fresh persistent Docker development database; migrated its baseline. Frontend, API and storage are running on 3001/3000/3002 respectively.
+- Revalidated after the scope change and cleanup: `bun run validate` passed (50 tests / 233 assertions and all builds), Docker PostgreSQL integration passed (20 tests / 169 assertions plus historical migration upgrade and Node/Bun HTTP smoke), and all nine browser tests passed with installed Chromium. Native HTTP clone tests now exercise protocol v2 and gzipped upload requests using Git-generated traffic. Confirmed the live app responds with HTTP 200 from both WSL and Windows at `http://localhost:3001`; its proxied session endpoint and API/storage health endpoints respond successfully. The development servers were left running.
+- Next: implement authorised in-app template initialisation with a durable Git operation receipt and compare-and-swap, connect repository browsing, persist tasks/comments and deliver their UI, then verify restore. All milestone increments remain incomplete. Internal agent access will use scoped service capabilities when execution lands. Read API and selector details are recorded in `docs/implementation/repository-provisioning.md`.
 
-## Repository and dependency structure
+- Repository navigation fix: repository names now link to `/repository/$repoId`. Added authorised detail queries for metadata, branches, immutable directory trees and text files, with explicit empty/setup/error/binary/size-limit states. File paths survive reload and browser navigation. Browser coverage opens the newly initialised repository, reads `package.json`, reloads, and returns to root. `bun run validate` passed (63 tests / 279 assertions, formatting/lint/types and all builds); all nine browser tests passed using installed Chromium and disposable PostgreSQL. Logs: `/tmp/ayumi-validate-current.log`, `/tmp/ayumi-browser.log`. No new integration run was needed for this frontend-only navigation change. Branch selection/history/diff presentation, task/comment persistence, ref events and restore verification remain unfinished.
+- Rechecked development processes: prior services were absent. Started frontend/API/storage again; HTTP 200 on port 3001 and successful API/storage health responses on 3000/3002. Current handles: frontend 35878, API 48624, storage 7405.
 
-```text
-apps/
-  web/
-    src/
-      routes/                 # Route configuration, loaders, auth boundaries
-      features/
-        attention/            # Each feature exports through index.ts
-        tasks/
-        repositories/
-        reviews/
-        sessions/
-        settings/
-      components/             # App shell and cross-feature compositions
-      lib/                    # Browser auth/session helpers
-      utils/orpc.ts           # newfront typed client and Query integration
-      mocks/                  # Explicit fixtures, never production identity
-  server/
-    src/
-      index.ts                # Hono, auth endpoints, RPC transport
-      context.ts              # Request session/context
-      auth.ts                 # Contract implementation + protected procedure
-      implement.ts            # Router assembly + AppRouterClient export
-      features/
-        <feature>/
-          index.ts
-          router.ts           # Contract handlers, no direct SQL
-          service.ts          # Authorisation and product commands
-          repository.ts       # Persistence/adapter access
-packages/
-  domain/src/                 # Values, IDs, pure rules
-  api/src/routers/            # Feature contracts; imports domain only
-  db/src/{schema,migrations}/
-  auth/src/                   # Reused Better Auth configuration
-  env/src/{server,web}.ts
-  ui/src/{components,lib,styles}/
-  config/
-```
+Deliver this complete path with real persistence and execution:
 
-Retain newfront’s root `bunfig.toml`, `turbo.json`, shared TypeScript settings, workspace catalog, package exports and script conventions. Consolidate dependency versions once; do not carry two React, Base UI or TanStack stacks. Port Ayumi-only libraries where their screens still need them.
+1. Sign in, select an authorised team and create a private repository.
+2. Initialise the supported TypeScript/Bun project through an authorised app command, browse its files, and create a task with acceptance criteria.
+3. Delegate the task. A real model produces a persisted, revisioned plan in isolation.
+4. Approve that exact plan from the attention queue. Release sandbox compute while waiting.
+5. Restore the agent, edit a dedicated task branch and publish a candidate commit.
+6. Run the configured check in a fresh isolated job against that immutable candidate; retain logs, artifacts and outcome.
+7. Review the diff and evidence, approve that candidate and merge through server policy.
+8. Reload the browser and restart workers: decisions, evidence, the merged commit and audit trail remain consistent.
 
-The web consumes the type-only `AppRouterClient` from `@newfront/server/orpc` and oRPC TanStack Query helpers, plus browser-safe UI/env/domain exports. `packages/api` imports only domain among workspace packages. Neither domain nor contracts import Hono, database/auth implementations, Temporal, Git processes or frontend libraries. Shared UI has no product or persistence dependencies. Lint enforces these rules; Turborepo only schedules the checks.
+Initial scope: one repository per task, one active run per task, one model adapter, one sandbox adapter, one TypeScript/Bun template, a fixed lifecycle and one eligible human approval at each checkpoint. The delegating human may approve their own agent-produced work under this explicit initial policy. Agents cannot approve or merge. Tenant/team isolation applies throughout.
 
-Extend the starter with feature folders as product complexity warrants them. Do not copy its direct todo SQL handlers into product transport code. Remove todo contracts, schema and UI from the product baseline when a protected product slice replaces them; establish the initial migration for a fresh product database without rewriting migrations already applied to an existing database.
+Use fast-forward merge from the recorded base to the checked candidate. If the target advances, require a new candidate, checks and review. Automatic rebasing and merge commits are deferred. Permit one authorised initial import into an empty protected branch using compare-and-swap; subsequent updates use protected merge.
 
-Additional apps/packages are added with working slices: native Git storage, Temporal worker/workflows, execution coordinator/runner, agent harness/runtime and shared execution types. Start streaming inside the server if appropriate; split the gateway only when isolation or load justifies it.
+## Architecture constraints
 
-## UI migration map
-
-| Current source                                                            | Destination / treatment                                                                                                                               |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.tsx`, root route, `site-header.tsx`                             | `apps/web`; reuse newfront auth boundary and Query client, keep Ayumi shell                                                                           |
-| `src/theme.css`, shared portions of `index.css`                           | `packages/ui/src/styles`; retain both themes, extract tokens; feature-specific CSS stays with feature                                                 |
-| Both repos’ button/input; newfront checkbox/label; Ayumi avatar/badge     | One set of Base UI-backed wrappers in `packages/ui`; use Ayumi appearance and required variants                                                       |
-| `dialog.tsx`, tooltip, context menu, selects, clone menu, command palette | Shared Base UI primitives for applicable behavior; product actions/content remain in web. Replace custom focus/dismissal code and duplicated wrappers |
-| Attention/tasks/task detail                                               | Feature compositions with typed read models and explicit command outcomes                                                                             |
-| Repository file/tree/commits and PR diffs                                 | Preserve rendering; replace all Forgejo-shaped inputs with contract types and presentation adapters                                                   |
-| `mocks/workspace-store.tsx` and fixture user switcher                     | Separate opt-in fixture provider; production uses session/membership queries, never fixture identity                                                  |
-| `lib/permissions.ts`, checkpoints, workflow types                         | Review and move applicable pure policy/value logic into domain; server enforces authoritative decisions                                               |
-| Workflow graph/editor, simulations                                        | Reuse graph rendering for a lazy-loaded read-only lifecycle; delete unused editor/simulator behavior                                                  |
-| Automation/project/settings prototypes                                    | Keep presentation; connect only when the backend slice exists, otherwise show explicit unavailable states                                             |
-
-Base UI owns interactive state, focus, keyboard navigation, portals and dismissal through its primitives. Semantic HTML remains appropriate for content, tables and layout. Keep wrapper APIs small; migrate one composition at a time and avoid two permanent component systems. Use central spacing, typography, surface and status tokens; retain restrained Lucide icons. Virtualise large diffs, logs and lists when those features are connected.
-
-For each migrated composition verify focus entry/return, Escape/outside dismissal, accessible labels, disabled reasons, pending/errors, keyboard-only use and both themes. Command palette, queue navigation and approval/review shortcuts must work together without capturing keys in text inputs.
+- Keep product policy and metadata in the modular server. Routers adapt contracts; services enforce policy; repositories own SQL. Domain stays pure; shared UI has no product dependencies. Preserve existing lint boundaries and type-only browser imports.
+- Keep Git storage separate. Add an isolated execution boundary and Temporal worker as their increments land. The coordinator and agent runtime can be modules in trusted worker code. Add deployments for concrete isolation or capacity needs. Polling/refetch is sufficient initially; streaming is deferred.
+- PostgreSQL owns task intent, plan revisions, decisions, candidate/check evidence, merge intent and audit. Temporal owns orchestration progress, retries and waits. The executor owns allocation/runtime state; Git owns refs and objects. Link these by IDs; do not maintain competing mutable copies of their states.
+- Product mutations, idempotency receipts, audit and relevant outbox entries commit together. Deliver external effects at least once using stable operation IDs and reconciliation. PostgreSQL, Git and Temporal do not share a transaction.
+- Use resource versions, unique constraints and conditional transitions for task/job/decision concurrency. Preserve actor locks for current onboarding needs; do not make per-user serialisation the concurrency model for agent work.
+- Give every external effect explicit retry, timeout, cancellation and recovery semantics. Invalid transitions fail explicitly. Fixture results and dispatched requests cannot establish product success.
+- Worker operations use a service principal scoped to tenant, repository and run. User sessions are not worker credentials. Recheck membership for user commands and current authority/policy before privileged dispatch and merge. Revocation blocks new grants and triggers cancellation/reconciliation of existing grants.
+- Preserve useful Ayumi compositions and Base UI primitives, connecting each to real queries/commands as its slice lands. Keep unavailable states truthful. Remove superseded prototype mutations and obsolete tests with their replacements.
+- As each UI slice lands, audit and improve consistency across screens: reuse shared `packages/ui` components, design tokens, spacing, typography and interaction states. Replace native browser selects with shared custom selects built on Base UI, and consolidate equivalent controls behind one shared implementation. Preserve accessible keyboard navigation, focus management and disabled/error states.
+- Extend reviewed migrations without rewriting the accepted baseline. Agent sessions do not run `db:generate` or `db:push`; integration tests use disposable databases.
 
 ## Delivery sequence
 
-### 0. Capture the baseline and prepare the migration
+All increments below are pending unless the implementation record explicitly says otherwise. Complete each through contracts, persistence, services, UI and tests. After each increment, append changes, commands/results, limitations and next unfinished work to the implementation record above.
 
-1. Record current build/type/test results and a short visual/keyboard baseline for shell, repository browsing, task detail, dialog, palette and PR diff. Preserve existing uncommitted work and deleted planning files.
-2. Inventory every direct Forgejo call, generated type dependency, fixture import and local mutation. Map each to a feature contract or explicit unavailable state. Existing OpenAPI-shaped types are not production contracts.
-3. Record the settled direction in `docs/decisions/`. Keep target docs at the root for now; avoid an unrelated docs relocation.
+### 1. Repository and task entry point
 
-Acceptance: route/data/component migration inventory and baseline results exist; implementation can proceed without further structure/auth decisions.
+- Add an authorised app command to initialise the supported TypeScript/Bun template. Use the private storage boundary and a stable operation ID; record intent before the Git effect and reconcile lost acknowledgements using a durable storage receipt. Never expose the private storage token to browsers.
+- Enforce protected refs on every write path through trusted gateway/storage code. Never execute arbitrary repository hooks on the host. Define explicit empty-repository initialisation, then reject direct protected-branch pushes.
+- Expose existing storage readers through authorised product contracts for branches, trees, files, history, commits and diffs. Inspect and reuse the reader/protocol code already present.
+- Persist tasks and comments with tenant/team/repository ownership, acceptance criteria and versioned updates. Connect real task list/detail/create screens and repository browsing.
+- Persist accepted ref-change events. Verify backup/restore of a seeded repository with its placement metadata before relying on it for user work. Scoped agent Git access remains required as execution lands; public human clone/push and personal Git credentials are deferred.
 
-### 1. Establish the newfront foundation and remove Forgejo
+Acceptance: an authorised user initialises a repository in the app, browses a real commit, creates a task and reloads it. A second tenant cannot read or mutate these resources. Public Git access is not exposed; internal unauthorised ref writes fail. Concurrent initialisation cannot overwrite an existing ref.
 
-1. Evolve this repo in place, selectively reusing newfront source/configuration without its `.git`, secrets, installed dependencies or build artifacts. Leave `../newfront` unchanged. Move Ayumi frontend source, entry/config and relevant tests into `apps/web`; update aliases, router generation, Tailwind discovery and tooling paths.
-2. Reuse Bun workspace/catalog, Turborepo scripts, package exports, validated env modules, Drizzle auth schema and Better Auth configuration. Review cookie settings for the configured environment rather than inheriting the starter’s hardcoded development settings into production.
-3. Integrate sign-up/sign-in/sign-out, authenticated routes and session cache invalidation into the Ayumi shell. A session lookup failure shows a retry/error; unauthenticated navigation reaches login. Clear user-scoped cached data on account changes.
-4. Define one protected product bootstrap contract returning the signed-in identity, memberships and available workspace context. A new account can create its first organisation/team through an authorised, idempotent command. Verify service-level scoping and render the real identity in the shell.
-5. Remove Forgejo Compose/service config, demo-token injection, OpenAPI client/generated schema, Forgejo seeds and obsolete generation scripts. Replace affected routes with contract-backed data or explicit unavailable states; do not leave broken network calls. Provide a fresh product seed path as needed.
-6. Consolidate initial Base UI components and tokens. Add lint boundary enforcement, types for every package/app/script, and a canonical `bun run validate` task: formatting, lint/boundaries, types, tests, contract compatibility and builds. Add CI using that task; no database mutation during normal checks.
-7. Document environment setup and auth migrations. Follow the reused starter rule: agent sessions do not run `db:generate` or `db:push`; write/review migrations and provide the apply command. Use disposable test databases for integration checks.
+### 2. Durable run and isolated plan checkpoint
 
-Acceptance: clean install and validation pass; signed-out users cannot reach product APIs, sign-up/sign-in reaches the existing Ayumi shell, real workspace identity loads, and logout removes access. Cross-user/tenant denial and an intentional import-boundary violation are tested. The application no longer requires Forgejo or a shared demo token. Repository features can be temporarily unavailable until phase 3.
+- Specify state transitions and authoritative ownership, then add only the run, session, job, plan revision and decision records this path needs. Enforce one active run per task in PostgreSQL.
+- Add the fixed Temporal lifecycle and trusted worker. Delegation commits run intent and an outbox entry. A dispatcher starts/reuses a stable workflow ID; define deduplication retention and handling of already-completed IDs. Reconcile committed but unstarted runs and expose delivery failures.
+- Select and configure one real model adapter, sandbox adapter and object store. Record providers, supported template and setup. Provider failure is an error, never a mock fallback. This selection does not block increment 1.
+- Isolate untrusted execution from the API/database host trust domain. Enforce CPU, memory, disk, time, egress and cost limits; scoped capabilities; heartbeats; idempotent allocation; cancellation; cleanup and orphan reconciliation. Public multi-tenancy requires VM/microVM-class isolation.
+- Produce a revisioned plan with persisted transcript, tool outputs, usage and snapshot references. Large outputs belong in object storage. Checkpoint durably and release compute before waiting for approval.
+- Connect delegation, run progress, plan and attention item to server data. Distinguish workflow, session and job states and show explicit blocked/failure reasons.
 
-### 2. Build product contracts, persistence and policy
+Acceptance: delegation produces a real model plan visible after reload. Repeated delivery creates one logical run. Kill the API after commit/before dispatch and the worker after allocation: recovery resumes the same work without duplicate logical jobs. Waiting consumes no sandbox compute; cancellation and timeout terminate allocations and record durable outcomes.
 
-1. Define branded IDs and separate workflow-run, agent-session, execution-job and workspace contracts. Tasks link to them without collapsing their states. Pure policies belong in domain; transport schemas live in `packages/api`.
-2. Add organisations, teams, memberships, repositories, issues, comments, plans, decisions, approval requests, PR metadata, audit events, idempotency records and an outbox as demanded by the next slice. Avoid implementing unused tables solely to match a diagram.
-3. Validate the starter database adapter against required atomic writes/locking. Keep PostgreSQL/Drizzle and use a transaction-capable connection for product commands if needed. Product mutation, audit/outbox and idempotency result must agree atomically.
-4. Enforce tenant membership, owner/role eligibility, distinct-approver quorum and checkpoint policy in services. Bind approval to the plan revision or PR head; invalidate stale evidence. Browser permission checks are presentation hints.
-5. Define queue read models and structured plans/decisions/test evidence. Fixtures conform to contracts behind one explicit switch, are off by default and cannot issue production mutations. Start replacing React-only mutations with typed commands as services become available.
+### 3. Approve, resume and publish a candidate
 
-Acceptance: contract tests plus service/integration tests prove tenant isolation, forbidden actions, duplicate submissions, stale approval rejection, role/quorum checks and durable audit/outbox behavior. Server command results determine UI success.
+- Commit human approval against exact plan revision, task/run and policy version. Require one currently eligible human. Duplicate requests are idempotent; stale decisions and revoked authority fail explicitly.
+- Deliver persisted decisions through the outbox; workflow handling deduplicates by decision ID and verifies authoritative decision state. Distinguish committed approval from delivery and workflow progress in the UI.
+- Restore the agent from its checkpoint into a new sandbox bound to the repository and base commit. Snapshot tracked/untracked edits and context; local disks or surviving processes are not the recovery contract.
+- Run bounded edits/tests and publish an immutable candidate through scoped task-branch access. Persist base, candidate, plan revision and artifact references. Agent credentials cannot write protected refs or another run's branch.
+- Connect approval, implementation progress, diff and explicit retry/cancel/error states. Bound attempts and spending; exhaustion requires human action.
 
-### 3. Deliver native Git, repository browsing and persisted tasks
+Acceptance: current-plan approval resumes a real agent and produces a real commit. A changed plan invalidates approval. Revoked membership cannot approve or start privileged effects. Kill/restore a sandbox with uncommitted and untracked files and prove edits/context survive. Replayed completion cannot replace a newer candidate.
 
-1. Add `packages/git` and `apps/git-storage`: native Git binaries, private bare repositories on persistent storage, immutable repository IDs/paths, placement metadata and a single writer per repository.
-2. Implement authenticated Git HTTPS using `git-http-backend`, then restricted SSH using native upload/receive-pack. Use trusted gateway/hook code, enforce protected refs on every push path, and never execute arbitrary repository hooks on the host. Keep this work independent of the later agent runtime.
-3. Add repository creation, access checks, tree/file/commit/diff/branch contracts and clone instructions. Use owner/name URLs where useful and resolve storage by immutable ID; old routes need not be preserved. Persist issues, acceptance criteria and comments; projects are distinct from repositories.
-4. Reconnect existing repository/issue components through typed queries, translating contract data into presentation models where useful. Delete remaining Forgejo-shaped adapters and generated-document assumptions.
-5. Make accepted pushes produce durable refresh/CI events; test ref concurrency and backup/restore.
+### 4. Checks and candidate review
 
-Acceptance: a user creates a private repository and task, clones/pushes over HTTPS, and browses files/commits in the reused UI. SSH completes this phase before the core-loop milestone. Unauthorised access and protected pushes fail server-side.
+- Run one configured TypeScript/Bun check preset in a fresh sandbox on the exact candidate, using the same execution isolation and limits.
+- Persist immutable evidence bound to repository, candidate, relevant base and check configuration/policy version. Retain exit status, logs, artifacts and structured outcome. Only the trusted controller can publish completion. Retries have distinct attempts under one logical check request.
+- Persist human review for the candidate and policy version. Show actual diff, evidence and server-returned blockers in task detail/attention. A new candidate requires new checks/review.
+- Failed checks block merge. Offer explicit bounded retry or a new implementation attempt through the same lifecycle. Automatic repair child workflows are deferred.
 
-### 4. Deliver one isolated agent execution slice
+Acceptance: failed checks block merge; passing evidence for another commit cannot satisfy policy; replacement candidates invalidate review. Late/duplicate completion cannot overwrite a newer attempt. Evidence survives browser/worker restarts.
 
-1. Add execution coordinator/runner, execution protocol, agent harness/runtime and artifact storage only as operational pieces. Select one sandbox adapter and one model adapter. Begin with one TypeScript/Bun workspace template.
-2. Implement idempotent workspace/job allocation, CPU/memory/disk/network/time limits, capabilities, heartbeats, cancellation and cleanup. Untrusted execution gets no database, host or orchestration credentials. Public tenants require VM/microVM-class isolation.
-3. Run bounded agent segments with persisted transcript, tool outputs, plan, costs and pending decisions. Establish a checkpoint protocol containing the Git revision, working tree/untracked edits, plan and snapshot/artifact references.
-4. Deliver issue → workspace/branch → agent edit → tests → persisted patch and structured evidence. Enforce a basic per-run budget and retain outputs outside Temporal history.
+### 5. Protected merge and recovery
 
-Acceptance: a real agent changes and tests a repository in isolation; a killed sandbox restores uncommitted edits/context. Repeated allocation does not create duplicate logical jobs, and cancel/timeout cleans up compute.
+- An idempotent merge command validates current tenant/team authority, exact base/candidate, plan approval, candidate review, required checks and current branch policy.
+- Serialize conflicting policy changes/revocation with merge authorization and define the authorization linearization point. Freeze the relevant evidence through explicit resource transitions. Document ordering of cancellation/revocation against an already authorised Git operation.
+- Commit merge intent and its authorization/evidence snapshot before requesting the Git effect. Storage accepts a scoped merge operation ID and atomically compare-and-swaps the expected protected head to the validated candidate. All protected-ref writers honour this protocol; gateway-only checks are insufficient.
+- Do not hold database transactions across Git HTTP calls. Persist a durable storage operation receipt so lost acknowledgements can be distinguished from unrelated ref updates. Reconcile proven success exactly once; a different target head is an explicit conflict. Mark the task complete only after Git success is proven.
+- Audit request, authorization, ref outcome and final completion. Show pending reconciliation and actionable conflicts; dispatch alone never means merged.
 
-### 5. Add Temporal, human checkpoints and the attention loop
+Acceptance: one authenticated user completes the whole milestone. Concurrent merges from one base produce at most one ref winner. Stale base, candidate, policy, approval or evidence blocks authorization. Inject crashes before ref mutation, after mutation/before acknowledgement and before database completion: retries converge on one truthful outcome.
 
-1. Add deterministic fixed lifecycle workflows in `packages/workflows` and Node LTS workers in `apps/orchestrator`. Activities own effects; use stable workflow IDs, idempotency, bounded retries and Continue-As-New where needed. Do not execute editor graphs.
-2. Deliver committed product commands via outbox/reconciliation. Persist decisions before delivery, validate acknowledged inputs with Updates, and use Signals for feedback/cancel as appropriate. Only trusted coordinators complete jobs/activities.
-3. Before human waits, checkpoint and release compute; rebuild the agent/workspace on resume. Keep workflow, session and job status distinct in storage and UI.
-4. Make attention the home route. Connect task details, plans, decisions, claim/handoff, feedback and agents overview. Add session detail, checkpoint/resume state and keyboard next/approve flows. Resolve the current workload prototype into a table of actual sessions/jobs.
-5. Add authenticated streaming with reconnect/event IDs, bounded buffers and refetch on gaps. Persist durable messages/comments separately from transient logs.
+## Final acceptance gate
 
-Acceptance: delegation reaches plan approval/decision in the queue; human input resumes from the persisted checkpoint. Worker/sandbox restarts around submission lose neither decisions nor context and do not duplicate work. Waiting consumes no sandbox compute.
+The milestone is complete only when the following evidence is recorded:
 
-### 6. Complete checks, review and protected merge
+- A browser journey on a real repository: create task → delegate → approve plan → agent edits → checks → review → protected merge. No fixture supplies identity, decisions, evidence or success.
+- A deterministic automated journey with controlled model/executor test doubles through the same contracts, plus a recorded smoke run with actual configured model/sandbox providers. Doubles do not prove real execution.
+- Integration coverage for tenant/role denial, revocation, stale revisions/policy, concurrent decisions/merges, duplicate delivery, cancellation, resource limits, orphan cleanup and the specified crash windows.
+- Migration upgrade checks, Git/artifact/database restore evidence and fresh-environment setup/recovery instructions. Document supported operating limits and remaining availability limitations.
+- Passing `bun run validate`, disposable PostgreSQL integration and browser suites. Add deterministic worker/storage/execution contract checks to CI. Live-provider smoke runs remain separately configured.
+- Correlated task/run/session/job/operation IDs and visibility into outbox backlog, stuck provisioning/merges, active/orphan jobs, failures and usage. Define secret redaction, artifact/log access and retention.
+- Replaced production screens use authoritative commands/read models. Remove superseded fixture mutations, unused editor/simulator paths and obsolete tests; leave one lifecycle implementation.
+- Verify UI consistency across delivered screens in light and dark themes. Dropdowns/selects use the shared Base UI implementation rather than native browser variants; equivalent controls have consistent styling and behavior. Browser checks cover select keyboard interaction, focus and selection.
 
-1. Run deterministic CI graphs on the same isolated execution fabric, with trusted presets, scoped caches and structured failures/logs/artifacts. Reuse PR/diff renderers and lead with evidence, rationale and cost.
-2. Persist PR revisions, review threads, code-owner rules and approvals. Render server-returned blockers; no optimistic claim of approval/merge success.
-3. At merge, validate the current head/base, approvals, checks and branch policy, then update refs with concurrency protection and audit. Reconcile database/Git failures; do not assume a cross-system transaction.
-4. CI repair is a bounded linked child run in its own workspace/branch. Propagate the resulting PR head explicitly and revalidate checks/approvals. This resolves the draft ambiguity between a repair loop and separate repair-run ownership.
+## Deferred until the slice works
 
-Acceptance: one authenticated user completes issue → plan → implementation → checks → review → protected merge, including recovery tests. Stale evidence, concurrent ref changes, missing code-owner approval and failed checks block merging through every write path.
+Public HTTPS clone/push, personal Git credentials, restricted SSH, additional languages/providers, automatic repair workflows, general workflow editing, streaming gateways, richer projects/planning, team administration, code-owner/quorum policies, automations, bulk approval, multi-node Git routing, replication and high availability. Add these against demonstrated requirements with their own acceptance criteria. Tenant isolation and required execution security cannot be deferred.
 
-### 7. Expand teams, planning and automations
+This changes delivery order, not the broader product scope in `product.md`, `tech.md` and `architecture.md`. Separate workflow/session/job state, native Git hosting and the lifecycle ending at protected merge remain required.
 
-Connect remaining settings, projects/milestones/cycles, mentions and notification preferences in small slices. Reuse the read-only graph renderer with actual session/job links. Add automations only after the manual core loop is reliable: team-owned rules bound to permitted repositories, Temporal triggers/schedules, budget/concurrency reservations, origin markers, loop protection, dry-run and a global pause switch. Bulk approval evaluates each item server-side. Remove unused broader editor features; implement them later only if product needs justify them.
+## Next action
 
-Acceptance: multiple teams see only authorised work; scheduled tasks respect policy, budgets and global pause; an automation-created task reaches the same attention/review loop as manual work.
+Continue increment 1: implement durable in-app template initialisation, connect the existing authorised readers to repository UI, and persist the minimal task/comment model. Deliver repository/task UI and integration tests before adding orchestration. Resolve execution providers and scoped internal agent access in increment 2 while preserving the specified isolation boundary.
 
-## Delivery priorities and remaining inputs
+### Compaction handoff — 10 November, current worktree
 
-First reviewable milestone: phases 0–1, with reused auth, the Ayumi shell on the newfront workspace, initial Base UI consolidation and no Forgejo dependency. First complete product milestone: phases 0–6. Rich automation/project tooling does not block it.
+- In-app template initialisation is implemented across domain/API, migration `0003_repository_initialization` plus reviewed snapshot, SQL repository/service/router, private storage protocol/client, native Git and repository-list UI. One intent/operation per repository; statuses empty/pending/applied/conflict. Native receipts live in `.ayumi-operations/<operation-id>/` inside each bare repository. Intent and result use atomic writes plus file/directory fsync; native objects/refs use `core.fsync=all`. Requests are deterministic from operation ID, persisted request time and the fixed `bun-typescript-v1` template. Existing refs yield conflict without replacement. Native writes share a per-repository gate; identical initialisation deliveries deduplicate. Details: `docs/decisions/0005-durable-template-initialization.md`.
+- Fixed an observed PostgreSQL concurrency race: lock the repository row first, then read the joined initialisation intent in a fresh statement. Do not fold these into one joined locking SELECT; its child snapshot can predate a lock wait. Authorisation commits before Git; no SQL transaction spans storage calls. Membership is rechecked for publication. Tests cover tenant/viewer denial, eight concurrent commands, lost acknowledgement, revocation, and completion/outbox rollback.
+- Latest completed checks: `bun run validate` passed 54 tests / 255 assertions and all builds before the final extraction of the shared template-ID constant (no behavior change). The latest Docker integration run, after that extraction and the new historical-repository upgrade check, passed 24 tests / 208 assertions, both migration upgrade checks, and built API HTTP smoke on Node/Bun. Logs: `/tmp/ayumi-validate.log`, `/tmp/ayumi-integration.log`. Native tests inject failures before and after the real ref CAS and reopen storage to prove recovery.
+- Still required for this slice: run the final canonical validation again, run the browser suite (the existing repository journey now initialises a project, drops its HTTP response, refetches authoritative state and reloads), inspect the resulting UI, and update the implementation record/README/repository acceptance docs with actual evidence. Then connect browsing and persist tasks/comments; restore verification and the rest of the protected-merge milestone remain unfinished. No goal-completion claim is warranted.
+- Use installed tools only: Node 24.22.2, Bun 1.3.12, Docker/Compose and `/usr/bin/chromium`. Test DB: `TEST_DATABASE_URL=postgresql://ayumi_test:ayumi-test@127.0.0.1:55432/postgres`. Browser command: that env plus `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium bun run test:e2e`. Docker commands work through a fresh WSL user session, e.g. `wsl.exe -d Debian -u jurek -- docker compose --project-directory /home/jurek/ayumi --profile test ps`.
+- Leave development running: frontend session 59753 on 3001, storage session 38275 on 3002, API session 25424 on 3000. API/storage now use Bun `--watch` instead of `--hot`: hot reload retained the volume writer lock. Recheck handles/HTTP health before relying on them; do not restart live services just because a polling call times out. Private ignored `.env` files are configured; the fresh local Docker development database has migration 0003 applied. Do not expose secrets or destroy its data.
+- Other work is appearing concurrently in the shared worktree: workflow graph/CSS and new workflow helper files, plus `FUTURE_PLAN.md`. Preserve it. Avoid global formatting writes over unrelated files; format only owned files. A transient `apps/web/graph-debug.mjs` briefly failed formatting and was subsequently removed by its owner. `FUTURE_PLAN.md` explicitly requires named user activation and is inactive; it does not change the current task.
+- User steering remains authoritative: no personal Git credentials or public clone/push for this milestone; initialise repositories in the app, keep native Git/protected refs and future run-scoped internal agent access. Do not resurrect the removed credential/gateway implementation. Frontend dev port is 3001, and the user expects the app to remain reachable.
 
-Decide these near their dependent slice; none blocks the foundation:
-
-| Input                       | Starting proposal                                                                                              | Needed by      |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
-| Database connection/hosting | Keep Drizzle/PostgreSQL; validate atomic-write needs before selecting the driver                               | Phase 2        |
-| Sandbox and model providers | One adapter each; one TypeScript/Bun template                                                                  | Phase 4        |
-| Workspace recovery          | Git revision plus captured working-tree/untracked files and snapshot references                                | Phase 4        |
-| Agent permissions           | Capability-scoped branch edits/tests; explicit network/dependency policy; merge only via protected server path | Phase 4        |
-| Approver role overlap       | Distinct humans for quorum; document whether one human can satisfy multiple required roles                     | Phase 2        |
-| Cost enforcement            | Per-run reservation/limit first, team/period aggregation later                                                 | Phases 4 and 7 |
-
-For each slice: contracts and service behavior first, then UI integration, relevant validation and a short acceptance record. Preserve current user work, update obsolete contract/README/generator documentation with the migrated slice, and keep unavailable states truthful. This plan authorises no destruction of external repositories, databases or volumes.
+This plan authorises no destruction of external repositories, databases or volumes.

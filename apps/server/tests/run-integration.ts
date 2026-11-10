@@ -1,12 +1,16 @@
-import { verifyReceiptMigration } from "./migration-upgrade";
+import {
+  verifyReceiptMigration,
+  verifyRepositoryInitializationMigration,
+} from "./migration-upgrade";
 import { withTestGitStorage } from "./git-storage";
 import { verifyServerRuntime } from "./runtime-smoke";
 import { withTestDatabase } from "./test-database";
 
 await verifyReceiptMigration();
+await verifyRepositoryInitializationMigration();
 
 await withTestDatabase(async (url) =>
-  withTestGitStorage(async (storage) => {
+  withTestGitStorage(async (storage, storageRoot) => {
     const child = Bun.spawn(
       [process.execPath, "test", "./tests/workspaces.integration.ts"],
       {
@@ -15,6 +19,7 @@ await withTestDatabase(async (url) =>
           ...process.env,
           ...storage,
           AYUMI_INTEGRATION_DATABASE_URL: url,
+          AYUMI_INTEGRATION_STORAGE_ROOT: storageRoot,
         },
         stdout: "inherit",
         stderr: "inherit",

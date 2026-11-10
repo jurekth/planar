@@ -9,7 +9,13 @@ export type Actor = {
 export class ProductError extends Error {
   constructor(
     readonly code:
-      "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "STORAGE_UNAVAILABLE",
+      | "UNAUTHORIZED"
+      | "FORBIDDEN"
+      | "CONFLICT"
+      | "STORAGE_UNAVAILABLE"
+      | "NOT_FOUND"
+      | "LIMIT_EXCEEDED"
+      | "UNSUPPORTED_CONTENT",
   ) {
     super(code);
   }

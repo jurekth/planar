@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { GitInitializer } from "./initialization";
 import {
   DEFAULT_BRANCH,
   gitReadQuerySchema,
@@ -36,7 +37,7 @@ export class GitReadError extends Error {
   }
 }
 export type StoredRepository = z.infer<typeof storedRepositorySchema>;
-export interface GitStorage {
+export interface GitStorage extends GitInitializer {
   readRepository(
     repoId: z.infer<typeof RepositoryIdSchema>,
     query: GitReadQuery,

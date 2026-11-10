@@ -4,6 +4,8 @@
 
 This document holds the technology choices. The product is in `product.md`; system structure and boundaries are in `architecture.md`. Previews and deployments are out of scope.
 
+The 10 November milestone scope uses in-app Bun/TypeScript template initialisation. Public human Git access and personal credentials are deferred; the native storage boundary and scoped internal access for execution remain required. `IMPLEMENTATION_PLAN.md` records the current delivery sequence.
+
 ---
 
 ## 1. Baseline

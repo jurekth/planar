@@ -26,6 +26,7 @@ import { Route as AuthenticatedWorkloadRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAutomationAutomationIdRouteImport } from './routes/_authenticated.automation.$automationId'
 import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated.projects.index'
 import { Route as AuthenticatedProjectsProjectIdRouteImport } from './routes/_authenticated.projects.$projectId'
+import { Route as AuthenticatedRepositoryRepoIdRouteImport } from './routes/_authenticated.repository.$repoId'
 import { Route as AuthenticatedTaskTaskIdRouteImport } from './routes/_authenticated.task.$taskId'
 import { Route as AuthenticatedWorkflowRunRunIdRouteImport } from './routes/_authenticated.workflow-run.$runId'
 import { Route as AuthenticatedWorkflowWorkflowIdRouteImport } from './routes/_authenticated.workflow.$workflowId'
@@ -122,6 +123,12 @@ const AuthenticatedProjectsProjectIdRoute =
     path: '/$projectId',
     getParentRoute: () => AuthenticatedProjectsRoute,
   } as any)
+const AuthenticatedRepositoryRepoIdRoute =
+  AuthenticatedRepositoryRepoIdRouteImport.update({
+    id: '/repository/$repoId',
+    path: '/repository/$repoId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTaskTaskIdRoute = AuthenticatedTaskTaskIdRouteImport.update({
   id: '/task/$taskId',
   path: '/task/$taskId',
@@ -156,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/workload': typeof AuthenticatedWorkloadRoute
   '/automation/$automationId': typeof AuthenticatedAutomationAutomationIdRoute
   '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
+  '/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
   '/task/$taskId': typeof AuthenticatedTaskTaskIdRoute
   '/workflow-run/$runId': typeof AuthenticatedWorkflowRunRunIdRoute
   '/workflow/$workflowId': typeof AuthenticatedWorkflowWorkflowIdRoute
@@ -176,6 +184,7 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
   '/automation/$automationId': typeof AuthenticatedAutomationAutomationIdRoute
   '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
+  '/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
   '/task/$taskId': typeof AuthenticatedTaskTaskIdRoute
   '/workflow-run/$runId': typeof AuthenticatedWorkflowRunRunIdRoute
   '/workflow/$workflowId': typeof AuthenticatedWorkflowWorkflowIdRoute
@@ -199,6 +208,7 @@ export interface FileRoutesById {
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/automation/$automationId': typeof AuthenticatedAutomationAutomationIdRoute
   '/_authenticated/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
+  '/_authenticated/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
   '/_authenticated/task/$taskId': typeof AuthenticatedTaskTaskIdRoute
   '/_authenticated/workflow-run/$runId': typeof AuthenticatedWorkflowRunRunIdRoute
   '/_authenticated/workflow/$workflowId': typeof AuthenticatedWorkflowWorkflowIdRoute
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
     | '/workload'
     | '/automation/$automationId'
     | '/projects/$projectId'
+    | '/repository/$repoId'
     | '/task/$taskId'
     | '/workflow-run/$runId'
     | '/workflow/$workflowId'
@@ -242,6 +253,7 @@ export interface FileRouteTypes {
     | '/'
     | '/automation/$automationId'
     | '/projects/$projectId'
+    | '/repository/$repoId'
     | '/task/$taskId'
     | '/workflow-run/$runId'
     | '/workflow/$workflowId'
@@ -264,6 +276,7 @@ export interface FileRouteTypes {
     | '/_authenticated/'
     | '/_authenticated/automation/$automationId'
     | '/_authenticated/projects/$projectId'
+    | '/_authenticated/repository/$repoId'
     | '/_authenticated/task/$taskId'
     | '/_authenticated/workflow-run/$runId'
     | '/_authenticated/workflow/$workflowId'
@@ -396,6 +409,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsProjectIdRouteImport
       parentRoute: typeof AuthenticatedProjectsRoute
     }
+    '/_authenticated/repository/$repoId': {
+      id: '/_authenticated/repository/$repoId'
+      path: '/repository/$repoId'
+      fullPath: '/repository/$repoId'
+      preLoaderRoute: typeof AuthenticatedRepositoryRepoIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/task/$taskId': {
       id: '/_authenticated/task/$taskId'
       path: '/task/$taskId'
@@ -449,6 +469,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedWorkloadRoute: typeof AuthenticatedWorkloadRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAutomationAutomationIdRoute: typeof AuthenticatedAutomationAutomationIdRoute
+  AuthenticatedRepositoryRepoIdRoute: typeof AuthenticatedRepositoryRepoIdRoute
   AuthenticatedTaskTaskIdRoute: typeof AuthenticatedTaskTaskIdRoute
   AuthenticatedWorkflowRunRunIdRoute: typeof AuthenticatedWorkflowRunRunIdRoute
   AuthenticatedWorkflowWorkflowIdRoute: typeof AuthenticatedWorkflowWorkflowIdRoute
@@ -469,6 +490,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAutomationAutomationIdRoute:
     AuthenticatedAutomationAutomationIdRoute,
+  AuthenticatedRepositoryRepoIdRoute: AuthenticatedRepositoryRepoIdRoute,
   AuthenticatedTaskTaskIdRoute: AuthenticatedTaskTaskIdRoute,
   AuthenticatedWorkflowRunRunIdRoute: AuthenticatedWorkflowRunRunIdRoute,
   AuthenticatedWorkflowWorkflowIdRoute: AuthenticatedWorkflowWorkflowIdRoute,

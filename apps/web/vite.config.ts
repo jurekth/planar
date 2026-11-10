@@ -13,7 +13,7 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     host: "127.0.0.1",
-    port: 5173,
+    port: 3001,
     strictPort: true,
     proxy: {
       "/api/auth": { target: "http://localhost:3000" },

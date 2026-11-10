@@ -1,5 +1,6 @@
 import {
   GitStorageClient,
+  GitReadError,
   GitStorageError,
   type GitStorage,
 } from "@newfront/git";
@@ -24,6 +25,12 @@ import { membership } from "@newfront/db/schema/workspace";
 import { createApp } from "../src/app";
 import { type Actor } from "../src/features/workspaces";
 import type { AppRouterClient } from "../src/implement";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CommitIdSchema } from "@newfront/domain";
 
 const url = process.env.AYUMI_INTEGRATION_DATABASE_URL;
 if (!url)
@@ -456,6 +463,18 @@ test("repository creation is authenticated, durable and idempotent under concurr
   const repo = results[0]!;
   expect(repo.status).toBe("ready");
   expect(repo.defaultBranch).toBe("main");
+  await expect(
+    client().repositories.read({ repoId: repo.id, query: { kind: "summary" } }),
+  ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  expect(
+    await client(cookie).repositories.read({
+      repoId: repo.id,
+      query: { kind: "summary" },
+    }),
+  ).toEqual({
+    identityId: actor.id,
+    result: { kind: "summary", branches: [] },
+  });
   expect(new Set(results.map((row) => row.id)).size).toBe(1);
   expect(await client(cookie).repositories.get({ repoId: repo.id })).toEqual(
     repo,
@@ -490,10 +509,351 @@ test("repository creation is authenticated, durable and idempotent under concurr
     }),
   ).rejects.toMatchObject({ code: "CONFLICT" });
 });
+test("repository template initialisation is authorised, concurrent and durable", async () => {
+  const a = await repositoryWorkspace(),
+    b = await repositoryWorkspace();
+  const repo = await services.repositories.create(a.actor, a.request);
+  expect(repo.initialization).toEqual({ status: "empty" });
+  await expect(
+    client().repositories.initialize({ repoId: repo.id }),
+  ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  await expect(
+    client(b.cookie).repositories.initialize({ repoId: repo.id }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await database.pool.query(
+    "UPDATE membership SET role = 'viewer' WHERE user_id = $1",
+    [a.actor.id],
+  );
+  await expect(
+    client(a.cookie).repositories.initialize({ repoId: repo.id }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await database.pool.query(
+    "UPDATE membership SET role = 'owner' WHERE user_id = $1",
+    [a.actor.id],
+  );
+  const initialized = await Promise.all(
+    Array.from({ length: 8 }, () =>
+      client(a.cookie).repositories.initialize({ repoId: repo.id }),
+    ),
+  );
+  expect(
+    new Set(initialized.map((value) => JSON.stringify(value.initialization)))
+      .size,
+  ).toBe(1);
+  const result = initialized[0]!;
+  expect(result.initialization.status).toBe("applied");
+  if (result.initialization.status !== "applied")
+    throw new Error("Repository did not initialise");
+  expect(await client(a.cookie).repositories.get({ repoId: repo.id })).toEqual(
+    result,
+  );
+  expect(
+    (
+      await client(a.cookie).repositories.read({
+        repoId: repo.id,
+        query: {
+          kind: "file",
+          commitId: result.initialization.commitId,
+          path: "package.json",
+        },
+      })
+    ).result,
+  ).toMatchObject({
+    content: {
+      kind: "text",
+      text: expect.stringContaining('"check": "bun test"'),
+    },
+  });
+  const events = await repositoryEvents(repo.id);
+  expect(
+    events.filter((kind) => kind === "repository.initialization.requested"),
+  ).toHaveLength(1);
+  expect(
+    events.filter((kind) => kind === "repository.initialized"),
+  ).toHaveLength(1);
+  expect(
+    (
+      await database.pool.query(
+        "SELECT * FROM repository_initialization WHERE repo_id = $1",
+        [repo.id],
+      )
+    ).rowCount,
+  ).toBe(1);
+  await database.pool.query("DELETE FROM team_membership WHERE user_id = $1", [
+    a.actor.id,
+  ]);
+  await expect(
+    client(a.cookie).repositories.initialize({ repoId: repo.id }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+});
+
+test("initialisation recovers a lost acknowledgement with the committed operation ID", async () => {
+  const { actor, request } = await repositoryWorkspace();
+  const repo = await services.repositories.create(actor, request);
+  let lost = true;
+  const operations: string[] = [];
+  const adapter: GitStorage = {
+    nodeId: storage.nodeId,
+    readRepository: storage.readRepository.bind(storage),
+    ensureRepository: storage.ensureRepository.bind(storage),
+    async initializeRepository(input) {
+      operations.push(input.operationId);
+      const result = await storage.initializeRepository(input);
+      if (lost) {
+        lost = false;
+        throw new GitStorageError("Injected lost acknowledgement");
+      }
+      return result;
+    },
+  };
+  const service = new RepositoryService(
+    new RepositoryRepository(database.db),
+    adapter,
+  );
+  await expect(service.initialize(actor, repo.id)).rejects.toMatchObject({
+    code: "STORAGE_UNAVAILABLE",
+  });
+  expect(
+    (await services.repositories.get(actor, repo.id)).initialization.status,
+  ).toBe("pending");
+  const recovered = await services.repositories.initialize(actor, repo.id);
+  expect(recovered.initialization.status).toBe("applied");
+  if (recovered.initialization.status !== "applied")
+    throw new Error("Repository did not recover");
+  expect(operations).toEqual([recovered.initialization.operationId]);
+  expect(
+    (await repositoryEvents(repo.id)).filter(
+      (kind) => kind === "repository.initialized",
+    ),
+  ).toHaveLength(1);
+});
+
+test("initialisation completion rolls back with its outbox event and recovers from the Git receipt", async () => {
+  const { actor, request } = await repositoryWorkspace();
+  const repo = await services.repositories.create(actor, request);
+  await database.pool.query(
+    `CREATE FUNCTION reject_initialized() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.kind = 'repository.initialized' THEN RAISE EXCEPTION 'injected failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER reject_initialized BEFORE INSERT ON outbox_event FOR EACH ROW EXECUTE FUNCTION reject_initialized()`,
+  );
+  try {
+    await expect(
+      services.repositories.initialize(actor, repo.id),
+    ).rejects.toThrow();
+  } finally {
+    await database.pool.query(
+      "DROP TRIGGER reject_initialized ON outbox_event; DROP FUNCTION reject_initialized()",
+    );
+  }
+  expect(
+    (await services.repositories.get(actor, repo.id)).initialization.status,
+  ).toBe("pending");
+  expect(
+    (await repositoryEvents(repo.id)).filter(
+      (kind) => kind === "repository.initialized",
+    ),
+  ).toHaveLength(0);
+  const recovered = await services.repositories.initialize(actor, repo.id);
+  expect(recovered.initialization.status).toBe("applied");
+  expect(
+    (await repositoryEvents(repo.id)).filter(
+      (kind) => kind === "repository.initialized",
+    ),
+  ).toHaveLength(1);
+});
+
+test("revocation after initialisation authorisation blocks publication and new dispatch", async () => {
+  const { actor, team, workspace, request } = await repositoryWorkspace();
+  const repo = await services.repositories.create(actor, request);
+  let dispatches = 0;
+  const adapter: GitStorage = {
+    nodeId: storage.nodeId,
+    ensureRepository: storage.ensureRepository.bind(storage),
+    readRepository: storage.readRepository.bind(storage),
+    async initializeRepository(input) {
+      dispatches++;
+      const result = await storage.initializeRepository(input);
+      await database.pool.query(
+        "DELETE FROM team_membership WHERE user_id = $1",
+        [actor.id],
+      );
+      return result;
+    },
+  };
+  const service = new RepositoryService(
+    new RepositoryRepository(database.db),
+    adapter,
+  );
+  await expect(service.initialize(actor, repo.id)).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+  await expect(service.initialize(actor, repo.id)).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+  expect(dispatches).toBe(1);
+  expect(
+    (
+      await database.pool.query(
+        "SELECT status FROM repository_initialization WHERE repo_id = $1",
+        [repo.id],
+      )
+    ).rows,
+  ).toEqual([{ status: "pending" }]);
+  await database.pool.query(
+    "INSERT INTO team_membership (user_id, organisation_id, team_id) VALUES ($1,$2,$3)",
+    [actor.id, workspace.organisation.id, team.id],
+  );
+  expect(
+    (await services.repositories.initialize(actor, repo.id)).initialization
+      .status,
+  ).toBe("applied");
+});
+
+test("repository reads expose reachable snapshots and recheck membership", async () => {
+  const { actor, cookie, request } = await repositoryWorkspace();
+  const repo = await services.repositories.create(actor, request);
+  const root = process.env.AYUMI_INTEGRATION_STORAGE_ROOT;
+  if (!root) throw new Error("Integration storage root is required");
+  const worktree = await mkdtemp(join(tmpdir(), "ayumi-read-fixture-"));
+  const exec = promisify(execFile);
+  const git = (args: string[]) =>
+    exec("git", ["-c", "core.hooksPath=/dev/null", ...args], {
+      cwd: worktree,
+      env: {
+        PATH: process.env.PATH,
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+        GIT_AUTHOR_NAME: "Reader test",
+        GIT_AUTHOR_EMAIL: "reader@example.com",
+        GIT_COMMITTER_NAME: "Reader test",
+        GIT_COMMITTER_EMAIL: "reader@example.com",
+        AYUMI_GIT_WRITE_SCOPE: "initialise",
+      },
+    });
+  try {
+    // Test fixture import only. This does not establish HTTPS push acceptance.
+    await git(["init", "--initial-branch=main"]);
+    await writeFile(join(worktree, "README.md"), "# Persisted repository\n");
+    await git(["add", "README.md"]);
+    await git(["commit", "-m", "Seed repository"]);
+    const commitId = CommitIdSchema.parse(
+      (await git(["rev-parse", "HEAD"])).stdout.trim(),
+    );
+    await git([
+      "push",
+      join(root, repo.id.slice(0, 2), `${repo.id}.git`),
+      "HEAD:refs/heads/main",
+    ]);
+    const read = (
+      query: Parameters<AppRouterClient["repositories"]["read"]>[0]["query"],
+    ) => client(cookie).repositories.read({ repoId: repo.id, query });
+    expect((await read({ kind: "summary" })).result).toEqual({
+      kind: "summary",
+      branches: [{ name: "main", commitId }],
+    });
+    expect(
+      (await read({ kind: "tree", commitId, path: "" })).result,
+    ).toMatchObject({
+      kind: "tree",
+      entries: [{ name: "README.md", kind: "file" }],
+    });
+    expect(
+      (await read({ kind: "file", commitId, path: "README.md" })).result,
+    ).toMatchObject({
+      kind: "file",
+      content: { kind: "text", text: "# Persisted repository\n" },
+    });
+    expect(
+      (await read({ kind: "history", commitId, offset: 0 })).result,
+    ).toMatchObject({
+      kind: "history",
+      commits: [{ id: commitId, subject: "Seed repository" }],
+      hasMore: false,
+    });
+    expect((await read({ kind: "commit", commitId })).result).toMatchObject({
+      kind: "commit",
+      commit: { id: commitId },
+      patch: expect.stringContaining("+# Persisted repository"),
+    });
+    await expect(
+      read({ kind: "file", commitId, path: "missing" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await database.pool.query(
+      "DELETE FROM team_membership WHERE user_id = $1",
+      [actor.id],
+    );
+    await expect(read({ kind: "summary" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  } finally {
+    await rm(worktree, { recursive: true, force: true });
+  }
+});
+test("repository reads reject unavailable placement and preserve explicit storage failures", async () => {
+  const { actor, request } = await repositoryWorkspace();
+  let reads = 0;
+  let failure: Error = new GitStorageError();
+  const adapter: GitStorage = {
+    nodeId: storage.nodeId,
+    initializeRepository: storage.initializeRepository.bind(storage),
+    ensureRepository: async () => {
+      throw new GitStorageError();
+    },
+    readRepository: async () => {
+      reads++;
+      throw failure;
+    },
+  };
+  const repositories = new RepositoryRepository(database.db);
+  const service = new RepositoryService(repositories, adapter);
+  await expect(service.create(actor, request)).rejects.toMatchObject({
+    code: "STORAGE_UNAVAILABLE",
+  });
+  const pending = (
+    await service.list(
+      actor,
+      (await repositories.access(actor.id, request.teamId)).organisationId,
+    )
+  ).items[0]!;
+  await expect(
+    service.read(actor, pending.id, { kind: "summary" }),
+  ).rejects.toMatchObject({ code: "STORAGE_UNAVAILABLE" });
+  expect(reads).toBe(0);
+  await services.repositories.retrySetup(actor, pending.id);
+  const misplaced = new RepositoryService(repositories, {
+    ...adapter,
+    nodeId: StorageNodeIdSchema.parse(crypto.randomUUID()),
+  });
+  await expect(
+    misplaced.read(actor, pending.id, { kind: "summary" }),
+  ).rejects.toMatchObject({ code: "STORAGE_UNAVAILABLE" });
+  expect(reads).toBe(0);
+  await expect(
+    service.read(actor, pending.id, { kind: "summary" }),
+  ).rejects.toMatchObject({ code: "STORAGE_UNAVAILABLE" });
+  for (const code of [
+    "NOT_FOUND",
+    "LIMIT_EXCEEDED",
+    "UNSUPPORTED_CONTENT",
+  ] as const) {
+    failure = new GitReadError(code);
+    await expect(
+      service.read(actor, pending.id, { kind: "summary" }),
+    ).rejects.toMatchObject({ code });
+  }
+  failure = new Error("Unexpected adapter defect");
+  await expect(
+    service.read(actor, pending.id, { kind: "summary" }),
+  ).rejects.toBe(failure);
+});
 test("repository permissions enforce tenant, team and viewer boundaries", async () => {
   const a = await repositoryWorkspace(),
     b = await repositoryWorkspace();
   const repo = await services.repositories.create(a.actor, a.request);
+  await expect(
+    client(b.cookie).repositories.read({
+      repoId: repo.id,
+      query: { kind: "summary" },
+    }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
   await expect(
     client(b.cookie).repositories.get({ repoId: repo.id }),
   ).rejects.toMatchObject({ code: "FORBIDDEN" });
@@ -537,6 +897,7 @@ test("lost storage acknowledgement leaves a durable request recoverable by the s
   const ensured: string[] = [];
   const interrupted: GitStorage = {
     nodeId: storage.nodeId,
+    initializeRepository: storage.initializeRepository.bind(storage),
     readRepository: storage.readRepository.bind(storage),
     async ensureRepository(id) {
       ensured.push(id);
@@ -606,6 +967,7 @@ test("membership revoked during storage provisioning prevents publication and re
   });
   const delayed: GitStorage = {
     nodeId: storage.nodeId,
+    initializeRepository: storage.initializeRepository.bind(storage),
     readRepository: storage.readRepository.bind(storage),
     async ensureRepository(id) {
       const result = await storage.ensureRepository(id);

@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Menu } from "@base-ui/react/menu";
+import { Select } from "@newfront/ui/components/select";
 import {
   Settings2,
   Bot,
@@ -116,36 +117,31 @@ export function SiteHeader({ children }: { children: ReactNode }) {
           {memberships.length > 1 && (
             <label>
               <span className="sr-only">Organisation</span>
-              <select
+              <Select
                 aria-label="Organisation"
                 value={workspace.organisation.id}
-                onChange={(event) => selectWorkspace(event.target.value)}
-              >
-                {memberships.map((item) => (
-                  <option
-                    key={item.organisation.id}
-                    value={item.organisation.id}
-                  >
-                    {item.organisation.name}
-                  </option>
-                ))}
-              </select>
+                onValueChange={selectWorkspace}
+                options={memberships.map((item) => ({
+                  value: item.organisation.id,
+                  label: item.organisation.name,
+                }))}
+              />
             </label>
           )}
           <label>
             <span className="sr-only">Selected team</span>
-            <select
+            <Select
               aria-label="Selected team"
               value={teamId}
-              onChange={(event) => selectTeam(event.target.value)}
-            >
-              <option value="all">All my teams</option>
-              {workspace.teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={selectTeam}
+              options={[
+                { value: "all", label: "All my teams" },
+                ...workspace.teams.map((team) => ({
+                  value: team.id,
+                  label: team.name,
+                })),
+              ]}
+            />
           </label>
         </div>
         <div className="sidebar-scroll">

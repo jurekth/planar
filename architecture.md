@@ -236,6 +236,8 @@ Start with one storage node and a `storage_node_id` column. Add nodes later and 
 
 ### 8.2 Access flow
 
+For the current milestone, humans initialise repositories through an authorised app command and browse through product read APIs. Public human clone/push and personal credentials are deferred. The flow below remains the direction for scoped agent access and later external clients; the private storage token never goes to a browser or sandbox.
+
 1. A client connects over SSH or HTTPS.
 2. The gateway authenticates the key or credential and resolves owner and name to an immutable repository ID.
 3. The gateway checks read or write access, branch protection, quotas, and repository state.

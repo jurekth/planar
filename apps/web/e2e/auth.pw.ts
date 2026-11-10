@@ -46,9 +46,22 @@ test("signed-out access, signup, onboarding, keyboard navigation, logout and per
   await expect(
     page.getByRole("heading", { name: "Not available yet" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("combobox", { name: "Selected team", exact: true }),
-  ).toContainText("Platform");
+  const team = page.getByRole("combobox", {
+    name: "Selected team",
+    exact: true,
+  });
+  await expect(team).toContainText("All my teams");
+  await team.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(team).toContainText("Platform");
+  await expect(team).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(team).toBeFocused();
   await page
     .getByRole("button", { name: "Search workspace", exact: true })
     .focus();
@@ -268,6 +281,16 @@ test("shared renderers, both themes and outside/Escape dismissal remain usable",
   await expect(page.locator(".diff-file")).toContainText("hello.ts");
   await page.getByRole("button", { name: "Use dark theme" }).click();
   await expect(page.locator("html")).toHaveClass("dark");
+  const team = page.getByRole("combobox", {
+    name: "Selected team",
+    exact: true,
+  });
+  await team.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(team).toContainText("Platform");
+  await expect(team).toBeFocused();
   const clone = page.getByRole("button", { name: "Code", exact: true });
   await clone.click();
   await expect(
@@ -314,6 +337,14 @@ test("private repositories persist and a lost creation response does not duplica
     exact: true,
   });
   await expect(form.getByLabel("Name", { exact: true })).toBeFocused();
+  const team = form.getByRole("combobox", { name: "Team", exact: true });
+  await team.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "Platform", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(team).toBeFocused();
   await form.getByLabel("Name", { exact: true }).fill("private-project");
   await form
     .getByLabel("Description", { exact: true })
@@ -354,8 +385,38 @@ test("private repositories persist and a lost creation response does not duplica
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("private-project");
   await expect(rows).toContainText("Ready");
+  await expect(rows).toContainText("Empty repository");
+  await page.route("**/rpc/repositories/initialize", async (route) => {
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    await route.abort("connectionfailed");
+  });
+  await page
+    .getByRole("button", { name: "Initialise Bun project", exact: true })
+    .click();
+  await expect(rows).toContainText("Bun / TypeScript");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.reload();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Bun / TypeScript");
   await expect(
-    page.getByText("Clone and push access is not available yet."),
+    page.getByRole("button", { name: "Initialise Bun project", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "private-project", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "private-project", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "package.json", exact: true }).click();
+  await expect(page.locator("pre")).toContainText('"scripts"');
+  await page.reload();
+  await expect(page.locator("pre")).toContainText('"scripts"');
+  await page
+    .getByRole("link", { name: "Repository root", exact: true })
+    .click();
+  await expect(
+    page.getByRole("list", { name: "Repository files" }),
   ).toBeVisible();
 });
 

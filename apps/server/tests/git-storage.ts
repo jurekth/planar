@@ -24,7 +24,7 @@ export type StorageEnvironment = {
 };
 
 export async function withTestGitStorage(
-  run: (env: StorageEnvironment) => Promise<void>,
+  run: (env: StorageEnvironment, root: string) => Promise<void>,
 ) {
   const root = await mkdtemp(join(tmpdir(), "ayumi-storage-test-"));
   const port = await availablePort();
@@ -58,7 +58,7 @@ export async function withTestGitStorage(
       await Bun.sleep(50);
     }
     if (!ready) throw new Error("Storage startup timed out");
-    await run(env);
+    await run(env, root);
   } finally {
     child.kill("SIGTERM");
     let timer: ReturnType<typeof setTimeout> | undefined;

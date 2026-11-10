@@ -1,5 +1,19 @@
 import { GitRepositoryReader } from "./read";
-import { GitReadError } from "@newfront/git";
+import {
+  GitReadError,
+  GIT_HTTP_REQUEST_LIMIT,
+  gitHttpOperationSchema,
+  gitHttpOptionsSchema,
+  type GitHttpRequest,
+  type GitHttpStorage,
+  initializeRepositoryInput,
+  type InitializeRepositoryInput,
+  type InitializeRepositoryOutput,
+  GitStorageError,
+} from "@newfront/git";
+import { gitHttpBackend } from "./http";
+import { installTrustedHooks } from "./hooks";
+import { initializeRepository } from "./initialize";
 import { acquireWriter } from "./writer";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -18,6 +32,7 @@ import {
 import { resolve, join } from "node:path";
 import {
   DEFAULT_BRANCH,
+  GitAccessScopeSchema,
   gitReadQuerySchema,
   type GitReadQuery,
   RepositoryIdSchema,
@@ -28,6 +43,7 @@ import {
 import type { GitStorage, StoredRepository } from "@newfront/git";
 
 const exec = promisify(execFile);
+const HTTP_CONCURRENCY_LIMIT = 4;
 function isFsError(error: unknown, code: string): boolean {
   return error instanceof Error && "code" in error && error.code === code;
 }
@@ -35,16 +51,26 @@ function isFsError(error: unknown, code: string): boolean {
 /** Owns a private storage root. Only immutable repository IDs become paths.
  * Repository code, templates, global Git configuration and hooks are not run.
  */
-export class NativeGitStorage implements GitStorage {
+export class NativeGitStorage implements GitStorage, GitHttpStorage {
   private readonly inFlight = new Map<
     RepositoryId,
     Promise<StoredRepository>
   >();
   private closing = false;
+  private readonly httpOperations = new Set<Promise<unknown>>();
+  private readonly repositoryWrites = new Map<RepositoryId, Promise<unknown>>();
+  private readonly initializations = new Map<
+    string,
+    {
+      input: InitializeRepositoryInput;
+      result: Promise<InitializeRepositoryOutput>;
+    }
+  >();
   private constructor(
     private readonly root: string,
     readonly nodeId: StorageNodeId,
     private readonly writer: Awaited<ReturnType<typeof acquireWriter>>,
+    private readonly hooks: string,
   ) {}
 
   static async open(directory: string, node: StorageNodeId) {
@@ -84,7 +110,8 @@ export class NativeGitStorage implements GitStorage {
             await rm(join(directory, entry), { recursive: true, force: true });
         }
       }
-      return new NativeGitStorage(root, nodeId, writer);
+      const hooks = await installTrustedHooks(root);
+      return new NativeGitStorage(root, nodeId, writer, hooks);
     } catch (error) {
       await writer.close();
       throw error;
@@ -156,6 +183,132 @@ export class NativeGitStorage implements GitStorage {
       },
     ).read(query);
   }
+  httpRepository(value: RepositoryId, request: GitHttpRequest) {
+    if (this.closing) throw new Error("Storage is closing");
+    this.writer.assertHeld();
+    const repoId = RepositoryIdSchema.parse(value);
+    GitAccessScopeSchema.parse(request.access);
+    gitHttpOperationSchema.parse(request.operation);
+    if (request.body.byteLength > GIT_HTTP_REQUEST_LIMIT)
+      throw new Error("Git HTTP input exceeds limit");
+    if (request.operation.startsWith("advertise-") && request.body.byteLength)
+      throw new Error("Git advertisements cannot have request bodies");
+    if (this.httpOperations.size >= HTTP_CONCURRENCY_LIMIT)
+      return Promise.resolve({
+        status: 503,
+        contentType: "text/plain",
+        body: new TextEncoder().encode("Git storage is at capacity"),
+      });
+    const options = gitHttpOptionsSchema.parse(request);
+    const operation = this.http(repoId, { ...request, ...options }).finally(
+      () => {
+        this.httpOperations.delete(operation);
+      },
+    );
+    this.httpOperations.add(operation);
+    return operation;
+  }
+  private async http(repoId: RepositoryId, request: GitHttpRequest) {
+    if (request.operation.endsWith("receive") && request.access === "read")
+      return {
+        status: 403,
+        contentType: "text/plain",
+        body: new TextEncoder().encode("A write grant is required"),
+      };
+    const relative = `${repoId.slice(0, 2)}/${repoId}.git`;
+    await NativeGitStorage.privateDirectory(
+      join(this.root, repoId.slice(0, 2)),
+    );
+    await NativeGitStorage.privateDirectory(join(this.root, relative));
+    const run = () =>
+      gitHttpBackend(
+        this.root,
+        relative,
+        this.hooks,
+        request,
+        this.gitEnvironment(),
+      );
+    return request.operation === "receive"
+      ? this.writeRepository(repoId, run)
+      : run();
+  }
+  private writeRepository<T>(
+    repoId: RepositoryId,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    const prior = this.repositoryWrites.get(repoId) ?? Promise.resolve();
+    // A rejected write must not poison later independent operations.
+    const result = prior
+      .catch(() => undefined)
+      .then(run)
+      .finally(() => {
+        if (this.repositoryWrites.get(repoId) === result)
+          this.repositoryWrites.delete(repoId);
+      });
+    this.repositoryWrites.set(repoId, result);
+    return result;
+  }
+  initializeRepository(value: InitializeRepositoryInput) {
+    if (this.closing) throw new Error("Storage is closing");
+    this.writer.assertHeld();
+    const input = initializeRepositoryInput.parse(value);
+    if (input.nodeId !== this.nodeId)
+      throw new GitStorageError("Wrong storage node");
+    const key = `${input.repoId}:${input.operationId}`;
+    const prior = this.initializations.get(key);
+    if (prior) {
+      if (JSON.stringify(prior.input) !== JSON.stringify(input))
+        throw new Error("Git operation ID was reused for different intent");
+      return prior.result;
+    }
+    if (this.httpOperations.size >= HTTP_CONCURRENCY_LIMIT)
+      throw new GitStorageError("Git storage is at capacity");
+    const signal = AbortSignal.timeout(30_000);
+    const result = this.writeRepository(input.repoId, async () => {
+      this.writer.assertHeld();
+      const shard = join(this.root, input.repoId.slice(0, 2));
+      const directory = join(shard, `${input.repoId}.git`);
+      await NativeGitStorage.privateDirectory(shard);
+      await NativeGitStorage.privateDirectory(directory);
+      await this.ensureRepository(input.repoId);
+      return initializeRepository(
+        directory,
+        input,
+        async (args, data, environment) => {
+          const operation = exec(
+            "git",
+            [
+              "--no-replace-objects",
+              "-c",
+              "core.hooksPath=/dev/null",
+              "-c",
+              "core.fsync=all",
+              "-c",
+              "core.fsyncMethod=fsync",
+              ...args,
+            ],
+            {
+              cwd: directory,
+              signal,
+              maxBuffer: 64 * 1024,
+              env: { ...this.gitEnvironment(), ...environment },
+            },
+          );
+          operation.child.stdin?.on("error", () =>
+            operation.child.kill("SIGKILL"),
+          );
+          operation.child.stdin?.end(data ?? "");
+          return (await operation).stdout;
+        },
+      );
+    }).finally(() => {
+      this.httpOperations.delete(result);
+      this.initializations.delete(key);
+    });
+    this.httpOperations.add(result);
+    this.initializations.set(key, { input, result });
+    return result;
+  }
   private gitEnvironment() {
     return {
       PATH: process.env.PATH,
@@ -172,6 +325,7 @@ export class NativeGitStorage implements GitStorage {
     if (this.closing) return;
     this.closing = true;
     await Promise.allSettled(this.inFlight.values());
+    await Promise.allSettled(this.httpOperations);
     await this.writer.close();
   }
   private async ensure(repoId: RepositoryId): Promise<StoredRepository> {
@@ -203,7 +357,7 @@ export class NativeGitStorage implements GitStorage {
           `--template=${template}`,
           repository,
         ]);
-        await this.git(repository, ["config", "core.hooksPath", "/dev/null"]);
+        await this.git(repository, ["config", "core.hooksPath", this.hooks]);
         await this.git(repository, ["config", "receive.fsckObjects", "true"]);
         await chmod(repository, 0o700);
         try {

@@ -13,9 +13,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
-import { RepositoryIdSchema, StorageNodeIdSchema } from "@newfront/domain";
+import {
+  RepositoryIdSchema,
+  StorageNodeIdSchema,
+  GitOperationIdSchema,
+  CommitIdSchema,
+} from "@newfront/domain";
 import { NativeGitStorage } from "../src/native";
 import { createStorageApp } from "../src/app";
+import { initializeRepository as initializeNative } from "../src/initialize";
 const exec = promisify(execFile);
 const roots: string[] = [];
 const stores: NativeGitStorage[] = [];
@@ -71,7 +77,7 @@ test("concurrent ensure creates one private bare repository with no template hoo
         "core.hooksPath",
       ])
     ).stdout.trim(),
-  ).toBe("/dev/null");
+  ).toStartWith(join(root, ".trusted-hooks-"));
   expect(await readdir(join(root, id.slice(0, 2)))).toEqual([`${id}.git`]);
   await expect(NativeGitStorage.open(root, nodeId)).rejects.toThrow(
     "already has a writer",
@@ -133,7 +139,9 @@ test("internal transport authenticates before provisioning and pins storage plac
     (await request(`Bearer ${token}`, { repoId, nodeId: crypto.randomUUID() }))
       .status,
   ).toBe(409);
-  expect(await readdir(root)).toEqual([".node-id", ".writer-lock"]);
+  expect(
+    (await readdir(root)).filter((name) => !name.startsWith(".trusted-hooks-")),
+  ).toEqual([".node-id", ".writer-lock"]);
   expect(
     (
       await request(`Bearer ${token}`, {
@@ -174,3 +182,121 @@ test("restart removes unpublished staging directories and rejects a corrupt repo
     "creation contract",
   );
 });
+
+test("template initialisation persists one commit and a replayable receipt across restart", async () => {
+  const { root, nodeId, storage } = await fixture();
+  const repoId = RepositoryIdSchema.parse(crypto.randomUUID());
+  await storage.ensureRepository(repoId);
+  const input = {
+    repoId,
+    nodeId,
+    operationId: GitOperationIdSchema.parse(crypto.randomUUID()),
+    template: "bun-typescript-v1" as const,
+    requestedAt: new Date().toISOString(),
+  };
+  const result = await storage.initializeRepository(input);
+  expect(result.outcome.status).toBe("applied");
+  if (result.outcome.status !== "applied")
+    throw new Error("Template was not initialised");
+  expect(
+    await storage.readRepository(repoId, {
+      kind: "file",
+      commitId: result.outcome.commitId,
+      path: "src/greet.ts",
+    }),
+  ).toMatchObject({
+    kind: "file",
+    content: {
+      kind: "text",
+      text: expect.stringContaining("export function greet"),
+    },
+  });
+  await expect(
+    storage.initializeRepository({
+      ...input,
+      requestedAt: new Date(Date.now() + 1000).toISOString(),
+    }),
+  ).rejects.toThrow("different intent");
+  await storage.close();
+  const reopened = await NativeGitStorage.open(root, nodeId);
+  stores.push(reopened);
+  expect(await reopened.initializeRepository(input)).toEqual(result);
+  expect(await reopened.readRepository(repoId, { kind: "summary" })).toEqual({
+    kind: "summary",
+    branches: [{ name: "main", commitId: result.outcome.commitId }],
+  });
+  const conflict = await reopened.initializeRepository({
+    ...input,
+    operationId: GitOperationIdSchema.parse(crypto.randomUUID()),
+  });
+  expect(conflict.outcome).toEqual({
+    status: "conflict",
+    actualHead: result.outcome.commitId,
+  });
+  expect(await reopened.readRepository(repoId, { kind: "summary" })).toEqual({
+    kind: "summary",
+    branches: [{ name: "main", commitId: result.outcome.commitId }],
+  });
+});
+
+for (const point of ["before", "after"] as const) {
+  test(`initialisation recovers the same operation after a failure ${point} the ref CAS`, async () => {
+    const { root, nodeId, storage } = await fixture();
+    const repoId = RepositoryIdSchema.parse(crypto.randomUUID());
+    await storage.ensureRepository(repoId);
+    const directory = join(root, repoId.slice(0, 2), `${repoId}.git`);
+    const input = {
+      repoId,
+      nodeId,
+      operationId: GitOperationIdSchema.parse(crypto.randomUUID()),
+      template: "bun-typescript-v1" as const,
+      requestedAt: new Date().toISOString(),
+    };
+    await expect(
+      initializeNative(directory, input, async (args, data, environment) => {
+        if (args[0] === "update-ref" && point === "before")
+          throw new Error("Injected CAS failure");
+        const operation = exec(
+          "git",
+          ["-c", "core.hooksPath=/dev/null", "-c", "core.fsync=all", ...args],
+          {
+            cwd: directory,
+            env: {
+              PATH: process.env.PATH,
+              GIT_CONFIG_NOSYSTEM: "1",
+              GIT_CONFIG_GLOBAL: "/dev/null",
+              ...environment,
+            },
+          },
+        );
+        operation.child.stdin?.end(data ?? "");
+        const result = await operation;
+        if (args[0] === "update-ref" && point === "after")
+          throw new Error("Injected CAS failure");
+        return result.stdout;
+      }),
+    ).rejects.toThrow("Injected CAS failure");
+    const intent = JSON.parse(
+      await readFile(
+        join(directory, ".ayumi-operations", input.operationId, "intent.json"),
+        "utf8",
+      ),
+    ) as { candidate: string };
+    expect(await storage.readRepository(repoId, { kind: "summary" })).toEqual({
+      kind: "summary",
+      branches:
+        point === "after"
+          ? [{ name: "main", commitId: CommitIdSchema.parse(intent.candidate) }]
+          : [],
+    });
+    await storage.close();
+    const restarted = await NativeGitStorage.open(root, nodeId);
+    stores.push(restarted);
+    const recovered = await restarted.initializeRepository(input);
+    expect(recovered.outcome).toEqual({
+      status: "applied",
+      commitId: CommitIdSchema.parse(intent.candidate),
+    });
+    expect(await restarted.initializeRepository(input)).toEqual(recovered);
+  });
+}

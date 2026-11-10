@@ -39,3 +39,36 @@ export const repository = pgTable(
     index("repository_team_idx").on(t.teamId),
   ],
 );
+
+export const repositoryInitialization = pgTable(
+  "repository_initialization",
+  {
+    repoId: uuid("repo_id")
+      .primaryKey()
+      .references(() => repository.id),
+    operationId: uuid("operation_id").notNull().unique(),
+    requestedAt: timestamp("requested_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    status: text("status")
+      .$type<"pending" | "applied" | "conflict">()
+      .notNull()
+      .default("pending"),
+    commitId: text("commit_id"),
+    actualHead: text("actual_head"),
+  },
+  (t) => [
+    check(
+      "repository_initialization_state_valid",
+      sql`(${t.status} = 'pending' and ${t.commitId} is null and ${t.actualHead} is null) or (${t.status} = 'applied' and ${t.commitId} is not null and ${t.actualHead} is null) or (${t.status} = 'conflict' and ${t.commitId} is null)`,
+    ),
+    check(
+      "repository_initialization_commit_valid",
+      sql`${t.commitId} is null or ${t.commitId} ~ '^[a-f0-9]{40}$'`,
+    ),
+    check(
+      "repository_initialization_head_valid",
+      sql`${t.actualHead} is null or ${t.actualHead} ~ '^[a-f0-9]{40}$'`,
+    ),
+  ],
+);

@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:17.11
+    environment:
+      POSTGRES_USER: ayumi
+      POSTGRES_PASSWORD: ayumi-local
+      POSTGRES_DB: ayumi
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ayumi -d ayumi"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  postgres-test:
+    image: postgres:17.11
+    profiles: [test]
+    environment:
+      POSTGRES_USER: ayumi_test
+      POSTGRES_PASSWORD: ayumi-test
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ayumi_test -d postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:

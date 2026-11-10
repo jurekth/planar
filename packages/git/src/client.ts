@@ -13,14 +13,112 @@ import type {
   StorageNodeId,
   GitReadQuery,
 } from "@newfront/domain";
+import {
+  initializeRepositoryInput,
+  initializeRepositoryOutput,
+  type InitializeRepositoryInput,
+} from "./initialization";
+import {
+  boundedResponseBody,
+  GIT_HTTP_REQUEST_LIMIT,
+  GIT_HTTP_RESPONSE_LIMIT,
+  gitHttpAddressSchema,
+  type GitHttpRequest,
+  type GitHttpStorage,
+} from "./http";
 
 /** This client is private server-to-storage transport, never a browser client. */
-export class GitStorageClient implements GitStorage {
+export class GitStorageClient implements GitStorage, GitHttpStorage {
   constructor(
     private readonly origin: string,
     private readonly token: string,
     readonly nodeId: StorageNodeId,
   ) {}
+  async initializeRepository(value: InitializeRepositoryInput) {
+    try {
+      const input = initializeRepositoryInput.parse(value);
+      if (input.nodeId !== this.nodeId)
+        throw new GitStorageError("Wrong storage node");
+      const response = await fetch(
+        `${this.origin}/internal/repositories/initialize`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(input),
+          signal: AbortSignal.timeout(35_000),
+          redirect: "error",
+        },
+      );
+      if (!response.ok) throw new GitStorageError();
+      const result = initializeRepositoryOutput.parse(await response.json());
+      if (
+        Object.keys(input).some(
+          (key) =>
+            input[key as keyof typeof input] !==
+            result[key as keyof typeof input],
+        )
+      )
+        throw new GitStorageError(
+          "Storage returned a different initialisation",
+        );
+      return result;
+    } catch (error) {
+      if (error instanceof GitStorageError) throw error;
+      throw new GitStorageError(undefined, { cause: error });
+    }
+  }
+  async httpRepository(repoId: RepositoryId, input: GitHttpRequest) {
+    try {
+      const address = gitHttpAddressSchema.parse({
+        repoId,
+        nodeId: this.nodeId,
+        operation: input.operation,
+        access: input.access,
+        encoding: input.encoding,
+        protocol: input.protocol,
+      });
+      if (input.body.byteLength > GIT_HTTP_REQUEST_LIMIT)
+        throw new GitStorageError("Git HTTP input exceeds limit");
+      const response = await fetch(
+        `${this.origin}/internal/repositories/http/${address.nodeId}/${address.repoId}/${address.operation}`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.token}`,
+            "X-Ayumi-Git-Access": address.access,
+            "X-Ayumi-Git-Encoding": address.encoding,
+            "X-Ayumi-Git-Protocol": address.protocol,
+            "Content-Type": "application/octet-stream",
+          },
+          body: Uint8Array.from(input.body).buffer,
+          signal: AbortSignal.timeout(35_000),
+          redirect: "error",
+        },
+      );
+      const contentType = response.headers.get("Content-Type");
+      if (
+        response.headers.get("X-Ayumi-Repository-Id") !== address.repoId ||
+        response.headers.get("X-Ayumi-Storage-Node-Id") !== address.nodeId ||
+        response.headers.get("X-Ayumi-Git-Operation") !== address.operation ||
+        response.status >= 500 ||
+        !contentType ||
+        (!contentType.startsWith("application/x-git-") &&
+          !contentType.startsWith("text/plain"))
+      )
+        throw new GitStorageError();
+      return {
+        status: response.status,
+        contentType,
+        body: await boundedResponseBody(response, GIT_HTTP_RESPONSE_LIMIT),
+      };
+    } catch (error) {
+      if (error instanceof GitStorageError) throw error;
+      throw new GitStorageError(undefined, { cause: error });
+    }
+  }
   async readRepository(repoId: RepositoryId, query: GitReadQuery) {
     try {
       const request = readRepositoryInput.parse({

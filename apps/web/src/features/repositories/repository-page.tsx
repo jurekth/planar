@@ -1,11 +1,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { ORPCError } from "@orpc/client";
 import { Code2, Plus } from "lucide-react";
 import { CreateRepositorySchema, canWriteRepository } from "@newfront/domain";
 import { Button } from "@newfront/ui/components/button";
 import { Input } from "@newfront/ui/components/input";
 import { Dialog } from "@newfront/ui/components/dialog";
+import { Select } from "@newfront/ui/components/select";
 import { client, orpc } from "@/utils/orpc";
 import { sessionQueryKey } from "@/lib/session-cache";
 import { useProductWorkspace } from "@/features/workspace";
@@ -75,6 +77,10 @@ function RepositoryList() {
     ...orpc.repositories.retrySetup.mutationOptions(),
     onSettled: refresh,
   });
+  const initialize = useMutation({
+    ...orpc.repositories.initialize.mutationOptions(),
+    onSettled: refresh,
+  });
   const permission = !canWriteRepository(workspace.role)
     ? "Viewers cannot create repositories"
     : !workspace.teams.length
@@ -120,6 +126,17 @@ function RepositoryList() {
           {failureMessage((retry.error ?? creation.error)!)}
         </p>
       )}
+      {initialize.error &&
+        !repositories.data?.items.some(
+          (repo) =>
+            repo.id === initialize.variables?.repoId &&
+            repo.initialization.status === "applied",
+        ) && (
+          <p role="alert" className="form-error px-6 py-3">
+            Couldn't confirm repository initialisation. Check your team
+            permission or retry to reconcile the same request.
+          </p>
+        )}
       {repositories.isPending ? (
         <PageLoading label="Loading repositories" />
       ) : repositories.isError ? (
@@ -142,7 +159,14 @@ function RepositoryList() {
                 <li key={repo.id} className="data-row">
                   <Code2 className="size-4 text-muted-foreground" />
                   <div className="row-title min-w-0">
-                    <span className="font-medium">{repo.name}</span>
+                    <Link
+                      to="/repository/$repoId"
+                      params={{ repoId: repo.id }}
+                      search={{ path: "", file: false }}
+                      className="font-medium hover:underline focus-visible:underline"
+                    >
+                      {repo.name}
+                    </Link>
                     <p className="truncate text-xs text-muted-foreground">
                       {repo.description}
                     </p>
@@ -156,6 +180,43 @@ function RepositoryList() {
                   <span className="row-meta">
                     {repo.status === "ready" ? "Ready" : "Setup pending"}
                   </span>
+                  {repo.status === "ready" && (
+                    <span className="row-meta">
+                      {repo.initialization.status === "applied"
+                        ? "Bun / TypeScript"
+                        : repo.initialization.status === "pending"
+                          ? "Initialisation pending"
+                          : repo.initialization.status === "conflict"
+                            ? "Initialisation conflicted"
+                            : "Empty repository"}
+                    </span>
+                  )}
+                  {repo.status === "ready" &&
+                    (repo.initialization.status === "empty" ||
+                      repo.initialization.status === "pending") && (
+                      <Button
+                        variant="outline"
+                        disabled={
+                          !canWriteRepository(workspace.role) ||
+                          initialize.isPending
+                        }
+                        title={
+                          !canWriteRepository(workspace.role)
+                            ? "Viewers cannot initialise repositories"
+                            : undefined
+                        }
+                        onClick={() => initialize.mutate({ repoId: repo.id })}
+                      >
+                        {repo.initialization.status === "pending"
+                          ? "Retry initialisation"
+                          : "Initialise Bun project"}
+                      </Button>
+                    )}
+                  {repo.initialization.status === "conflict" && (
+                    <span className="row-meta">
+                      Existing content was preserved
+                    </span>
+                  )}
                   {repo.status === "provisioning" && (
                     <Button
                       variant="outline"
@@ -176,9 +237,6 @@ function RepositoryList() {
               ))}
             </ul>
           )}
-          <p className="px-6 py-4 text-xs text-muted-foreground">
-            Clone and push access is not available yet.
-          </p>
         </>
       )}
       {open && (
@@ -248,19 +306,16 @@ function RepositoryForm({
           <label htmlFor="repository-team" className="block mb-1 text-sm">
             Team
           </label>
-          <select
+          <Select
             id="repository-team"
             name="teamId"
             defaultValue={initialTeam ?? teams[0]?.id}
             disabled={pending}
-            className="property-picker"
-          >
-            {teams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </select>
+            options={teams.map((team) => ({
+              value: team.id,
+              label: team.name,
+            }))}
+          />
         </div>
         <div>
           <label htmlFor="repository-name" className="block mb-1 text-sm">

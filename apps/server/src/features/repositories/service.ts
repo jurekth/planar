@@ -1,10 +1,12 @@
 import { z } from "zod";
-import { GitStorageError, type GitStorage } from "@newfront/git";
+import { GitReadError, GitStorageError, type GitStorage } from "@newfront/git";
 import {
   CreateRepositorySchema,
+  BUN_TYPESCRIPT_TEMPLATE_ID,
   RepositoryIdSchema,
   canWriteRepository,
   type CreateRepository,
+  type GitReadQuery,
   type OrganisationId,
   type TeamId,
   type RepositoryId,
@@ -44,6 +46,27 @@ export class RepositoryService {
     await this.repository.access(identity.id, row.value.teamId);
     return row.value;
   }
+  async read(actor: Actor | null, repoId: RepositoryId, query: GitReadQuery) {
+    const identity = requireActor(actor);
+    const row = await this.repository.find(repoId);
+    await this.repository.access(identity.id, row.value.teamId);
+    if (
+      row.value.status !== "ready" ||
+      row.storageNodeId !== this.storage.nodeId
+    )
+      throw new ProductError("STORAGE_UNAVAILABLE");
+    try {
+      return {
+        identityId: identity.id,
+        result: await this.storage.readRepository(repoId, query),
+      };
+    } catch (error) {
+      if (error instanceof GitReadError) throw new ProductError(error.code);
+      if (error instanceof GitStorageError)
+        throw new ProductError("STORAGE_UNAVAILABLE");
+      throw error;
+    }
+  }
   async create(actor: Actor | null, request: CreateRepository) {
     const identity = requireActor(actor);
     const input = CreateRepositorySchema.parse(request);
@@ -60,6 +83,58 @@ export class RepositoryService {
       },
     );
     return this.provision(identity, pending);
+  }
+  async initialize(actor: Actor | null, repoId: RepositoryId) {
+    const identity = requireActor(actor);
+    const pending = await this.repository.initializationCommand(
+      identity.id,
+      repoId,
+      async (store, row) => {
+        const access = await store.access(row.value.teamId);
+        if (!canWriteRepository(access.role))
+          throw new ProductError("FORBIDDEN");
+        if (
+          row.value.status !== "ready" ||
+          row.storageNodeId !== this.storage.nodeId
+        )
+          throw new ProductError("STORAGE_UNAVAILABLE");
+        const current =
+          row.value.initialization.status === "empty"
+            ? await store.requestInitialization(row.value)
+            : row;
+        if (current.value.initialization.status === "pending")
+          await store.authorizeInitialization(current.value);
+        return current;
+      },
+    );
+    const initialization = pending.value.initialization;
+    if (initialization.status !== "pending") return pending.value;
+    // Authorization linearizes at the preceding commit. Revocation after this
+    // point blocks new dispatches, but the admitted bounded Git effect may finish.
+    let result;
+    try {
+      result = await this.storage.initializeRepository({
+        repoId,
+        nodeId: pending.storageNodeId,
+        operationId: initialization.operationId,
+        requestedAt: initialization.requestedAt.toISOString(),
+        template: BUN_TYPESCRIPT_TEMPLATE_ID,
+      });
+    } catch (error) {
+      if (error instanceof GitStorageError)
+        throw new ProductError("STORAGE_UNAVAILABLE");
+      throw error;
+    }
+    return this.repository.initializationCommand(
+      identity.id,
+      repoId,
+      async (store, row) => {
+        const access = await store.access(row.value.teamId);
+        if (!canWriteRepository(access.role))
+          throw new ProductError("FORBIDDEN");
+        return (await store.finishInitialization(row.value, result)).value;
+      },
+    );
   }
   async retrySetup(actor: Actor | null, repoId: RepositoryId) {
     const identity = requireActor(actor);
