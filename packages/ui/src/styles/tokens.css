@@ -109,7 +109,7 @@
   --weight-normal: 450;
   --weight-medium: 500;
   --weight-semibold: 600;
-  --tracking-body: -0.00666667em;
+  --tracking-body: normal;
   --tracking-title: -0.02em;
   --speed-quick: 100ms;
   --speed-regular: 250ms;

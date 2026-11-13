@@ -35,7 +35,8 @@ export function Textarea({
       onFocus={(event) =>
         onFocus?.(event as unknown as FocusEvent<HTMLTextAreaElement>)
       }
-      data-autofocus={props.autoFocus || undefined} data-slot="textarea"
+      data-autofocus={props.autoFocus || undefined}
+      data-slot="textarea"
       className={cn("ui-textarea", className)}
     />
   );

@@ -339,6 +339,7 @@
     background: var(--muted);
   }
   .issue-row-title {
+    font-weight: var(--weight-medium);
     flex: 1;
     min-width: 100px;
     overflow: hidden;
@@ -1164,7 +1165,13 @@
   }
 }
 @layer components {
- @media(max-width:760px) {
-  .workflow-page .view-header > div { flex-basis:100%; flex-wrap:wrap; flex-shrink:1; min-width:0; justify-content:flex-start; }
- }
+  @media (max-width: 760px) {
+    .workflow-page .view-header > div {
+      flex-basis: 100%;
+      flex-wrap: wrap;
+      flex-shrink: 1;
+      min-width: 0;
+      justify-content: flex-start;
+    }
+  }
 }

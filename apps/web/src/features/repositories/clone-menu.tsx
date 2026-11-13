@@ -25,7 +25,10 @@ export function CloneMenu({ url }: { url: string }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={8} className="menu-positioner">
-          <Popover.Popup className="w-80 max-w-[calc(100vw-2rem)] rounded-lg border bg-popover p-4 text-popover-foreground shadow-(--shadow-menu)">
+          <Popover.Popup
+            aria-label="Clone repository"
+            className="w-80 max-w-[calc(100vw-2rem)] rounded-lg border bg-popover p-4 text-popover-foreground shadow-(--shadow-menu)"
+          >
             <h2 className="mb-3 text-sm font-semibold">
               Clone this repository
             </h2>

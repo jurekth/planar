@@ -79,7 +79,9 @@ export function DisplayOptions({ children }: { children: ReactNode }) {
           sideOffset={6}
           align="end"
         >
-          <Popover.Popup className="display-menu">{children}</Popover.Popup>
+          <Popover.Popup aria-label="Display options" className="display-menu">
+            {children}
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
@@ -129,7 +131,9 @@ export function ToolbarPopover({
           sideOffset={6}
           align="end"
         >
-          <Popover.Popup className="toolbar-popup">{children}</Popover.Popup>
+          <Popover.Popup aria-label={label} className="toolbar-popup">
+            {children}
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
