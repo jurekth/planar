@@ -126,8 +126,8 @@
 .dark {
   color-scheme: dark;
   --background: lch(5.52% 0.4 272);
-  --foreground: lch(90.451% 1.2 272);
-  --text-secondary: lch(80.945% 1.2 272);
+  --foreground: lch(100% 0 272);
+  --text-secondary: lch(90.451% 1.2 272);
   --muted-foreground: lch(61.803% 1.2 272);
   --text-tertiary: lch(36.975% 1.2 272);
   --sidebar: lch(2.595% 0.4 272);

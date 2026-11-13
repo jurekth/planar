@@ -12,24 +12,24 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated.index'
+import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated.activity'
+import { Route as AuthenticatedAgentsRouteImport } from './routes/_authenticated.agents'
 import { Route as AuthenticatedAttentionRouteImport } from './routes/_authenticated.attention'
-import { Route as AuthenticatedAutomationsRouteImport } from './routes/_authenticated.automations'
 import { Route as AuthenticatedDesignSystemRouteImport } from './routes/_authenticated.design-system'
-import { Route as AuthenticatedPipelineRouteImport } from './routes/_authenticated.pipeline'
+import { Route as AuthenticatedIssuesRouteImport } from './routes/_authenticated.issues'
+import { Route as AuthenticatedMyIssuesRouteImport } from './routes/_authenticated.my-issues'
 import { Route as AuthenticatedPreferencesRouteImport } from './routes/_authenticated.preferences'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated.projects'
 import { Route as AuthenticatedRepositoriesRouteImport } from './routes/_authenticated.repositories'
-import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated.tasks'
-import { Route as AuthenticatedTeamSettingsRouteImport } from './routes/_authenticated.team-settings'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
+import { Route as AuthenticatedTriggersRouteImport } from './routes/_authenticated.triggers'
 import { Route as AuthenticatedWorkflowsRouteImport } from './routes/_authenticated.workflows'
-import { Route as AuthenticatedWorkloadRouteImport } from './routes/_authenticated.workload'
-import { Route as AuthenticatedAutomationAutomationIdRouteImport } from './routes/_authenticated.automation.$automationId'
-import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated.projects.index'
-import { Route as AuthenticatedProjectsProjectIdRouteImport } from './routes/_authenticated.projects.$projectId'
+import { Route as AuthenticatedIssueIssueIdRouteImport } from './routes/_authenticated.issue.$issueId'
+import { Route as AuthenticatedProjectsProjectIdRouteImport } from './routes/_authenticated.projects_.$projectId'
 import { Route as AuthenticatedRepositoryRepoIdRouteImport } from './routes/_authenticated.repository.$repoId'
-import { Route as AuthenticatedTaskTaskIdRouteImport } from './routes/_authenticated.task.$taskId'
-import { Route as AuthenticatedWorkflowRunRunIdRouteImport } from './routes/_authenticated.workflow-run.$runId'
-import { Route as AuthenticatedWorkflowWorkflowIdRouteImport } from './routes/_authenticated.workflow.$workflowId'
+import { Route as AuthenticatedRunsRunIdRouteImport } from './routes/_authenticated.runs.$runId'
+import { Route as AuthenticatedSettingsSectionRouteImport } from './routes/_authenticated.settings_.$section'
+import { Route as AuthenticatedWorkflowsWorkflowIdRouteImport } from './routes/_authenticated.workflows_.$workflowId'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -45,26 +45,35 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedActivityRoute = AuthenticatedActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAgentsRoute = AuthenticatedAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAttentionRoute = AuthenticatedAttentionRouteImport.update({
   id: '/attention',
   path: '/attention',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAutomationsRoute =
-  AuthenticatedAutomationsRouteImport.update({
-    id: '/automations',
-    path: '/automations',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
 const AuthenticatedDesignSystemRoute =
   AuthenticatedDesignSystemRouteImport.update({
     id: '/design-system',
     path: '/design-system',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedPipelineRoute = AuthenticatedPipelineRouteImport.update({
-  id: '/pipeline',
-  path: '/pipeline',
+const AuthenticatedIssuesRoute = AuthenticatedIssuesRouteImport.update({
+  id: '/issues',
+  path: '/issues',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMyIssuesRoute = AuthenticatedMyIssuesRouteImport.update({
+  id: '/my-issues',
+  path: '/my-issues',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedPreferencesRoute =
@@ -84,44 +93,32 @@ const AuthenticatedRepositoriesRoute =
     path: '/repositories',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
-  id: '/tasks',
-  path: '/tasks',
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedTeamSettingsRoute =
-  AuthenticatedTeamSettingsRouteImport.update({
-    id: '/team-settings',
-    path: '/team-settings',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
+const AuthenticatedTriggersRoute = AuthenticatedTriggersRouteImport.update({
+  id: '/triggers',
+  path: '/triggers',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedWorkflowsRoute = AuthenticatedWorkflowsRouteImport.update({
   id: '/workflows',
   path: '/workflows',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedWorkloadRoute = AuthenticatedWorkloadRouteImport.update({
-  id: '/workload',
-  path: '/workload',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedAutomationAutomationIdRoute =
-  AuthenticatedAutomationAutomationIdRouteImport.update({
-    id: '/automation/$automationId',
-    path: '/automation/$automationId',
+const AuthenticatedIssueIssueIdRoute =
+  AuthenticatedIssueIssueIdRouteImport.update({
+    id: '/issue/$issueId',
+    path: '/issue/$issueId',
     getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProjectsIndexRoute =
-  AuthenticatedProjectsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedProjectsRoute,
   } as any)
 const AuthenticatedProjectsProjectIdRoute =
   AuthenticatedProjectsProjectIdRouteImport.update({
-    id: '/$projectId',
-    path: '/$projectId',
-    getParentRoute: () => AuthenticatedProjectsRoute,
+    id: '/projects_/$projectId',
+    path: '/projects/$projectId',
+    getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedRepositoryRepoIdRoute =
   AuthenticatedRepositoryRepoIdRouteImport.update({
@@ -129,158 +126,160 @@ const AuthenticatedRepositoryRepoIdRoute =
     path: '/repository/$repoId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedTaskTaskIdRoute = AuthenticatedTaskTaskIdRouteImport.update({
-  id: '/task/$taskId',
-  path: '/task/$taskId',
+const AuthenticatedRunsRunIdRoute = AuthenticatedRunsRunIdRouteImport.update({
+  id: '/runs/$runId',
+  path: '/runs/$runId',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedWorkflowRunRunIdRoute =
-  AuthenticatedWorkflowRunRunIdRouteImport.update({
-    id: '/workflow-run/$runId',
-    path: '/workflow-run/$runId',
+const AuthenticatedSettingsSectionRoute =
+  AuthenticatedSettingsSectionRouteImport.update({
+    id: '/settings_/$section',
+    path: '/settings/$section',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedWorkflowWorkflowIdRoute =
-  AuthenticatedWorkflowWorkflowIdRouteImport.update({
-    id: '/workflow/$workflowId',
-    path: '/workflow/$workflowId',
+const AuthenticatedWorkflowsWorkflowIdRoute =
+  AuthenticatedWorkflowsWorkflowIdRouteImport.update({
+    id: '/workflows_/$workflowId',
+    path: '/workflows/$workflowId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/login': typeof LoginRoute
+  '/activity': typeof AuthenticatedActivityRoute
+  '/agents': typeof AuthenticatedAgentsRoute
   '/attention': typeof AuthenticatedAttentionRoute
-  '/automations': typeof AuthenticatedAutomationsRoute
   '/design-system': typeof AuthenticatedDesignSystemRoute
-  '/pipeline': typeof AuthenticatedPipelineRoute
+  '/issues': typeof AuthenticatedIssuesRoute
+  '/my-issues': typeof AuthenticatedMyIssuesRoute
   '/preferences': typeof AuthenticatedPreferencesRoute
-  '/projects': typeof AuthenticatedProjectsRouteWithChildren
+  '/projects': typeof AuthenticatedProjectsRoute
   '/repositories': typeof AuthenticatedRepositoriesRoute
-  '/tasks': typeof AuthenticatedTasksRoute
-  '/team-settings': typeof AuthenticatedTeamSettingsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/triggers': typeof AuthenticatedTriggersRoute
   '/workflows': typeof AuthenticatedWorkflowsRoute
-  '/workload': typeof AuthenticatedWorkloadRoute
-  '/automation/$automationId': typeof AuthenticatedAutomationAutomationIdRoute
+  '/issue/$issueId': typeof AuthenticatedIssueIssueIdRoute
   '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
-  '/task/$taskId': typeof AuthenticatedTaskTaskIdRoute
-  '/workflow-run/$runId': typeof AuthenticatedWorkflowRunRunIdRoute
-  '/workflow/$workflowId': typeof AuthenticatedWorkflowWorkflowIdRoute
-  '/projects/': typeof AuthenticatedProjectsIndexRoute
+  '/runs/$runId': typeof AuthenticatedRunsRunIdRoute
+  '/settings/$section': typeof AuthenticatedSettingsSectionRoute
+  '/workflows/$workflowId': typeof AuthenticatedWorkflowsWorkflowIdRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/activity': typeof AuthenticatedActivityRoute
+  '/agents': typeof AuthenticatedAgentsRoute
   '/attention': typeof AuthenticatedAttentionRoute
-  '/automations': typeof AuthenticatedAutomationsRoute
   '/design-system': typeof AuthenticatedDesignSystemRoute
-  '/pipeline': typeof AuthenticatedPipelineRoute
+  '/issues': typeof AuthenticatedIssuesRoute
+  '/my-issues': typeof AuthenticatedMyIssuesRoute
   '/preferences': typeof AuthenticatedPreferencesRoute
+  '/projects': typeof AuthenticatedProjectsRoute
   '/repositories': typeof AuthenticatedRepositoriesRoute
-  '/tasks': typeof AuthenticatedTasksRoute
-  '/team-settings': typeof AuthenticatedTeamSettingsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/triggers': typeof AuthenticatedTriggersRoute
   '/workflows': typeof AuthenticatedWorkflowsRoute
-  '/workload': typeof AuthenticatedWorkloadRoute
   '/': typeof AuthenticatedIndexRoute
-  '/automation/$automationId': typeof AuthenticatedAutomationAutomationIdRoute
+  '/issue/$issueId': typeof AuthenticatedIssueIssueIdRoute
   '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
-  '/task/$taskId': typeof AuthenticatedTaskTaskIdRoute
-  '/workflow-run/$runId': typeof AuthenticatedWorkflowRunRunIdRoute
-  '/workflow/$workflowId': typeof AuthenticatedWorkflowWorkflowIdRoute
-  '/projects': typeof AuthenticatedProjectsIndexRoute
+  '/runs/$runId': typeof AuthenticatedRunsRunIdRoute
+  '/settings/$section': typeof AuthenticatedSettingsSectionRoute
+  '/workflows/$workflowId': typeof AuthenticatedWorkflowsWorkflowIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
+  '/_authenticated/activity': typeof AuthenticatedActivityRoute
+  '/_authenticated/agents': typeof AuthenticatedAgentsRoute
   '/_authenticated/attention': typeof AuthenticatedAttentionRoute
-  '/_authenticated/automations': typeof AuthenticatedAutomationsRoute
   '/_authenticated/design-system': typeof AuthenticatedDesignSystemRoute
-  '/_authenticated/pipeline': typeof AuthenticatedPipelineRoute
+  '/_authenticated/issues': typeof AuthenticatedIssuesRoute
+  '/_authenticated/my-issues': typeof AuthenticatedMyIssuesRoute
   '/_authenticated/preferences': typeof AuthenticatedPreferencesRoute
-  '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
+  '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/repositories': typeof AuthenticatedRepositoriesRoute
-  '/_authenticated/tasks': typeof AuthenticatedTasksRoute
-  '/_authenticated/team-settings': typeof AuthenticatedTeamSettingsRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/triggers': typeof AuthenticatedTriggersRoute
   '/_authenticated/workflows': typeof AuthenticatedWorkflowsRoute
-  '/_authenticated/workload': typeof AuthenticatedWorkloadRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
-  '/_authenticated/automation/$automationId': typeof AuthenticatedAutomationAutomationIdRoute
-  '/_authenticated/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
+  '/_authenticated/issue/$issueId': typeof AuthenticatedIssueIssueIdRoute
+  '/_authenticated/projects_/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/_authenticated/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
-  '/_authenticated/task/$taskId': typeof AuthenticatedTaskTaskIdRoute
-  '/_authenticated/workflow-run/$runId': typeof AuthenticatedWorkflowRunRunIdRoute
-  '/_authenticated/workflow/$workflowId': typeof AuthenticatedWorkflowWorkflowIdRoute
-  '/_authenticated/projects/': typeof AuthenticatedProjectsIndexRoute
+  '/_authenticated/runs/$runId': typeof AuthenticatedRunsRunIdRoute
+  '/_authenticated/settings_/$section': typeof AuthenticatedSettingsSectionRoute
+  '/_authenticated/workflows_/$workflowId': typeof AuthenticatedWorkflowsWorkflowIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/login'
+    | '/activity'
+    | '/agents'
     | '/attention'
-    | '/automations'
     | '/design-system'
-    | '/pipeline'
+    | '/issues'
+    | '/my-issues'
     | '/preferences'
     | '/projects'
     | '/repositories'
-    | '/tasks'
-    | '/team-settings'
+    | '/settings'
+    | '/triggers'
     | '/workflows'
-    | '/workload'
-    | '/automation/$automationId'
+    | '/issue/$issueId'
     | '/projects/$projectId'
     | '/repository/$repoId'
-    | '/task/$taskId'
-    | '/workflow-run/$runId'
-    | '/workflow/$workflowId'
-    | '/projects/'
+    | '/runs/$runId'
+    | '/settings/$section'
+    | '/workflows/$workflowId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/activity'
+    | '/agents'
     | '/attention'
-    | '/automations'
     | '/design-system'
-    | '/pipeline'
+    | '/issues'
+    | '/my-issues'
     | '/preferences'
+    | '/projects'
     | '/repositories'
-    | '/tasks'
-    | '/team-settings'
+    | '/settings'
+    | '/triggers'
     | '/workflows'
-    | '/workload'
     | '/'
-    | '/automation/$automationId'
+    | '/issue/$issueId'
     | '/projects/$projectId'
     | '/repository/$repoId'
-    | '/task/$taskId'
-    | '/workflow-run/$runId'
-    | '/workflow/$workflowId'
-    | '/projects'
+    | '/runs/$runId'
+    | '/settings/$section'
+    | '/workflows/$workflowId'
   id:
     | '__root__'
     | '/_authenticated'
     | '/login'
+    | '/_authenticated/activity'
+    | '/_authenticated/agents'
     | '/_authenticated/attention'
-    | '/_authenticated/automations'
     | '/_authenticated/design-system'
-    | '/_authenticated/pipeline'
+    | '/_authenticated/issues'
+    | '/_authenticated/my-issues'
     | '/_authenticated/preferences'
     | '/_authenticated/projects'
     | '/_authenticated/repositories'
-    | '/_authenticated/tasks'
-    | '/_authenticated/team-settings'
+    | '/_authenticated/settings'
+    | '/_authenticated/triggers'
     | '/_authenticated/workflows'
-    | '/_authenticated/workload'
     | '/_authenticated/'
-    | '/_authenticated/automation/$automationId'
-    | '/_authenticated/projects/$projectId'
+    | '/_authenticated/issue/$issueId'
+    | '/_authenticated/projects_/$projectId'
     | '/_authenticated/repository/$repoId'
-    | '/_authenticated/task/$taskId'
-    | '/_authenticated/workflow-run/$runId'
-    | '/_authenticated/workflow/$workflowId'
-    | '/_authenticated/projects/'
+    | '/_authenticated/runs/$runId'
+    | '/_authenticated/settings_/$section'
+    | '/_authenticated/workflows_/$workflowId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -311,18 +310,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/activity': {
+      id: '/_authenticated/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof AuthenticatedActivityRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/agents': {
+      id: '/_authenticated/agents'
+      path: '/agents'
+      fullPath: '/agents'
+      preLoaderRoute: typeof AuthenticatedAgentsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/attention': {
       id: '/_authenticated/attention'
       path: '/attention'
       fullPath: '/attention'
       preLoaderRoute: typeof AuthenticatedAttentionRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/automations': {
-      id: '/_authenticated/automations'
-      path: '/automations'
-      fullPath: '/automations'
-      preLoaderRoute: typeof AuthenticatedAutomationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/design-system': {
@@ -332,11 +338,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDesignSystemRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/pipeline': {
-      id: '/_authenticated/pipeline'
-      path: '/pipeline'
-      fullPath: '/pipeline'
-      preLoaderRoute: typeof AuthenticatedPipelineRouteImport
+    '/_authenticated/issues': {
+      id: '/_authenticated/issues'
+      path: '/issues'
+      fullPath: '/issues'
+      preLoaderRoute: typeof AuthenticatedIssuesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/my-issues': {
+      id: '/_authenticated/my-issues'
+      path: '/my-issues'
+      fullPath: '/my-issues'
+      preLoaderRoute: typeof AuthenticatedMyIssuesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/preferences': {
@@ -360,18 +373,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRepositoriesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/tasks': {
-      id: '/_authenticated/tasks'
-      path: '/tasks'
-      fullPath: '/tasks'
-      preLoaderRoute: typeof AuthenticatedTasksRouteImport
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/team-settings': {
-      id: '/_authenticated/team-settings'
-      path: '/team-settings'
-      fullPath: '/team-settings'
-      preLoaderRoute: typeof AuthenticatedTeamSettingsRouteImport
+    '/_authenticated/triggers': {
+      id: '/_authenticated/triggers'
+      path: '/triggers'
+      fullPath: '/triggers'
+      preLoaderRoute: typeof AuthenticatedTriggersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/workflows': {
@@ -381,33 +394,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWorkflowsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/workload': {
-      id: '/_authenticated/workload'
-      path: '/workload'
-      fullPath: '/workload'
-      preLoaderRoute: typeof AuthenticatedWorkloadRouteImport
+    '/_authenticated/issue/$issueId': {
+      id: '/_authenticated/issue/$issueId'
+      path: '/issue/$issueId'
+      fullPath: '/issue/$issueId'
+      preLoaderRoute: typeof AuthenticatedIssueIssueIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/automation/$automationId': {
-      id: '/_authenticated/automation/$automationId'
-      path: '/automation/$automationId'
-      fullPath: '/automation/$automationId'
-      preLoaderRoute: typeof AuthenticatedAutomationAutomationIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/projects/': {
-      id: '/_authenticated/projects/'
-      path: '/'
-      fullPath: '/projects/'
-      preLoaderRoute: typeof AuthenticatedProjectsIndexRouteImport
-      parentRoute: typeof AuthenticatedProjectsRoute
-    }
-    '/_authenticated/projects/$projectId': {
-      id: '/_authenticated/projects/$projectId'
-      path: '/$projectId'
+    '/_authenticated/projects_/$projectId': {
+      id: '/_authenticated/projects_/$projectId'
+      path: '/projects/$projectId'
       fullPath: '/projects/$projectId'
       preLoaderRoute: typeof AuthenticatedProjectsProjectIdRouteImport
-      parentRoute: typeof AuthenticatedProjectsRoute
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/repository/$repoId': {
       id: '/_authenticated/repository/$repoId'
@@ -416,84 +415,72 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRepositoryRepoIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/task/$taskId': {
-      id: '/_authenticated/task/$taskId'
-      path: '/task/$taskId'
-      fullPath: '/task/$taskId'
-      preLoaderRoute: typeof AuthenticatedTaskTaskIdRouteImport
+    '/_authenticated/runs/$runId': {
+      id: '/_authenticated/runs/$runId'
+      path: '/runs/$runId'
+      fullPath: '/runs/$runId'
+      preLoaderRoute: typeof AuthenticatedRunsRunIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/workflow-run/$runId': {
-      id: '/_authenticated/workflow-run/$runId'
-      path: '/workflow-run/$runId'
-      fullPath: '/workflow-run/$runId'
-      preLoaderRoute: typeof AuthenticatedWorkflowRunRunIdRouteImport
+    '/_authenticated/settings_/$section': {
+      id: '/_authenticated/settings_/$section'
+      path: '/settings/$section'
+      fullPath: '/settings/$section'
+      preLoaderRoute: typeof AuthenticatedSettingsSectionRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/workflow/$workflowId': {
-      id: '/_authenticated/workflow/$workflowId'
-      path: '/workflow/$workflowId'
-      fullPath: '/workflow/$workflowId'
-      preLoaderRoute: typeof AuthenticatedWorkflowWorkflowIdRouteImport
+    '/_authenticated/workflows_/$workflowId': {
+      id: '/_authenticated/workflows_/$workflowId'
+      path: '/workflows/$workflowId'
+      fullPath: '/workflows/$workflowId'
+      preLoaderRoute: typeof AuthenticatedWorkflowsWorkflowIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
 }
 
-interface AuthenticatedProjectsRouteChildren {
-  AuthenticatedProjectsProjectIdRoute: typeof AuthenticatedProjectsProjectIdRoute
-  AuthenticatedProjectsIndexRoute: typeof AuthenticatedProjectsIndexRoute
-}
-
-const AuthenticatedProjectsRouteChildren: AuthenticatedProjectsRouteChildren = {
-  AuthenticatedProjectsProjectIdRoute: AuthenticatedProjectsProjectIdRoute,
-  AuthenticatedProjectsIndexRoute: AuthenticatedProjectsIndexRoute,
-}
-
-const AuthenticatedProjectsRouteWithChildren =
-  AuthenticatedProjectsRoute._addFileChildren(
-    AuthenticatedProjectsRouteChildren,
-  )
-
 interface AuthenticatedRouteChildren {
+  AuthenticatedActivityRoute: typeof AuthenticatedActivityRoute
+  AuthenticatedAgentsRoute: typeof AuthenticatedAgentsRoute
   AuthenticatedAttentionRoute: typeof AuthenticatedAttentionRoute
-  AuthenticatedAutomationsRoute: typeof AuthenticatedAutomationsRoute
   AuthenticatedDesignSystemRoute: typeof AuthenticatedDesignSystemRoute
-  AuthenticatedPipelineRoute: typeof AuthenticatedPipelineRoute
+  AuthenticatedIssuesRoute: typeof AuthenticatedIssuesRoute
+  AuthenticatedMyIssuesRoute: typeof AuthenticatedMyIssuesRoute
   AuthenticatedPreferencesRoute: typeof AuthenticatedPreferencesRoute
-  AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRouteWithChildren
+  AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
   AuthenticatedRepositoriesRoute: typeof AuthenticatedRepositoriesRoute
-  AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
-  AuthenticatedTeamSettingsRoute: typeof AuthenticatedTeamSettingsRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedTriggersRoute: typeof AuthenticatedTriggersRoute
   AuthenticatedWorkflowsRoute: typeof AuthenticatedWorkflowsRoute
-  AuthenticatedWorkloadRoute: typeof AuthenticatedWorkloadRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
-  AuthenticatedAutomationAutomationIdRoute: typeof AuthenticatedAutomationAutomationIdRoute
+  AuthenticatedIssueIssueIdRoute: typeof AuthenticatedIssueIssueIdRoute
+  AuthenticatedProjectsProjectIdRoute: typeof AuthenticatedProjectsProjectIdRoute
   AuthenticatedRepositoryRepoIdRoute: typeof AuthenticatedRepositoryRepoIdRoute
-  AuthenticatedTaskTaskIdRoute: typeof AuthenticatedTaskTaskIdRoute
-  AuthenticatedWorkflowRunRunIdRoute: typeof AuthenticatedWorkflowRunRunIdRoute
-  AuthenticatedWorkflowWorkflowIdRoute: typeof AuthenticatedWorkflowWorkflowIdRoute
+  AuthenticatedRunsRunIdRoute: typeof AuthenticatedRunsRunIdRoute
+  AuthenticatedSettingsSectionRoute: typeof AuthenticatedSettingsSectionRoute
+  AuthenticatedWorkflowsWorkflowIdRoute: typeof AuthenticatedWorkflowsWorkflowIdRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedActivityRoute: AuthenticatedActivityRoute,
+  AuthenticatedAgentsRoute: AuthenticatedAgentsRoute,
   AuthenticatedAttentionRoute: AuthenticatedAttentionRoute,
-  AuthenticatedAutomationsRoute: AuthenticatedAutomationsRoute,
   AuthenticatedDesignSystemRoute: AuthenticatedDesignSystemRoute,
-  AuthenticatedPipelineRoute: AuthenticatedPipelineRoute,
+  AuthenticatedIssuesRoute: AuthenticatedIssuesRoute,
+  AuthenticatedMyIssuesRoute: AuthenticatedMyIssuesRoute,
   AuthenticatedPreferencesRoute: AuthenticatedPreferencesRoute,
-  AuthenticatedProjectsRoute: AuthenticatedProjectsRouteWithChildren,
+  AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
   AuthenticatedRepositoriesRoute: AuthenticatedRepositoriesRoute,
-  AuthenticatedTasksRoute: AuthenticatedTasksRoute,
-  AuthenticatedTeamSettingsRoute: AuthenticatedTeamSettingsRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedTriggersRoute: AuthenticatedTriggersRoute,
   AuthenticatedWorkflowsRoute: AuthenticatedWorkflowsRoute,
-  AuthenticatedWorkloadRoute: AuthenticatedWorkloadRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
-  AuthenticatedAutomationAutomationIdRoute:
-    AuthenticatedAutomationAutomationIdRoute,
+  AuthenticatedIssueIssueIdRoute: AuthenticatedIssueIssueIdRoute,
+  AuthenticatedProjectsProjectIdRoute: AuthenticatedProjectsProjectIdRoute,
   AuthenticatedRepositoryRepoIdRoute: AuthenticatedRepositoryRepoIdRoute,
-  AuthenticatedTaskTaskIdRoute: AuthenticatedTaskTaskIdRoute,
-  AuthenticatedWorkflowRunRunIdRoute: AuthenticatedWorkflowRunRunIdRoute,
-  AuthenticatedWorkflowWorkflowIdRoute: AuthenticatedWorkflowWorkflowIdRoute,
+  AuthenticatedRunsRunIdRoute: AuthenticatedRunsRunIdRoute,
+  AuthenticatedSettingsSectionRoute: AuthenticatedSettingsSectionRoute,
+  AuthenticatedWorkflowsWorkflowIdRoute: AuthenticatedWorkflowsWorkflowIdRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

@@ -1,6 +1,6 @@
 import { ScrollArea as Primitive } from "@base-ui/react/scroll-area";
 import type { ReactNode } from "react";
-import { cn } from "../lib/utils";
+import { stateClassName } from "../lib/utils";
 export function ScrollArea({
   children,
   className,
@@ -9,11 +9,7 @@ export function ScrollArea({
   return (
     <Primitive.Root
       {...props}
-      className={
-        typeof className === "function"
-          ? className
-          : cn("ui-scroll-area", className)
-      }
+      className={stateClassName("ui-scroll-area", className)}
     >
       <Primitive.Viewport className="ui-scroll-viewport">
         <Primitive.Content>{children}</Primitive.Content>

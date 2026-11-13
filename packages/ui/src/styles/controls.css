@@ -387,7 +387,7 @@
     width: 12px;
     height: 12px;
     border-radius: var(--radius-pill);
-    background: var(--card);
+    background: var(--primary-foreground);
     box-shadow: var(--shadow-surface);
     transition: transform var(--speed-quick) var(--ease-out);
   }
@@ -861,5 +861,15 @@
     to {
       opacity: 0.45;
     }
+  }
+}
+@layer components {
+  .ui-toggle[data-disabled],
+  .ui-tab[data-disabled] {
+    opacity: 0.45;
+  }
+  .ui-button:active:not([data-disabled]),
+  .ui-toggle:active:not([data-disabled]) {
+    filter: brightness(0.97);
   }
 }

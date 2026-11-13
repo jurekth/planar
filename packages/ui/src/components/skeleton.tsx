@@ -4,7 +4,7 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       {...props}
-      aria-hidden="true"
+      aria-hidden={props.role ? undefined : true}
       data-slot="skeleton"
       className={cn("ui-skeleton", className)}
     />

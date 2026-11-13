@@ -10,19 +10,11 @@ import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 import { Form as FormPrimitive } from "@base-ui/react/form";
 import { Field as FieldPrimitive } from "@base-ui/react/field";
 import type { ComponentProps, ReactNode } from "react";
-import { cn } from "../lib/utils";
+import { cn, stateClassName as classes } from "../lib/utils";
 import { ChevronRight } from "lucide-react";
 
 // React 19 forwards ref as a prop. Preserve primitive contracts, including render
 // composition and state-function class names, at the styled package boundary.
-function classes<S>(
-  base: string,
-  value?: string | ((state: S) => string | undefined),
-) {
-  return typeof value === "function"
-    ? (state: S) => cn(base, value(state))
-    : cn(base, value);
-}
 export const Menu = {
   ...MenuPrimitive,
   Positioner: ({ className, ...p }: MenuPrimitive.Positioner.Props) => (

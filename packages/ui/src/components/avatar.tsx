@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { Avatar as Primitive } from "@base-ui/react/avatar";
-import { cn } from "../lib/utils";
+import { cn, stateClassName } from "../lib/utils";
 function Avatar({
   className,
   size = "default",
@@ -11,9 +11,7 @@ function Avatar({
       {...props}
       data-slot="avatar"
       data-size={size}
-      className={
-        typeof className === "function" ? className : cn("ui-avatar", className)
-      }
+      className={stateClassName("ui-avatar", className)}
     />
   );
 }
@@ -21,11 +19,7 @@ function AvatarImage({ className, ...props }: Primitive.Image.Props) {
   return (
     <Primitive.Image
       {...props}
-      className={
-        typeof className === "function"
-          ? className
-          : cn("ui-avatar-image", className)
-      }
+      className={stateClassName("ui-avatar-image", className)}
     />
   );
 }
@@ -33,11 +27,7 @@ function AvatarFallback({ className, ...props }: Primitive.Fallback.Props) {
   return (
     <Primitive.Fallback
       {...props}
-      className={
-        typeof className === "function"
-          ? className
-          : cn("ui-avatar-fallback", className)
-      }
+      className={stateClassName("ui-avatar-fallback", className)}
     />
   );
 }

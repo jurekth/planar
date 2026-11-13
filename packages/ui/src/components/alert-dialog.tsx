@@ -20,8 +20,8 @@ export function ConfirmDialog({
 }) {
   return (
     <AlertDialog.Root
-      open
-      onOpenChange={(open) => {
+      defaultOpen
+      onOpenChangeComplete={(open) => {
         if (!open) onClose();
       }}
     >

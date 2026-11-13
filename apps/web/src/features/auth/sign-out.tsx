@@ -1,4 +1,5 @@
-import { Menu } from "@base-ui/react/menu";
+import { Button } from "@newfront/ui/components/button";
+import { Menu } from "@newfront/ui/components/primitives";
 import { useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -23,7 +24,6 @@ export function SignOutButton({ menu = false }: { menu?: boolean }) {
       notifyAccountChange();
       await navigate({
         to: "/login",
-        search: { mock: undefined, preview: undefined },
       });
       await router.invalidate();
     } catch {
@@ -46,9 +46,13 @@ export function SignOutButton({ menu = false }: { menu?: boolean }) {
           {pending ? "Signing out…" : "Sign out"}
         </Menu.Item>
       ) : (
-        <button disabled={pending} onClick={() => void signOut()}>
+        <Button
+          variant="plain"
+          disabled={pending}
+          onClick={() => void signOut()}
+        >
           {pending ? "Signing out…" : "Sign out"}
-        </button>
+        </Button>
       )}
       {error && (
         <p role="alert" className="form-error">

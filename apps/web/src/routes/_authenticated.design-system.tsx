@@ -1,156 +1,293 @@
-import {
-  RepositoryFilePreview,
-  RepositoryContents,
-  CloneMenu,
-} from "@/features/repositories";
-import { DiffPanels } from "@/components/diff-panels";
-import { IssueBody, IssueLabels } from "@/components/issue-content";
 import { createFileRoute } from "@tanstack/react-router";
-import { Button } from "@newfront/ui/components/button";
+import { useState } from "react";
+import { MoreHorizontal, Plus, Search, Inbox } from "lucide-react";
+import { Button, IconButton } from "@newfront/ui/components/button";
 import { Input } from "@newfront/ui/components/input";
-import { Tooltip } from "@newfront/ui/components/tooltip";
-import { toast } from "@/components/toast";
+import { Textarea } from "@newfront/ui/components/textarea";
+import { Checkbox } from "@newfront/ui/components/checkbox";
+import { Select } from "@newfront/ui/components/select";
+import { MultiSelect } from "@newfront/ui/components/multi-select";
+import { RadioGroup, Radio } from "@newfront/ui/components/radio-group";
 import {
-  PriorityIcon,
-  StatusIcon,
-  type PipelineStatus,
-} from "@/components/status-icon";
+  Menu,
+  Popover,
+  ContextMenu,
+  Switch,
+  Tabs,
+  Toggle,
+  ToggleGroup,
+  Field,
+  Form,
+  Separator,
+  Disclosure,
+} from "@newfront/ui/components/primitives";
+import { Tooltip } from "@newfront/ui/components/tooltip";
+import { Dialog } from "@newfront/ui/components/dialog";
+import { ConfirmDialog } from "@newfront/ui/components/alert-dialog";
+import { ScrollArea } from "@newfront/ui/components/scroll-area";
+import { Badge } from "@newfront/ui/components/badge";
+import { Avatar, AvatarFallback } from "@newfront/ui/components/avatar";
+import { Skeleton } from "@newfront/ui/components/skeleton";
+import { EmptyState } from "@newfront/ui/components/presentation";
+import { CommandList } from "@newfront/ui/components/command";
+import { toast } from "@/components/toast";
+import { ViewHeader } from "@/components/view-layout";
 export const Route = createFileRoute("/_authenticated/design-system")({
-  component: Foundations,
+  component: Foundation,
 });
-function Foundations() {
+const options = [
+  { value: "open", label: "Open" },
+  { value: "active", label: "Active" },
+  { value: "done", label: "Done" },
+];
+function Foundation() {
+  const [dialog, setDialog] = useState(false),
+    [alert, setAlert] = useState(false),
+    [value, setValue] = useState("open"),
+    [values, setValues] = useState<string[]>([]);
   return (
-    <section className="foundation-preview">
-      <h1>Interface foundations</h1>
-      <p>Ayumi’s shared visual language</p>
-      <h2>Typography</h2>
-      <div className="space-y-3">
-        <h1>Project title · 24px</h1>
-        <h2>Section title · 20px</h2>
-        <p className="text-[15px]">Description · 15px · Inter Variable</p>
-        <p>Navigation and rows · 13px</p>
-        <code>Code, diffs and logs · Geist Mono</code>
-      </div>
-      <h2>Surfaces</h2>
-      <div className="flex flex-wrap gap-3">
-        {["background", "sidebar", "card", "popover", "muted", "accent"].map(
-          (v) => (
-            <div
-              key={v}
-              className="rounded-lg border p-4"
-              style={{ background: `var(--${v})` }}
-            >
-              {v}
-            </div>
-          ),
-        )}
-      </div>
-      <h2>Pipeline</h2>
-      <div className="flex flex-wrap gap-4">
-        {(
-          [
-            "backlog",
-            "queued",
-            "running",
-            "review",
-            "blocked",
-            "failed",
-            "verified",
-            "done",
-            "canceled",
-          ] as PipelineStatus[]
-        ).map((s) => (
-          <span key={s} className="flex items-center gap-2">
-            <StatusIcon status={s} />
-            {s}
-          </span>
-        ))}
-      </div>
-      <h2>Priority</h2>
-      <div className="flex gap-4">
-        {(["none", "low", "medium", "high", "urgent"] as const).map((p) => (
-          <span key={p} className="flex items-center gap-2">
-            <PriorityIcon priority={p} />
-            {p}
-          </span>
-        ))}
-      </div>
-      <h2>Controls</h2>
-      <div className="flex flex-wrap gap-3">
-        <Tooltip label="Create an item">
-          <Button onClick={() => toast("Foundation preview notification")}>
-            Primary
-          </Button>
-        </Tooltip>
-        <Button variant="outline">Secondary</Button>
-        <Button variant="ghost">Ghost</Button>
-        <Button disabled>Disabled</Button>
-        <Input
-          aria-label="Example input"
-          placeholder="Search or enter a value"
-          className="max-w-64"
-        />
-      </div>
-      <h2>Repository presentation · sample content</h2>
-      <CloneMenu url="https://example.com/team/project.git" />
-      <RepositoryContents
-        path=""
-        entries={[
-          { name: "hello.ts", path: "hello.ts", kind: "file", size: 30 },
-        ]}
-        links={{
-          file: (path) => `#${encodeURIComponent(path)}`,
-          raw: () => "data:text/plain,export%20const%20hello%20%3D%20true%3B",
-        }}
-      />
-      <div id="hello.ts">
-        <RepositoryFilePreview
-          file={{
-            name: "hello.ts",
-            path: "hello.ts",
-            size: 26,
-            text: "export const hello = true;",
-          }}
-          links={{
-            file: (path) => `#${encodeURIComponent(path)}`,
-            raw: () => "data:text/plain,export%20const%20hello%20%3D%20true%3B",
-          }}
-        />
-      </div>
-      <IssueLabels
-        labels={[{ id: "sample", name: "Documentation", color: "85858a" }]}
-      />
-      <IssueBody
-        body="Sample issue description with **Markdown** and a checklist.
-
-- [ ] Review the change"
-      />
-      <DiffPanels
-        diff={
-          "diff --git a/hello.ts b/hello.ts\n--- a/hello.ts\n+++ b/hello.ts\n@@ -1 +1 @@\n-export const hello = false;\n+export const hello = true;"
-        }
-      />
-      <h2>View states</h2>
-      <div className="flex gap-3">
-        {["loading", "empty", "error"].map((s) => (
-          <a className="tab-pill" key={s} href={`?mock=1&preview=${s}`}>
-            {s}
-          </a>
-        ))}
-      </div>
-      <h2>Spacing</h2>
-      <div className="flex gap-4">
-        {[1, 2, 3, 4, 6, 8].map((v) => (
-          <div
-            key={v}
-            className="bg-primary"
-            style={{
-              width: `calc(var(--space-unit) * ${v})`,
-              height: "var(--row-height)",
-            }}
+    <section>
+      <ViewHeader title="Design system" />
+      <div className="foundation-preview">
+        <section>
+          <h1>Workspace typography</h1>
+          <p className="foundation-body">
+            Issue titles, document content and activity.
+          </p>
+          <p>Small · 13px · Inter Variable · 450</p>
+          <small>Caption · 12px · Secondary text</small>
+          <div className="foundation-swatches">
+            {[
+              "background",
+              "sidebar",
+              "card",
+              "popover",
+              "muted",
+              "accent",
+              "primary",
+              "border",
+              "foreground",
+              "muted-foreground",
+            ].map((v) => (
+              <div key={v}>
+                <i style={{ background: `var(--${v})` }} />
+                <span>{v}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h2>Actions</h2>
+          <div className="foundation-row">
+            <Button>
+              <Plus />
+              Create issue
+            </Button>
+            <Button variant="outline">Edit</Button>
+            <Button variant="secondary">Secondary</Button>
+            <Button variant="ghost">More</Button>
+            <Button variant="destructive">Delete</Button>
+            <Button disabled>Unavailable</Button>
+            <Button disabled aria-busy>
+              Saving…
+            </Button>
+            <Tooltip label="Search workspace">
+              <IconButton label="Search">
+                <Search />
+              </IconButton>
+            </Tooltip>
+            <kbd>Ctrl K</kbd>
+          </div>
+        </section>
+        <section>
+          <h2>Fields and choices</h2>
+          <Form
+            className="foundation-grid"
+            onSubmit={(e) => e.preventDefault()}
+          >
+            <Field.Root name="name">
+              <Field.Label>Name</Field.Label>
+              <Input required placeholder="Issue title" />
+              <Field.Error match="valueMissing">Enter a name</Field.Error>
+            </Field.Root>
+            <Field.Root>
+              <Field.Label>Description</Field.Label>
+              <Textarea placeholder="Add a description…" />
+            </Field.Root>
+            <Input disabled value="Read only" aria-label="Disabled field" />
+            <Select
+              aria-label="Status"
+              value={value}
+              onValueChange={setValue}
+              options={options}
+            />
+            <MultiSelect
+              aria-label="Choices"
+              options={options}
+              value={values}
+              onValueChange={setValues}
+            />
+            <label className="checkbox-row">
+              <Checkbox defaultChecked />
+              Show tags
+            </label>
+            <label className="checkbox-row">
+              <Switch.Root aria-label="Notifications" defaultChecked>
+                <Switch.Thumb />
+              </Switch.Root>
+              Notifications
+            </label>
+            <RadioGroup defaultValue="one">
+              <Radio value="one">One</Radio>
+              <Radio value="two">Two</Radio>
+            </RadioGroup>
+          </Form>
+        </section>
+        <section>
+          <h2>Navigation and popups</h2>
+          <div className="foundation-row">
+            <Menu.Root>
+              <Menu.Trigger render={<Button variant="outline" />}>
+                Menu
+                <MoreHorizontal size={14} />
+              </Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Positioner sideOffset={4}>
+                  <Menu.Popup>
+                    <Menu.Item onClick={() => toast("Changes saved")}>
+                      Save
+                    </Menu.Item>
+                    <Menu.Item disabled>Unavailable</Menu.Item>
+                    <Menu.Separator />
+                    <Menu.Item onClick={() => setAlert(true)}>
+                      Delete…
+                    </Menu.Item>
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
+            <Popover.Root>
+              <Popover.Trigger render={<Button variant="outline" />}>
+                Popover
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Positioner sideOffset={4}>
+                  <Popover.Popup>
+                    <p className="menu-message">Display options</p>
+                    <label className="menu-item">
+                      <Checkbox defaultChecked />
+                      Show tags
+                    </label>
+                  </Popover.Popup>
+                </Popover.Positioner>
+              </Popover.Portal>
+            </Popover.Root>
+            <Button variant="outline" onClick={() => setDialog(true)}>
+              Dialog
+            </Button>
+            <Button variant="outline" onClick={() => setAlert(true)}>
+              Confirm
+            </Button>
+            <Button variant="outline" onClick={() => toast("Changes saved")}>
+              Toast
+            </Button>
+            <Toggle>Pin</Toggle>
+            <ToggleGroup defaultValue={["list"]}>
+              <Toggle value="list">List</Toggle>
+              <Toggle value="board">Board</Toggle>
+            </ToggleGroup>
+          </div>
+          <Tabs.Root defaultValue="one">
+            <Tabs.List aria-label="Example views">
+              <Tabs.Tab value="one">Overview</Tabs.Tab>
+              <Tabs.Tab value="two">Activity</Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value="one">
+              <p className="menu-message">Overview content</p>
+            </Tabs.Panel>
+            <Tabs.Panel value="two">
+              <p className="menu-message">Activity content</p>
+            </Tabs.Panel>
+          </Tabs.Root>
+          <Disclosure title="Advanced options">
+            <Input aria-label="Advanced name" placeholder="Optional name" />
+          </Disclosure>
+        </section>
+        <section>
+          <h2>Lists and feedback</h2>
+          <div className="foundation-row">
+            <Avatar>
+              <AvatarFallback>AY</AvatarFallback>
+            </Avatar>
+            <Badge variant="outline">Workspace</Badge>
+            <Badge variant="secondary">Open</Badge>
+            <Skeleton className="h-5 w-32" />
+          </div>
+          <Separator />
+          <ContextMenu.Root>
+            <ContextMenu.Trigger className="data-row">
+              Right-click for actions
+            </ContextMenu.Trigger>
+            <ContextMenu.Portal>
+              <ContextMenu.Positioner>
+                <ContextMenu.Popup>
+                  <ContextMenu.Item onClick={() => toast("Copied")}>
+                    Copy
+                  </ContextMenu.Item>
+                </ContextMenu.Popup>
+              </ContextMenu.Positioner>
+            </ContextMenu.Portal>
+          </ContextMenu.Root>
+          <ScrollArea className="foundation-scroll">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div className="data-row" key={i}>
+                Issue {i + 1}
+              </div>
+            ))}
+          </ScrollArea>
+          <EmptyState
+            icon={<Inbox size={28} />}
+            title="No issues"
+            description="Create an issue to get started."
           />
-        ))}
+        </section>
+        <section>
+          <h2>Commands</h2>
+          <CommandList
+            items={options.map((o) => ({
+              label: o.label,
+              run: () => toast(o.label),
+            }))}
+            onSelect={(item) => item.run()}
+          />
+        </section>
       </div>
+      {dialog && (
+        <Dialog
+          title="Edit issue"
+          onClose={() => setDialog(false)}
+          footer={<Button onClick={() => setDialog(false)}>Save</Button>}
+        >
+          <div className="confirmation-body">
+            <Input
+              data-autofocus
+              placeholder="Issue title"
+              aria-label="Issue title"
+            />
+          </div>
+        </Dialog>
+      )}
+      {alert && (
+        <ConfirmDialog
+          title="Delete item?"
+          description="This action removes the selected item."
+          onClose={() => setAlert(false)}
+          onConfirm={() => {
+            setAlert(false);
+            toast("Item deleted");
+          }}
+        />
+      )}
     </section>
   );
 }

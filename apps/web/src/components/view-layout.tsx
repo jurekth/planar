@@ -1,5 +1,8 @@
+import { Button } from "@newfront/ui/components/button";
+import { Input } from "@newfront/ui/components/input";
+import { Popover } from "@newfront/ui/components/primitives";
 import type { ReactNode } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, X, Ellipsis } from "lucide-react";
 export function ViewHeader({
   title,
   subtitle,
@@ -32,17 +35,27 @@ export function ListToolbar({
 }) {
   return (
     <div className="list-toolbar">
-      <div className="flex items-center gap-1">{children}</div>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="toolbar-filters">{children}</div>
+      <div className="toolbar-trailing">
         {onSearch && (
           <label className="list-search">
             <Search />
-            <input
+            <Input
               aria-label={searchLabel}
               placeholder="Filter…"
               value={search}
               onChange={(e) => onSearch(e.target.value)}
             />
+            {search && (
+              <Button
+                variant="plain"
+                className="search-clear"
+                aria-label="Clear filter"
+                onClick={() => onSearch("")}
+              >
+                <X size={12} />
+              </Button>
+            )}
           </label>
         )}
         {trailing}
@@ -52,16 +65,24 @@ export function ListToolbar({
 }
 export function DisplayOptions({ children }: { children: ReactNode }) {
   return (
-    <details className="display-options">
-      <summary
+    <Popover.Root>
+      <Popover.Trigger
         className="icon-button"
         aria-label="Display options"
         title="Display options"
       >
         <SlidersHorizontal />
-      </summary>
-      <div className="display-menu">{children}</div>
-    </details>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner
+          className="menu-positioner"
+          sideOffset={6}
+          align="end"
+        >
+          <Popover.Popup className="display-menu">{children}</Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 export function GroupHeading({
@@ -81,5 +102,36 @@ export function GroupHeading({
         <span className="text-muted-foreground">{count}</span>
       )}
     </div>
+  );
+}
+
+export function ToolbarPopover({
+  label,
+  children,
+  icon = false,
+}: {
+  label: string;
+  children: ReactNode;
+  icon?: boolean;
+}) {
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        className={icon ? "icon-button" : "tab-pill"}
+        aria-label={label}
+        title={label}
+      >
+        {icon ? <Ellipsis /> : label}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner
+          className="menu-positioner"
+          sideOffset={6}
+          align="end"
+        >
+          <Popover.Popup className="toolbar-popup">{children}</Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

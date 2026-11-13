@@ -1,3 +1,4 @@
+import { Form } from "@newfront/ui/components/primitives";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -68,8 +69,7 @@ function EmailForm({
       notifyAccountChange();
       await router.invalidate();
       await navigate({
-        to: "/attention",
-        search: { mock: undefined, preview: undefined },
+        to: "/my-issues",
       });
     } catch {
       setError("Couldn't reach Ayumi. Check your connection and try again.");
@@ -82,10 +82,7 @@ function EmailForm({
         <h1 id="auth-title">
           {signup ? "Create your account" : "Sign in to Ayumi"}
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Direct work, make decisions and review changes.
-        </p>
-        <form onSubmit={onSubmit} className="space-y-4 mt-6">
+        <Form onSubmit={onSubmit} className="space-y-4 mt-6">
           {signup && (
             <div>
               <label htmlFor="name">Name</label>
@@ -147,7 +144,7 @@ function EmailForm({
                 ? "Create account"
                 : "Sign in"}
           </Button>
-        </form>
+        </Form>
         <Button
           variant="link"
           className="mt-4"

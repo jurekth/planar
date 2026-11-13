@@ -1,4 +1,4 @@
-import { Popover } from "@base-ui/react/popover";
+import { Popover } from "@newfront/ui/components/primitives";
 import { useState } from "react";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import { Button } from "@newfront/ui/components/button";

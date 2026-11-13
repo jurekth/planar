@@ -1,13 +1,25 @@
+import type { Ref } from "react";
+import { stateClassName } from "../lib/utils";
 import { Combobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown, Search } from "lucide-react";
 export function MultiSelect({
   options,
+  ref,
+  className,
+  id,
+  name,
+  required,
   value,
   onValueChange,
   disabled,
   placeholder = "Select…",
   "aria-label": ariaLabel,
 }: {
+  ref?: Ref<HTMLButtonElement>;
+  className?: Combobox.Trigger.Props["className"];
+  id?: string;
+  name?: string;
+  required?: boolean;
   options: readonly { value: string; label: string }[];
   value: readonly string[];
   onValueChange: (value: string[]) => void;
@@ -20,6 +32,8 @@ export function MultiSelect({
     options.find((o) => o.value === id)?.label ?? "Unavailable item";
   return (
     <Combobox.Root
+      name={name}
+      required={required}
       items={items}
       multiple
       value={[...value]}
@@ -27,7 +41,12 @@ export function MultiSelect({
       itemToStringLabel={label}
       disabled={disabled}
     >
-      <Combobox.Trigger className="ui-select-trigger" aria-label={ariaLabel}>
+      <Combobox.Trigger
+        ref={ref}
+        id={id}
+        className={stateClassName("ui-select-trigger", className)}
+        aria-label={ariaLabel}
+      >
         <span className="truncate">
           {value.length
             ? `${label(value[0]!)}${value.length > 1 ? ` +${value.length - 1}` : ""}`

@@ -20,8 +20,8 @@ export function Dialog({
   const returnFocus = useRef(document.activeElement as HTMLElement | null);
   return (
     <Primitive.Root
-      open
-      onOpenChange={(open) => {
+      defaultOpen
+      onOpenChangeComplete={(open) => {
         if (!open) onClose();
       }}
     >

@@ -1,39 +1,98 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import { Menu } from "@base-ui/react/menu";
-import { Select } from "@newfront/ui/components/select";
-import {
-  Settings2,
-  Bot,
-  CheckCheck,
-  CircleDot,
-  Code2,
-  Layers3,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  Sun,
-  Moon,
-} from "lucide-react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { Menu, Collapsible } from "@newfront/ui/components/primitives";
+import { Dialog } from "@newfront/ui/components/dialog";
+import { Button, IconButton } from "@newfront/ui/components/button";
+import { ScrollArea } from "@newfront/ui/components/scroll-area";
+import { Tooltip } from "@newfront/ui/components/tooltip";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from "@newfront/ui/components/avatar";
+import {
+  Settings2,
+  CheckCheck,
+  CircleDot,
+  Layers3,
+  Bot,
+  Zap,
+  GitBranch,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Sun,
+  Moon,
+  ChevronDown,
+  Check,
+  ArrowLeft,
+  Code2,
+  Activity,
+} from "lucide-react";
 import { useProductWorkspace } from "@/features/workspace";
 import { SignOutButton } from "@/features/auth";
 import { ToastRegion } from "./toast";
 import { CommandPalette } from "./command-palette";
 
+const workspaceLinks = [
+  { to: "/issues", label: "Issues", icon: CircleDot },
+  { to: "/projects", label: "Projects", icon: Layers3 },
+  { to: "/agents", label: "Agents", icon: Bot },
+  { to: "/repositories", label: "Repositories", icon: Code2 },
+  { to: "/activity", label: "Activity", icon: Activity },
+] as const;
+function SettingsNavigation() {
+  return (
+    <nav aria-label="Settings">
+      <p className="sidebar-section-label">Personal</p>
+      <Link className="sidebar-link" to="/preferences">
+        Preferences
+      </Link>
+      <p className="sidebar-section-label">Workspace</p>
+      <Link
+        className="sidebar-link"
+        to="/settings"
+        activeOptions={{ exact: true }}
+      >
+        Members and roles
+      </Link>
+      {[
+        { section: "tags", label: "Tags" },
+        { section: "policies", label: "Checkpoint policies" },
+        { section: "notifications", label: "Notifications" },
+        { section: "tag-flow", label: "Tag flow" },
+        { section: "defaults", label: "Defaults" },
+      ].map((item) => (
+        <Link
+          key={item.section}
+          className="sidebar-link"
+          to="/settings/$section"
+          params={{ section: item.section }}
+        >
+          {item.label}
+        </Link>
+      ))}
+      <p className="sidebar-section-label">Resources</p>
+      <Link className="sidebar-link" to="/triggers">
+        Triggers
+      </Link>
+      <Link className="sidebar-link" to="/workflows">
+        Workflows
+      </Link>
+      <Link className="sidebar-link" to="/agents">
+        Agents
+      </Link>
+      <Link className="sidebar-link" to="/repositories">
+        Repositories
+      </Link>
+    </nav>
+  );
+}
 export function SiteHeader({ children }: { children: ReactNode }) {
-  const {
-    identity,
-    memberships,
-    workspace,
-    selectWorkspace,
-    teamId,
-    selectTeam,
-  } = useProductWorkspace();
+  const { identity, memberships, workspace, selectWorkspace } =
+    useProductWorkspace();
+  const pathname = useLocation({ select: (l) => l.pathname }),
+    settings = pathname.startsWith("/settings") || pathname === "/preferences";
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem("ayumi-sidebar-collapsed") === "true",
   );
@@ -43,10 +102,12 @@ export function SiteHeader({ children }: { children: ReactNode }) {
       Math.min(330, Number(localStorage.getItem("ayumi-sidebar-width")) || 244),
     ),
   );
-  const [search, setSearch] = useState(false);
-  const [light, setLight] = useState(
-    () => localStorage.getItem("ayumi-theme") !== "dark",
-  );
+  const [settingsMenu, setSettingsMenu] = useState(false);
+  useEffect(() => setSettingsMenu(false), [pathname]);
+  const [search, setSearch] = useState(false),
+    [light, setLight] = useState(
+      () => localStorage.getItem("ayumi-theme") !== "dark",
+    );
   useEffect(() => {
     document.documentElement.classList.toggle("light", light);
     document.documentElement.classList.toggle("dark", !light);
@@ -60,11 +121,11 @@ export function SiteHeader({ children }: { children: ReactNode }) {
     const key = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setSearch((value) => !value);
+        setSearch((v) => !v);
       }
       if ((event.metaKey || event.ctrlKey) && event.key === "\\") {
         event.preventDefault();
-        setCollapsed((value) => !value);
+        setCollapsed((v) => !v);
       }
     };
     window.addEventListener("keydown", key);
@@ -85,119 +146,174 @@ export function SiteHeader({ children }: { children: ReactNode }) {
     setWidth(next);
     localStorage.setItem("ayumi-sidebar-width", String(next));
   }
+  function navItem(item: (typeof workspaceLinks)[number]) {
+    return (
+      <Tooltip key={item.to} label={item.label}>
+        <Link to={item.to} className="sidebar-link" aria-label={item.label}>
+          <item.icon />
+          <span className="sidebar-label">{item.label}</span>
+        </Link>
+      </Tooltip>
+    );
+  }
   return (
     <div
-      className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}
+      className={`app-shell ${collapsed && !settings ? "sidebar-collapsed" : ""} ${settings ? "settings-shell" : ""}`}
       style={{ "--sidebar-width": `${width}px` } as CSSProperties}
     >
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
-      <aside className="app-sidebar" aria-label="Workspace navigation">
-        <div className="workspace-switcher">
-          <span className="workspace-mark">
-            <Layers3 />
-          </span>
-          <span
-            className="sidebar-label truncate"
-            title={workspace.organisation.name}
-          >
-            {workspace.organisation.name}
-          </span>
-          <button
-            className="icon-button ml-auto"
-            aria-label="Search workspace"
-            title="Search (Ctrl K)"
-            onClick={() => setSearch(true)}
-          >
-            <Search />
-          </button>
-        </div>
-        <div className="team-controls sidebar-label">
-          {memberships.length > 1 && (
-            <label>
-              <span className="sr-only">Organisation</span>
-              <Select
-                aria-label="Organisation"
-                value={workspace.organisation.id}
-                onValueChange={selectWorkspace}
-                options={memberships.map((item) => ({
-                  value: item.organisation.id,
-                  label: item.organisation.name,
-                }))}
-              />
-            </label>
+      <aside
+        className="app-sidebar"
+        aria-label={settings ? "Settings navigation" : "Workspace navigation"}
+      >
+        {settings ? (
+          <Link to="/my-issues" className="settings-back">
+            <ArrowLeft size={16} />
+            Back to workspace
+          </Link>
+        ) : (
+          <div className="workspace-switcher">
+            <Menu.Root>
+              <Menu.Trigger
+                className="workspace-trigger"
+                aria-label="Workspace menu"
+              >
+                <span className="workspace-mark">
+                  <Layers3 size={13} />
+                </span>
+                <span className="sidebar-label truncate">
+                  {workspace.organisation.name}
+                </span>
+                <ChevronDown className="sidebar-label" size={12} />
+              </Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Positioner sideOffset={4} align="start">
+                  <Menu.Popup className="workspace-menu">
+                    <p className="menu-label">Workspaces</p>
+                    {memberships.map((item) => (
+                      <Menu.Item
+                        key={item.organisation.id}
+                        onClick={() => selectWorkspace(item.organisation.id)}
+                      >
+                        <span className="ui-choice-check">
+                          {item.organisation.id ===
+                            workspace.organisation.id && <Check size={14} />}
+                        </span>
+                        {item.organisation.name}
+                      </Menu.Item>
+                    ))}
+                    <Menu.Separator />
+                    <Menu.LinkItem render={<Link to="/settings" />}>
+                      <Settings2 />
+                      Settings
+                    </Menu.LinkItem>
+                    <Menu.LinkItem render={<Link to="/preferences" />}>
+                      Preferences
+                    </Menu.LinkItem>
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
+            <Tooltip label="Search (Ctrl K)">
+              <IconButton
+                label="Search workspace"
+                onClick={() => setSearch(true)}
+              >
+                <Search />
+              </IconButton>
+            </Tooltip>
+          </div>
+        )}
+        <ScrollArea className="sidebar-scroll">
+          {settings ? (
+            <SettingsNavigation />
+          ) : (
+            <nav aria-label="Workspace">
+              <Tooltip label="Attention">
+                <Link
+                  to="/attention"
+                  className="sidebar-link"
+                  aria-label="Attention"
+                >
+                  <CheckCheck />
+                  <span className="sidebar-label">Attention</span>
+                </Link>
+              </Tooltip>
+              <Tooltip label="My issues">
+                <Link
+                  to="/my-issues"
+                  className="sidebar-link"
+                  aria-label="My issues"
+                >
+                  <CircleDot />
+                  <span className="sidebar-label">My issues</span>
+                </Link>
+              </Tooltip>
+              <Collapsible.Root defaultOpen className="sidebar-group">
+                <Collapsible.Trigger
+                  className="sidebar-section-label"
+                  aria-label="Workspace navigation group"
+                >
+                  <span className="sidebar-label">Workspace</span>
+                  <ChevronDown className="sidebar-group-chevron" size={12} />
+                </Collapsible.Trigger>
+                <Collapsible.Panel className="sidebar-group-panel">
+                  {workspaceLinks.map(navItem)}
+                </Collapsible.Panel>
+              </Collapsible.Root>
+              <Collapsible.Root defaultOpen className="sidebar-group">
+                <Collapsible.Trigger
+                  className="sidebar-section-label"
+                  aria-label="Automation navigation group"
+                >
+                  <span className="sidebar-label">Automation</span>
+                  <ChevronDown className="sidebar-group-chevron" size={12} />
+                </Collapsible.Trigger>
+                <Collapsible.Panel className="sidebar-group-panel">
+                  <Tooltip label="Triggers">
+                    <Link
+                      to="/triggers"
+                      className="sidebar-link"
+                      aria-label="Triggers"
+                    >
+                      <Zap />
+                      <span className="sidebar-label">Triggers</span>
+                    </Link>
+                  </Tooltip>
+                  <Tooltip label="Workflows">
+                    <Link
+                      to="/workflows"
+                      className="sidebar-link"
+                      aria-label="Workflows"
+                    >
+                      <GitBranch />
+                      <span className="sidebar-label">Workflows</span>
+                    </Link>
+                  </Tooltip>
+                </Collapsible.Panel>
+              </Collapsible.Root>
+            </nav>
           )}
-          <label>
-            <span className="sr-only">Selected team</span>
-            <Select
-              aria-label="Selected team"
-              value={teamId}
-              onValueChange={selectTeam}
-              options={[
-                { value: "all", label: "All my teams" },
-                ...workspace.teams.map((team) => ({
-                  value: team.id,
-                  label: team.name,
-                })),
-              ]}
-            />
-          </label>
-        </div>
-        <div className="sidebar-scroll">
-          <nav aria-label="Workspace">
+        </ScrollArea>
+        {!settings && (
+          <Tooltip label="Workspace settings">
             <Link
-              to="/attention"
-              className="sidebar-link"
-              aria-label="Attention"
-            >
-              <CheckCheck />
-              <span className="sidebar-label">Attention</span>
-            </Link>
-            <Link to="/tasks" className="sidebar-link" aria-label="Tasks">
-              <CircleDot />
-              <span className="sidebar-label">Tasks</span>
-            </Link>
-            <Link to="/workload" className="sidebar-link" aria-label="Agents">
-              <Bot />
-              <span className="sidebar-label">Agents</span>
-            </Link>
-            <Link
-              to="/repositories"
-              className="sidebar-link"
-              aria-label="Repositories"
-            >
-              <Code2 />
-              <span className="sidebar-label">Repositories</span>
-            </Link>
-            <Link
-              to="/workflows"
-              className="sidebar-link"
-              aria-label="Workflows"
-            >
-              <Layers3 />
-              <span className="sidebar-label">Workflows</span>
-            </Link>
-            <Link
-              to="/team-settings"
-              className="sidebar-link"
-              aria-label="Team settings"
+              to="/settings"
+              className="sidebar-link sidebar-settings"
+              aria-label="Workspace settings"
             >
               <Settings2 />
-              <span className="sidebar-label">Team settings</span>
+              <span className="sidebar-label">Settings</span>
             </Link>
-            <Link to="/projects" className="sidebar-link" aria-label="Projects">
-              <Layers3 />
-              <span className="sidebar-label">Projects</span>
-            </Link>
-          </nav>
-        </div>
+          </Tooltip>
+        )}
         <div className="sidebar-bottom">
           <Menu.Root>
             <Menu.Trigger
               className="account-trigger"
               aria-label={`Account: ${identity.name}`}
-              title={identity.email}
             >
               <Avatar>
                 {identity.image && <AvatarImage src={identity.image} alt="" />}
@@ -208,49 +324,41 @@ export function SiteHeader({ children }: { children: ReactNode }) {
               <span className="sidebar-label truncate">{identity.name}</span>
             </Menu.Trigger>
             <Menu.Portal>
-              <Menu.Positioner
-                className="menu-positioner"
-                side="top"
-                align="start"
-                sideOffset={8}
-              >
-                <Menu.Popup className="context-menu">
+              <Menu.Positioner side="top" align="start" sideOffset={8}>
+                <Menu.Popup>
                   <p className="menu-label">{identity.email}</p>
-                  <Menu.LinkItem
-                    render={<Link to="/preferences" />}
-                    className="menu-item"
-                  >
+                  <Menu.LinkItem render={<Link to="/preferences" />}>
                     Preferences
-                  </Menu.LinkItem>
-                  <Menu.LinkItem
-                    render={<Link to="/design-system" />}
-                    className="menu-item"
-                  >
-                    Interface foundations
                   </Menu.LinkItem>
                   <SignOutButton menu />
                 </Menu.Popup>
               </Menu.Positioner>
             </Menu.Portal>
           </Menu.Root>
-          <div className="flex items-center">
-            <button
-              className="icon-button"
-              aria-label={`Use ${light ? "dark" : "light"} theme`}
-              onClick={() => setLight(!light)}
-            >
-              {light ? <Moon /> : <Sun />}
-            </button>
-            <button
-              className="icon-button"
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              onClick={() => setCollapsed(!collapsed)}
-            >
-              {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-            </button>
+          <div className="sidebar-bottom-actions">
+            <Tooltip label={`Use ${light ? "dark" : "light"} theme`}>
+              <IconButton
+                label={`Use ${light ? "dark" : "light"} theme`}
+                onClick={() => setLight(!light)}
+              >
+                {light ? <Moon /> : <Sun />}
+              </IconButton>
+            </Tooltip>
+            {!settings && (
+              <Tooltip
+                label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                <IconButton
+                  label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                  onClick={() => setCollapsed(!collapsed)}
+                >
+                  {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+                </IconButton>
+              </Tooltip>
+            )}
           </div>
         </div>
-        {!collapsed && (
+        {!collapsed && !settings && (
           <div
             className="sidebar-resizer"
             role="separator"
@@ -266,21 +374,42 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                 resize(width + (event.key === "ArrowRight" ? 8 : -8));
               }
             }}
-            onPointerDown={(event) =>
-              event.currentTarget.setPointerCapture(event.pointerId)
+            onPointerDown={(e) =>
+              e.currentTarget.setPointerCapture(e.pointerId)
             }
-            onPointerMove={(event) => {
-              if (event.currentTarget.hasPointerCapture(event.pointerId))
-                resize(event.clientX);
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId))
+                resize(e.clientX);
             }}
-            onPointerUp={(event) =>
-              event.currentTarget.releasePointerCapture(event.pointerId)
+            onPointerUp={(e) =>
+              e.currentTarget.releasePointerCapture(e.pointerId)
             }
           />
         )}
       </aside>
-      <div className="app-content">{children}</div>
+      <div className="app-content">
+        {settings && (
+          <div className="mobile-settings-nav">
+            <Link to="/my-issues">
+              <ArrowLeft size={16} />
+              Workspace
+            </Link>
+            <Button variant="outline" onClick={() => setSettingsMenu(true)}>
+              Settings
+              <ChevronDown size={14} />
+            </Button>
+          </div>
+        )}
+        {children}
+      </div>
       <ToastRegion />
+      {settingsMenu && (
+        <Dialog title="Settings" onClose={() => setSettingsMenu(false)}>
+          <div className="mobile-settings-links">
+            <SettingsNavigation />
+          </div>
+        </Dialog>
+      )}
       {search && <CommandPalette onClose={() => setSearch(false)} />}
     </div>
   );
