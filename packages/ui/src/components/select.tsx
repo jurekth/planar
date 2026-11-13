@@ -1,3 +1,4 @@
+import type { ReactNode, Ref } from "react";
 import { Select as Primitive } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../lib/utils";
@@ -9,13 +10,19 @@ export function Select({
   id,
   "aria-label": ariaLabel,
   onValueChange,
+  variant = "default",
+  title,
+  ref,
   ...props
 }: {
-  options: readonly { value: string; label: string }[];
+  ref?: Ref<HTMLButtonElement>;
+  options: readonly { value: string; label: string; icon?: ReactNode }[];
   id?: string;
   name?: string;
   "aria-label"?: string;
   className?: string;
+  variant?: "default" | "ghost";
+  title?: string;
   value?: string;
   defaultValue?: string;
   disabled?: boolean;
@@ -31,33 +38,51 @@ export function Select({
       }}
     >
       <Primitive.Trigger
+        ref={ref}
+        data-slot="select-trigger"
+        data-variant={variant}
+        title={title}
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          "inline-flex min-h-8 min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+          "ui-select-trigger",
+          variant === "ghost" && "ui-select-ghost",
           className,
         )}
       >
-        <Primitive.Value />
+        <Primitive.Value className="truncate">
+          {(value) => {
+            const option = options.find((o) => o.value === value);
+            return (
+              <span className="ui-select-value">
+                {option?.icon}
+                <span className="truncate">
+                  {option?.label ?? (value ? "Unavailable item" : "Select…")}
+                </span>
+              </span>
+            );
+          }}
+        </Primitive.Value>
         <Primitive.Icon>
           <ChevronDown className="size-3.5 text-muted-foreground" />
         </Primitive.Icon>
       </Primitive.Trigger>
       <Primitive.Portal>
-        <Primitive.Positioner sideOffset={4} className="z-50">
-          <Primitive.Popup className="max-h-[var(--available-height)] min-w-[var(--anchor-width)] overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-md outline-none">
+        <Primitive.Positioner sideOffset={4} className="ui-select-positioner">
+          <Primitive.Popup className="ui-select-popup">
             <Primitive.List>
               {options.map((option) => (
                 <Primitive.Item
                   key={option.value}
                   value={option.value}
-                  className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+                  className="ui-select-option"
                 >
                   <span className="flex size-4 items-center justify-center">
                     <Primitive.ItemIndicator>
                       <Check className="size-3.5" />
                     </Primitive.ItemIndicator>
                   </span>
+                  {option.icon}
                   <Primitive.ItemText>{option.label}</Primitive.ItemText>
                 </Primitive.Item>
               ))}

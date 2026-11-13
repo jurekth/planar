@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./controls.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -29,11 +30,6 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -59,51 +55,4 @@
   --radius-2xl: 16px;
   --radius-3xl: 20px;
   --radius-4xl: 24px;
-}
-
-@layer components {
-  .app-dialog {
-    position: fixed;
-    inset: 12vh 0 auto;
-    margin-inline: auto;
-    overflow-y: auto;
-    z-index: calc(var(--z-modal) + 1);
-    width: min(var(--dialog-width), calc(100vw - 32px));
-    max-height: 76dvh;
-    padding: 0;
-    border: 1px solid var(--input);
-    border-radius: var(--dialog-radius);
-    background: var(--popover);
-    color: var(--foreground);
-    box-shadow: var(--shadow-modal);
-    animation: dialog-enter var(--speed-regular) var(--ease-out);
-  }
-  .dialog-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-modal);
-    background: var(--overlay);
-  }
-  .dialog-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--border);
-    height: 44px;
-    padding: 0 16px;
-  }
-  .tooltip-popup {
-    background: var(--popover);
-    color: var(--foreground);
-    border: 1px solid var(--input);
-    border-radius: 5px;
-    padding: 4px 8px;
-    font-size: var(--text-mini);
-    box-shadow: var(--shadow-menu);
-    transition: opacity var(--speed-quick) var(--ease-out);
-  }
-  .tooltip-popup[data-starting-style],
-  .tooltip-popup[data-ending-style] {
-    opacity: 0;
-  }
 }

@@ -7,11 +7,13 @@ export function Dialog({
   children,
   onClose,
   className = "",
+  footer,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   className?: string;
+  footer?: ReactNode;
 }) {
   const popup = useRef<HTMLDivElement>(null);
   // Imperative callers mount the dialog without a Base UI trigger.
@@ -30,7 +32,7 @@ export function Dialog({
           className={`app-dialog ${className}`}
           initialFocus={() =>
             popup.current?.querySelector<HTMLElement>("[data-autofocus]") ??
-            popup.current
+            true
           }
           finalFocus={returnFocus}
         >
@@ -40,7 +42,8 @@ export function Dialog({
               <X />
             </Primitive.Close>
           </div>
-          {children}
+          <div className="dialog-content">{children}</div>
+          {footer && <footer className="dialog-footer">{footer}</footer>}
         </Primitive.Popup>
       </Primitive.Portal>
     </Primitive.Root>
