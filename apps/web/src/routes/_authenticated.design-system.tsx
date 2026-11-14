@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { MoreHorizontal, Plus, Search, Inbox } from "lucide-react";
+import {
+  EllipsisIcon,
+  InboxIcon,
+  PlusIcon,
+  SearchIcon,
+} from "@newfront/ui/components/icons";
 import { Button, IconButton } from "@newfront/ui/components/button";
 import { Input } from "@newfront/ui/components/input";
 import { Textarea } from "@newfront/ui/components/textarea";
@@ -22,7 +27,15 @@ import {
   Disclosure,
 } from "@newfront/ui/components/primitives";
 import { Tooltip } from "@newfront/ui/components/tooltip";
-import { Dialog } from "@newfront/ui/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogForm,
+  DialogProperties,
+  DialogToggle,
+} from "@newfront/ui/components/dialog";
+import { PropertyChip } from "@newfront/ui/components/property-chip";
 import { ConfirmDialog } from "@newfront/ui/components/alert-dialog";
 import { ScrollArea } from "@newfront/ui/components/scroll-area";
 import { Badge } from "@newfront/ui/components/badge";
@@ -80,10 +93,10 @@ function Foundation() {
           <h2>Actions</h2>
           <div className="foundation-row">
             <Button>
-              <Plus />
+              <PlusIcon />
               Create issue
             </Button>
-            <Button variant="outline">Edit</Button>
+            <Button variant="secondary">Edit</Button>
             <Button variant="secondary">Secondary</Button>
             <Button variant="ghost">More</Button>
             <Button variant="destructive">Delete</Button>
@@ -93,7 +106,7 @@ function Foundation() {
             </Button>
             <Tooltip label="Search workspace">
               <IconButton label="Search">
-                <Search />
+                <SearchIcon />
               </IconButton>
             </Tooltip>
             <kbd>Ctrl K</kbd>
@@ -147,9 +160,9 @@ function Foundation() {
           <h2>Navigation and popups</h2>
           <div className="foundation-row">
             <Menu.Root>
-              <Menu.Trigger render={<Button variant="outline" />}>
+              <Menu.Trigger render={<Button variant="secondary" />}>
                 Menu
-                <MoreHorizontal size={14} />
+                <EllipsisIcon size={14} />
               </Menu.Trigger>
               <Menu.Portal>
                 <Menu.Positioner sideOffset={4}>
@@ -167,7 +180,7 @@ function Foundation() {
               </Menu.Portal>
             </Menu.Root>
             <Popover.Root>
-              <Popover.Trigger render={<Button variant="outline" />}>
+              <Popover.Trigger render={<Button variant="secondary" />}>
                 Popover
               </Popover.Trigger>
               <Popover.Portal>
@@ -182,13 +195,13 @@ function Foundation() {
                 </Popover.Positioner>
               </Popover.Portal>
             </Popover.Root>
-            <Button variant="outline" onClick={() => setDialog(true)}>
+            <Button variant="secondary" onClick={() => setDialog(true)}>
               Dialog
             </Button>
-            <Button variant="outline" onClick={() => setAlert(true)}>
+            <Button variant="secondary" onClick={() => setAlert(true)}>
               Confirm
             </Button>
-            <Button variant="outline" onClick={() => toast("Changes saved")}>
+            <Button variant="secondary" onClick={() => toast("Changes saved")}>
               Toast
             </Button>
             <Toggle>Pin</Toggle>
@@ -219,7 +232,7 @@ function Foundation() {
             <Avatar>
               <AvatarFallback>AY</AvatarFallback>
             </Avatar>
-            <Badge variant="outline">Workspace</Badge>
+            <Badge variant="secondary">Workspace</Badge>
             <Badge variant="secondary">Open</Badge>
             <Skeleton className="h-5 w-32" />
           </div>
@@ -246,7 +259,7 @@ function Foundation() {
             ))}
           </ScrollArea>
           <EmptyState
-            icon={<Inbox size={28} />}
+            icon={<InboxIcon size={28} />}
             title="No issues"
             description="Create an issue to get started."
           />
@@ -264,17 +277,64 @@ function Foundation() {
       </div>
       {dialog && (
         <Dialog
-          title="Edit issue"
+          variant="compose"
+          context="Workspace"
+          title="New issue"
           onClose={() => setDialog(false)}
-          footer={<Button onClick={() => setDialog(false)}>Save</Button>}
         >
-          <div className="confirmation-body">
-            <Input
-              data-autofocus
-              placeholder="Issue title"
-              aria-label="Issue title"
-            />
-          </div>
+          <DialogForm
+            onSubmit={(e) => {
+              e.preventDefault();
+              setDialog(false);
+            }}
+          >
+            <DialogBody>
+              <Input
+                variant="title"
+                data-autofocus
+                placeholder="Issue title"
+                aria-label="Issue title"
+              />
+              <Textarea
+                variant="plain"
+                placeholder="Add description…"
+                aria-label="Description"
+              />
+            </DialogBody>
+            <DialogProperties>
+              <Select
+                variant="pill"
+                aria-label="Status"
+                defaultValue="backlog"
+                options={[
+                  { value: "backlog", label: "Backlog" },
+                  { value: "active", label: "Active" },
+                ]}
+              />
+              <Select
+                variant="pill"
+                aria-label="Priority"
+                placeholder="Priority"
+                icon={<EllipsisIcon />}
+                options={[{ value: "high", label: "High" }]}
+              />
+              <PropertyChip icon={<InboxIcon />}>Labels</PropertyChip>
+            </DialogProperties>
+            <DialogFooter
+              start={
+                <DialogToggle
+                  label="Create more"
+                  checked={false}
+                  onCheckedChange={() => {}}
+                />
+              }
+            >
+              <Button variant="secondary" onClick={() => setDialog(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Create issue</Button>
+            </DialogFooter>
+          </DialogForm>
         </Dialog>
       )}
       {alert && (

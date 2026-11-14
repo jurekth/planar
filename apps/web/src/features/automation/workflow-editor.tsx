@@ -1,29 +1,41 @@
-import { Popover } from "@newfront/ui/components/primitives";
-import { ToggleGroup, Toggle } from "@newfront/ui/components/primitives";
-import { Form } from "@newfront/ui/components/primitives";
-import { Disclosure } from "@newfront/ui/components/primitives";
-import { graphLayout } from "./graph-layout";
-import { useBlocker } from "@tanstack/react-router";
-import { Dialog } from "@newfront/ui/components/dialog";
-import { useState, useRef } from "react";
+import { Link, useBlocker } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { List, GitBranch, LockKeyhole, Trash2 } from "lucide-react";
+import { Menu, Popover } from "@newfront/ui/components/primitives";
+import { Button } from "@newfront/ui/components/button";
+import { Dialog } from "@newfront/ui/components/dialog";
+import { Input } from "@newfront/ui/components/input";
+import { Select } from "@newfront/ui/components/select";
+import { Textarea } from "@newfront/ui/components/textarea";
+import {
+  CheckIcon,
+  HistoryIcon,
+  PlayIcon,
+  PlusIcon,
+  TrashIcon,
+  WarningIcon,
+  CloseIcon,
+  SidebarIcon,
+  SettingsIcon,
+} from "@newfront/ui/components/icons";
 import {
   WorkflowDefinitionSchema,
   validateWorkflow,
   validateWorkflowPolicies,
   nodeOutcomes,
+  findOutput,
+  sameWorkflowType,
+  startNode,
+  MAX_PARALLEL_BRANCHES,
   type Configuration,
+  type OutputRef,
+  type DefinitionProblem,
   type WorkflowGraph,
   type WorkflowNode,
-  type WorkflowVersion,
-  type DefinitionProblem,
+  type WorkflowOutcome,
 } from "@newfront/domain";
-import { Button } from "@newfront/ui/components/button";
-import { Input } from "@newfront/ui/components/input";
-import { Select } from "@newfront/ui/components/select";
-import { Textarea } from "@newfront/ui/components/textarea";
 import { ViewHeader } from "@/components/view-layout";
+import { toast } from "@/components/toast";
 import { PageLoading, QueryFailure, PageState } from "@/components/page-state";
 import { useProductWorkspace } from "@/features/workspace";
 import {
@@ -34,9 +46,29 @@ import {
 } from "@/features/work/data";
 import { CommandError } from "@/features/work/shared";
 import { client } from "@/utils/orpc";
-import { NodeFields, newNode, Outputs } from "./node-fields";
+import { NodeFields, Outputs, newNode, type AddableKind } from "./node-fields";
 import { Field, LimitFields } from "./fields";
 import { SimulationPanel } from "./simulation-panel";
+import { StepKindIcon, stepKinds } from "./step-kind";
+import { WorkflowGraphView, type ConnectionEdit } from "./workflow-graph";
+import { layoutGraph, type Point } from "./graph-layout";
+
+const addableKinds: AddableKind[] = [
+  "agent",
+  "checkpoint",
+  "condition",
+  "action",
+  "wait",
+  "parallel",
+  "end",
+];
+// New steps in a hand-arranged graph go below everything already placed.
+const PLACEMENT_ROW = 200,
+  PLACEMENT_COLUMN = 300;
+import { HistoryDialog, PublishDialog } from "./workflow-dialogs";
+
+type DialogKind = "" | "publish" | "history" | "run";
+
 export function WorkflowPage({ id }: { id: string }) {
   const query = useConfiguration();
   if (query.isPending) return <PageLoading label="Loading workflow" />;
@@ -51,6 +83,7 @@ export function WorkflowPage({ id }: { id: string }) {
     <PageState kind="missing" title="Workflow not found" />
   );
 }
+
 function WorkflowEditor({
   item,
   items,
@@ -62,13 +95,10 @@ function WorkflowEditor({
   const [definition, writeDefinition] = useState(initial),
     [revision, setRevision] = useState(item.revision),
     [saved, setSaved] = useState(JSON.stringify(initial)),
-    [selected, setSelected] = useState(initial.graph.entryId),
-    [view, setView] = useState("outline"),
-    [panel, setPanel] = useState(""),
-    [changelog, setChangelog] = useState(""),
-    [message, setMessage] = useState(""),
-    [validation, setValidation] = useState<DefinitionProblem[]>([]),
-    [compare, setCompare] = useState<WorkflowVersion | null>(null);
+    [selected, setSelected] = useState(""),
+    [inspectorOpen, setInspectorOpen] = useState(true),
+    [dialog, setDialog] = useState<DialogKind>(""),
+    [validation, setValidation] = useState<DefinitionProblem[]>([]);
   const { workspace, identity } = useProductWorkspace(),
     members = useMembers(),
     overview = useOverview(),
@@ -109,13 +139,13 @@ function WorkflowEditor({
       ]),
     ).values(),
   ];
+  const latest = history.data?.[0];
   function setDefinition(next: typeof definition) {
     writeDefinition(next);
     setValidation([]);
   }
   function setGraph(graph: WorkflowGraph) {
     setDefinition({ ...definition, graph });
-    setValidation([]);
   }
   function setNode(node: WorkflowNode) {
     setGraph({
@@ -151,117 +181,455 @@ function WorkflowEditor({
         setRevision(result.item.revision);
         setSaved(JSON.stringify(parsed.data));
         setValidation(result.problems);
-        setMessage("");
         return result;
       },
     );
   }
-  const setEdge = (outcome: string, to: string) => {
+  /** Adds steps; in a hand-arranged graph they are placed below the existing steps. */
+  function addSteps(created: WorkflowNode[], at?: Point) {
+    const placed = graph.nodes.flatMap((n) => (n.position ? [n.position] : []));
+    const origin =
+      at ??
+      (placed.length
+        ? {
+            x: Math.min(...placed.map((p) => p.x)),
+            y: Math.max(...placed.map((p) => p.y)) + PLACEMENT_ROW,
+          }
+        : null);
+    const existing = at ? layoutGraph(graph).nodes : null;
+    setGraph({
+      ...graph,
+      nodes: [
+        ...graph.nodes.map((n) =>
+          existing && n.position === null
+            ? {
+                ...n,
+                position: {
+                  x: existing.get(n.id)!.x,
+                  y: existing.get(n.id)!.y,
+                },
+              }
+            : n,
+        ),
+        ...created.map((n, i) => ({
+          ...n,
+          ...(n.kind === "end" && n.outcome === "succeeded"
+            ? {
+                inputs: graph.outputs.map((output) => ({
+                  name: output.name,
+                  from: null,
+                })),
+              }
+            : {}),
+          position: origin
+            ? { x: origin.x + i * PLACEMENT_COLUMN, y: origin.y }
+            : null,
+        })),
+      ],
+    });
+    setSelected(created[0]!.id);
+  }
+  function moveSteps(positions: Map<string, Point>) {
+    setGraph({
+      ...graph,
+      nodes: graph.nodes.map((n) => ({
+        ...n,
+        position: positions.get(n.id) ?? n.position,
+      })),
+    });
+  }
+  /** Dropping an output on an agent adds an input that reads it. */
+  function bindInput(from: OutputRef, to: string, index: number | null) {
+    const target = graph.nodes.find((n) => n.id === to);
+    if (target?.kind === "condition" && target.condition.kind === "output") {
+      const output = findOutput(graph, from);
+      if (output?.type === typeof target.condition.equals)
+        setNode({ ...target, condition: { ...target.condition, ...from } });
+      return;
+    }
+    if (
+      target?.kind === "end" &&
+      target.outcome === "succeeded" &&
+      index !== null
+    ) {
+      const input = target.inputs[index],
+        contract = graph.outputs.find((o) => o.name === input?.name),
+        source = findOutput(graph, from);
+      if (contract && source && sameWorkflowType(contract.type, source.type))
+        setNode({
+          ...target,
+          inputs: target.inputs.map((v, i) =>
+            i === index ? { ...v, from } : v,
+          ),
+        });
+      return;
+    }
+    if (target?.kind !== "agent") {
+      toast("Only agent steps read inputs");
+      return;
+    }
+    if (index !== null && target.inputs[index]) {
+      setNode({
+        ...target,
+        inputs: target.inputs.map((input, i) =>
+          i === index ? { ...input, from } : input,
+        ),
+      });
+      setSelected(to);
+      return;
+    }
+    const taken = new Set(target.inputs.map((i) => i.name));
+    let name = from.output;
+    for (let n = 2; taken.has(name); n++) name = `${from.output}${n}`;
+    setNode({ ...target, inputs: [...target.inputs, { name, from }] });
+    setSelected(to);
+  }
+  function addBranch(from: string, to: string) {
+    if (
+      graph.edges.some(
+        (e) => e.from === from && e.outcome === "branch" && e.to === to,
+      )
+    )
+      return;
+    setGraph({
+      ...graph,
+      edges: [
+        ...graph.edges,
+        { id: crypto.randomUUID(), from, to, outcome: "branch" },
+      ],
+    });
+  }
+  /** A shared connector detaches/reconnects all its wires in one draft edit. */
+  function reconnect(edits: ConnectionEdit[]) {
+    const removed = new Set(
+      edits.flatMap(({ connection }) =>
+        connection.kind === "outcome" ? [connection.edge.id] : [],
+      ),
+    );
+    const replacements = edits.flatMap(({ replacement }) =>
+      replacement?.kind === "outcome" ? [replacement.edge] : [],
+    );
+    const dataEdits = edits.filter(
+      ({ connection }) => connection.kind === "data",
+    );
+    setGraph({
+      ...graph,
+      edges: [
+        ...graph.edges.filter(
+          (e) =>
+            !removed.has(e.id) &&
+            !replacements.some(
+              (next) =>
+                e.from === next.from &&
+                e.outcome === next.outcome &&
+                (e.outcome !== "branch" || e.to === next.to),
+            ),
+        ),
+        ...replacements,
+      ],
+      nodes: graph.nodes.map((n) => {
+        if (
+          n.kind === "agent" ||
+          (n.kind === "end" && n.outcome === "succeeded")
+        ) {
+          const inputs = n.inputs.map((input, index) =>
+            dataEdits.some(
+              ({ connection: c }) =>
+                c.kind === "data" && c.to === n.id && c.index === index,
+            )
+              ? { ...input, from: null }
+              : input,
+          );
+          for (const { replacement: next } of dataEdits) {
+            if (next?.kind !== "data" || next.to !== n.id || !next.input.from)
+              continue;
+            if (next.index >= 0 && inputs[next.index])
+              inputs[next.index] = {
+                ...inputs[next.index]!,
+                from: next.input.from,
+              };
+            else {
+              const taken = new Set(inputs.map((i) => i.name));
+              let name = next.input.name;
+              for (let suffix = 2; taken.has(name); suffix++)
+                name = `${next.input.name}${suffix}`;
+              inputs.push({ name, from: next.input.from });
+            }
+          }
+          return { ...n, inputs };
+        }
+        if (n.kind === "condition" && n.condition.kind === "output") {
+          const detached = dataEdits.some(
+            ({ connection: c }) => c.kind === "data" && c.to === n.id,
+          );
+          const attached = dataEdits.find(
+            ({ replacement: r }) => r?.kind === "data" && r.to === n.id,
+          )?.replacement;
+          const from = attached?.kind === "data" ? attached.input.from : null;
+          if (detached || from)
+            return {
+              ...n,
+              condition: {
+                ...n.condition,
+                ...(from ?? { nodeId: "", output: "" }),
+              },
+            };
+        }
+        return n;
+      }),
+    });
+  }
+  const setEdge = (from: string, outcome: WorkflowOutcome, to: string) => {
     const remaining = graph.edges.filter(
-      (e) => !(e.from === selected && e.outcome === outcome),
+      (e) => !(e.from === from && e.outcome === outcome),
     );
     setGraph({
       ...graph,
       edges: to
-        ? [
-            ...remaining,
-            {
-              id: crypto.randomUUID(),
-              from: selected,
-              to,
-              outcome: outcome as WorkflowGraph["edges"][number]["outcome"],
-            },
-          ]
+        ? [...remaining, { id: crypto.randomUUID(), from, to, outcome }]
         : remaining,
     });
   };
+  function canRemoveStep(id: string) {
+    const n = graph.nodes.find((n) => n.id === id);
+    return (
+      !!n &&
+      n.kind !== "start" &&
+      !(n.kind === "checkpoint" && n.policyIds.length)
+    );
+  }
+  function removeStep(id: string) {
+    const target = graph.nodes.find((n) => n.id === id);
+    if (!target || !canRemoveStep(id)) return;
+    const removed = new Set([
+      id,
+      ...graph.nodes
+        .filter(
+          (n) =>
+            (target.kind === "parallel" && n.id === target.joinId) ||
+            (target.kind === "join" &&
+              n.kind === "parallel" &&
+              n.joinId === target.id),
+        )
+        .map((n) => n.id),
+    ]);
+    setGraph({
+      ...graph,
+      nodes: graph.nodes
+        .filter((n) => !removed.has(n.id))
+        .map((n) => {
+          if (n.kind === "agent" || n.kind === "end")
+            return {
+              ...n,
+              inputs: n.inputs.map((input) =>
+                input.from && removed.has(input.from.nodeId)
+                  ? { ...input, from: null }
+                  : input,
+              ),
+            };
+          if (
+            n.kind === "condition" &&
+            n.condition.kind === "output" &&
+            removed.has(n.condition.nodeId)
+          )
+            return {
+              ...n,
+              condition: { ...n.condition, nodeId: "", output: "" },
+            };
+          return n;
+        }),
+      edges: graph.edges.filter(
+        (e) => !removed.has(e.from) && !removed.has(e.to),
+      ),
+    });
+    setSelected("");
+  }
+  const problemNodes = new Set(problems.map((p) => p.nodeId));
   return (
     <section className="workflow-page">
       {blocker.status === "blocked" && (
-        <Dialog title="Unsaved workflow changes" onClose={blocker.reset}>
-          <p>Save your draft before leaving.</p>
-          <div className="inline-controls">
-            <Button variant="outline" onClick={blocker.reset}>
-              Keep editing
-            </Button>
-            <Button variant="ghost" onClick={blocker.proceed}>
-              Discard changes
-            </Button>
-            <Button
-              disabled={command.pending}
-              onClick={() =>
-                void save().then((result) => {
-                  if (result) blocker.proceed();
-                })
-              }
-            >
-              Save and leave
-            </Button>
-          </div>
+        <Dialog
+          title="Unsaved changes"
+          size="sm"
+          onClose={blocker.reset}
+          footer={
+            <>
+              <Button variant="ghost" onClick={blocker.proceed}>
+                Discard
+              </Button>
+              <Button variant="secondary" onClick={blocker.reset}>
+                Keep editing
+              </Button>
+              <Button
+                disabled={command.pending}
+                onClick={() =>
+                  void save().then((result) => {
+                    if (result) blocker.proceed();
+                  })
+                }
+              >
+                Save and leave
+              </Button>
+            </>
+          }
+        >
+          <p className="wf-dialog-copy">Save your draft before leaving.</p>
+        </Dialog>
+      )}
+      {dialog === "publish" && (
+        <PublishDialog
+          workflowName={definition.name}
+          pending={command.pending}
+          error={command.error}
+          problems={validation}
+          onClose={() => setDialog("")}
+          onPublish={(changelog) =>
+            void command.run(
+              `publish:${revision}:${changelog}`,
+              async (idempotencyKey) => {
+                const result = await client.automation.publish({
+                  organisationId,
+                  id: item.id,
+                  expectedRevision: revision,
+                  changelog,
+                  idempotencyKey,
+                });
+                if (result.kind === "invalid") setValidation(result.problems);
+                else {
+                  toast(`Version ${result.version.number} published`);
+                  setDialog("");
+                  await history.refetch();
+                }
+                return result;
+              },
+            )
+          }
+        />
+      )}
+      {dialog === "history" && (
+        <HistoryDialog
+          workflowName={definition.name}
+          versions={history.data}
+          error={history.isError ? history.error : null}
+          onRetry={() => void history.refetch()}
+          graph={graph}
+          canRestore={canWrite && !dirty}
+          pending={command.pending}
+          onClose={() => setDialog("")}
+          onRestore={(version) =>
+            void command.run(
+              `restore:${revision}:${version.id}`,
+              async (idempotencyKey) => {
+                const result = await client.automation.restore({
+                  organisationId,
+                  id: item.id,
+                  versionId: version.id,
+                  expectedRevision: revision,
+                  idempotencyKey,
+                });
+                const restored = WorkflowDefinitionSchema.parse(
+                  result.definition,
+                );
+                setDefinition(restored);
+                setRevision(result.revision);
+                setSaved(JSON.stringify(restored));
+                setSelected("");
+                setDialog("");
+                toast(`Version ${version.number} restored into your draft`);
+                return result;
+              },
+            )
+          }
+        />
+      )}
+      {dialog === "run" && (
+        <Dialog
+          variant="compose"
+          title="Run workflow"
+          context={definition.name}
+          onClose={() => setDialog("")}
+        >
+          <SimulationPanel
+            item={{ ...item, revision, definition }}
+            items={items}
+            disabled={dirty || command.pending}
+          />
         </Dialog>
       )}
       <ViewHeader
+        breadcrumb={<Link to="/workflows">Workflows</Link>}
         title={definition.name}
+        subtitle={[
+          latest ? `v${latest.number} published` : "Not published",
+          dirty ? "Unsaved changes" : "Draft saved",
+        ].join(" · ")}
         actions={
           <>
             <Popover.Root>
-              <Popover.Trigger className="tab-pill">
+              <Popover.Trigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="wf-validation-trigger"
+                    data-invalid={problems.length ? "" : undefined}
+                  />
+                }
+              >
+                {problems.length ? (
+                  <WarningIcon size={14} />
+                ) : (
+                  <CheckIcon size={14} />
+                )}
                 {problems.length
-                  ? `${problems.length} problems`
-                  : "Valid definition"}
+                  ? `${problems.length} ${problems.length === 1 ? "problem" : "problems"}`
+                  : "Valid"}
               </Popover.Trigger>
               <Popover.Portal>
                 <Popover.Positioner sideOffset={6} align="end">
                   <Popover.Popup
                     aria-label="Workflow validation"
-                    className="validation-popup"
+                    className="wf-validation-popup"
                   >
-                    <div className="context-menu">
-                      {problems.length ? (
-                        problems.map((p, i) => (
-                          <Button
-                            variant="plain"
-                            className="menu-item"
-                            key={i}
-                            onClick={() => {
-                              if (p.nodeId) setSelected(p.nodeId);
-                            }}
-                          >
-                            {p.message}
-                          </Button>
-                        ))
-                      ) : (
-                        <p className="menu-message">Ready to publish</p>
-                      )}
-                    </div>
+                    <ValidationList
+                      problems={problems}
+                      graph={graph}
+                      onSelect={(id) => {
+                        setSelected(id);
+                        setInspectorOpen(true);
+                      }}
+                    />
                   </Popover.Popup>
                 </Popover.Positioner>
               </Popover.Portal>
             </Popover.Root>
             <Button
               variant="ghost"
-              onClick={() => setPanel(panel === "history" ? "" : "history")}
+              size="sm"
+              onClick={() => setDialog("history")}
             >
+              <HistoryIcon size={14} />
               History
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => setPanel(panel === "simulate" ? "" : "simulate")}
-            >
-              Simulate
+            <Button variant="ghost" size="sm" onClick={() => setDialog("run")}>
+              <PlayIcon size={14} />
+              Run
             </Button>
             {canWrite && (
               <>
                 <Button
-                  variant="outline"
+                  variant="secondary"
+                  size="sm"
                   disabled={command.pending || !dirty}
                   onClick={() => void save()}
                 >
-                  Save draft{dirty ? " *" : ""}
+                  Save draft
                 </Button>
                 <Button
+                  size="sm"
                   disabled={dirty || command.pending}
-                  onClick={() => setPanel("publish")}
+                  title={dirty ? "Save your draft first" : undefined}
+                  onClick={() => setDialog("publish")}
                 >
                   Publish
                 </Button>
@@ -270,540 +638,391 @@ function WorkflowEditor({
           </>
         }
       />
-      <div className="workflow-toolbar">
-        <ToggleGroup
-          className="product-tabs"
-          aria-label="Workflow view"
-          value={[view]}
-          onValueChange={(values) => {
-            if (values[0]) setView(values[0]);
-          }}
-        >
-          {[
-            { id: "outline", label: "Outline", icon: List },
-            { id: "graph", label: "Graph", icon: GitBranch },
-          ].map((v) => (
-            <Toggle
-              key={v.id}
-
-              value={v.id}
-              className="tab-pill"
-            >
-              <v.icon size={14} />
-              {v.label}
-            </Toggle>
-          ))}
-        </ToggleGroup>
-        <span className="product-note">
-          {dirty ? "Unsaved changes" : "Draft saved"}
-        </span>
-      </div>
       <CommandError error={command.error} />
-      {message && (
-        <p className="workflow-notice" role="status">
-          {message}
-        </p>
-      )}
-      <div className={`workflow-layout ${panel ? "has-panel" : ""}`}>
-        <div className="workflow-canvas">
-          <div className="workflow-outline-heading">
-            <h2>
-              Steps <span>{graph.nodes.length}</span>
-            </h2>
-            {canWrite && (
-              <Select
-                aria-label="Add step"
-                value=""
-                options={[
-                  { value: "", label: "Add step" },
-                  ...[
-                    "agent",
-                    "checkpoint",
-                    "condition",
-                    "action",
-                    "wait",
-                    "end",
-                  ].map((v) => ({
-                    value: v,
-                    label: v[0]!.toUpperCase() + v.slice(1),
-                  })),
-                ]}
-                onValueChange={(v) => {
-                  if (!v) return;
-                  const node = newNode(v as WorkflowNode["kind"], items);
-                  setGraph({ ...graph, nodes: [...graph.nodes, node] });
-                  setSelected(node.id);
-                }}
-              />
-            )}
-          </div>
-          {view === "outline" ? (
-            <ol className="workflow-outline">
-              {graph.nodes.map((n, index) => (
-                <li key={n.id}>
-                  <Button
-                    variant="plain"
-                    className={`workflow-step ${selected === n.id ? "selected" : ""}`}
-                    onClick={() => setSelected(n.id)}
-                  >
-                    <span className="step-number">{index + 1}</span>
-                    <span>
-                      <strong>{n.name}</strong>
-                      <small>
-                        {n.kind === "checkpoint"
-                          ? n.checkpointKind.replaceAll("_", " ")
-                          : n.kind}
-                        {n.id === graph.entryId ? " · Entry" : ""}
-                      </small>
-                    </span>
-                    {n.kind === "checkpoint" && n.policyIds.length > 0 && (
-                      <LockKeyhole size={13} />
-                    )}
-                    <span className="step-routing">
-                      {graph.edges.filter((e) => e.from === n.id).length}{" "}
-                      outcomes
-                    </span>
-                  </Button>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <WorkflowGraphView
-              graph={graph}
-              selected={selected}
-              onSelect={setSelected}
-            />
-          )}
-          <Disclosure
-            className="workflow-settings"
-            title={<>Workflow settings</>}
+      <div className="wf-stage">
+        <WorkflowGraphView
+          graph={graph}
+          selected={selected}
+          onSelect={setSelected}
+          fullscreen
+          inspectorVisible={inspectorOpen}
+          onInspect={(id) => {
+            setSelected(id);
+            setInspectorOpen(true);
+          }}
+          onRemoveNode={canWrite && !command.pending ? removeStep : undefined}
+          canRemoveNode={canRemoveStep}
+          addStepActions={
+            canWrite && !command.pending
+              ? addableKinds.map((kind) => ({
+                  label: stepKinds[kind].label,
+                  icon: <StepKindIcon kind={kind} size={14} />,
+                  run: (at: Point) => addSteps(newNode(kind, items), at),
+                }))
+              : undefined
+          }
+          controls={
+            <>
+              {canWrite && (
+                <Menu.Root>
+                  <Menu.Trigger render={<Button variant="secondary" size="sm" />}>
+                    <PlusIcon size={14} />
+                    Add step
+                  </Menu.Trigger>
+                  <Menu.Portal>
+                    <Menu.Positioner sideOffset={4} align="end">
+                      <Menu.Popup>
+                        {addableKinds.map((kind) => {
+                          const Icon = stepKinds[kind].icon;
+                          return (
+                            <Menu.Item
+                              key={kind}
+                              onClick={() => addSteps(newNode(kind, items))}
+                            >
+                              <Icon size={14} />
+                              {stepKinds[kind].label}
+                            </Menu.Item>
+                          );
+                        })}
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Portal>
+                </Menu.Root>
+              )}
+            </>
+          }
+          problems={problemNodes}
+          {...(canWrite && !command.pending
+            ? {
+                onConnect: (
+                  from: string,
+                  outcome: WorkflowOutcome,
+                  to: string,
+                ) => {
+                  if (outcome === "branch") addBranch(from, to);
+                  else setEdge(from, outcome, to);
+                  setSelected(from);
+                },
+                onBind: bindInput,
+                onReconnect: reconnect,
+                onMove: moveSteps,
+                onTidy: () =>
+                  setGraph({
+                    ...graph,
+                    nodes: graph.nodes.map((n) => ({
+                      ...n,
+                      position: null,
+                    })),
+                  }),
+              }
+            : {})}
+        />
+        {!inspectorOpen && (
+          <Button
+            className="wf-inspector-toggle"
+            variant="secondary"
+            size="sm"
+            aria-label="Show inspector"
+            onClick={() => setInspectorOpen(true)}
           >
-            <fieldset
-              disabled={!canWrite || command.pending}
-              className="product-form"
-            >
-              <Field label="Workflow name">
-                <Input
-                  aria-label="Workflow name"
-                  value={definition.name}
-                  onChange={(e) =>
-                    setDefinition({ ...definition, name: e.target.value })
-                  }
-                />
-              </Field>
-              <Field label="Description">
-                <Textarea
-                  aria-label="Workflow description"
-                  value={definition.description}
-                  onChange={(e) =>
-                    setDefinition({
-                      ...definition,
-                      description: e.target.value,
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Entry">
-                <Select
-                  aria-label="Entry step"
-                  value={graph.entryId}
-                  options={graph.nodes.map((v) => ({
-                    value: v.id,
-                    label: v.name,
-                  }))}
-                  onValueChange={(entryId) => setGraph({ ...graph, entryId })}
-                />
-              </Field>
-              <LimitFields
-                value={definition.limits}
-                onChange={(limits) => setDefinition({ ...definition, limits })}
-              />
-              <Outputs
-                label="Parameters"
-                value={definition.parameters}
-                onChange={(parameters) =>
-                  setDefinition({ ...definition, parameters })
-                }
-              />
-            </fieldset>
-          </Disclosure>
-        </div>
-        <aside className="workflow-inspector">
-          {node && (
-            <fieldset
-              className="product-form"
-              disabled={!canWrite || command.pending}
-            >
-              <h2>Properties</h2>
-              <NodeFields
-                value={node}
-                onChange={setNode}
-                items={items}
-                graph={graph}
-                members={members.data ?? []}
-                repositories={overview.data?.repositories ?? []}
-              />
-              {node.kind !== "end" && (
-                <fieldset className="product-form">
-                  <legend>Outcomes</legend>
-                  {nodeOutcomes(node).map((outcome) => (
-                    <Field key={outcome} label={outcome.replaceAll("_", " ")}>
-                      <Select
-                        aria-label={`Route ${outcome}`}
-                        value={
-                          graph.edges.find(
-                            (e) => e.from === selected && e.outcome === outcome,
-                          )?.to ?? ""
-                        }
-                        options={[
-                          { value: "", label: "Choose step" },
-                          ...graph.nodes.map((v) => ({
-                            value: v.id,
-                            label: v.name,
-                          })),
-                        ]}
-                        onValueChange={(v) => setEdge(outcome, v)}
-                      />
-                    </Field>
-                  ))}
-                </fieldset>
+            <SidebarIcon size={14} />
+            Inspector
+          </Button>
+        )}
+        {inspectorOpen && (
+          <aside
+            className="wf-inspector"
+            aria-label={node ? "Step properties" : "Workflow settings"}
+          >
+            <div className="wf-inspector-header">
+              {node ? (
+                <StepKindIcon kind={node.kind} size={16} />
+              ) : (
+                <SettingsIcon size={16} />
               )}
-              {!(node.kind === "checkpoint" && node.policyIds.length) && (
-                <Button
-                  variant="ghost"
-                  disabled={
-                    graph.nodes.length === 1 || graph.entryId === node.id
-                  }
-                  onClick={() => {
-                    const nodes = graph.nodes.filter((n) => n.id !== selected);
-                    setGraph({
-                      ...graph,
-                      nodes,
-                      edges: graph.edges.filter(
-                        (e) => e.from !== selected && e.to !== selected,
-                      ),
-                    });
-                    setSelected(nodes[0]!.id);
-                  }}
-                >
-                  <Trash2 size={13} />
-                  Remove step
-                </Button>
-              )}
-            </fieldset>
-          )}
-        </aside>
-        {panel && (
-          <aside className="workflow-side-panel">
-            <div className="panel-heading">
-              <h2>
-                {panel === "publish"
-                  ? "Publish version"
-                  : panel === "history"
-                    ? "Version history"
-                    : "Simulation and dry-run"}
-              </h2>
+              <h2>{node?.name ?? "Workflow settings"}</h2>
               <Button
-                variant="plain"
-                className="icon-button"
-                aria-label="Close panel"
-                onClick={() => setPanel("")}
+                className="ml-auto"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Hide inspector"
+                onClick={() => setInspectorOpen(false)}
               >
-                ×
+                <CloseIcon size={14} />
               </Button>
             </div>
-            {panel === "publish" ? (
-              <Form
-                className="product-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void command.run(
-                    `publish:${revision}:${changelog}`,
-                    async (idempotencyKey) => {
-                      const result = await client.automation.publish({
-                        organisationId,
-                        id: item.id,
-                        expectedRevision: revision,
-                        changelog,
-                        idempotencyKey,
-                      });
-                      if (result.kind === "invalid")
-                        setValidation(result.problems);
-                      else {
-                        setMessage(
-                          `Version ${result.version.number} published`,
-                        );
-                        setPanel("");
-                        setChangelog("");
-                        await history.refetch();
+            <div className="wf-inspector-body">
+              {!node && (
+                <fieldset
+                  disabled={!canWrite || command.pending}
+                  className="wf-form"
+                >
+                  <Field label="Name">
+                    <Input
+                      aria-label="Workflow name"
+                      value={definition.name}
+                      onChange={(e) =>
+                        setDefinition({ ...definition, name: e.target.value })
                       }
-                      return result;
-                    },
-                  );
-                }}
-              >
-                <Field label="Changelog">
-                  <Textarea
-                    aria-label="Changelog"
-                    required
-                    maxLength={20000}
-                    value={changelog}
-                    onChange={(e) => setChangelog(e.target.value)}
-                    rows={5}
+                    />
+                  </Field>
+                  <Field label="Description">
+                    <Textarea
+                      aria-label="Workflow description"
+                      value={definition.description}
+                      onChange={(e) =>
+                        setDefinition({
+                          ...definition,
+                          description: e.target.value,
+                        })
+                      }
+                    />
+                  </Field>
+                  {startNode(graph) && (
+                    <Outputs
+                      label="Required inputs"
+                      value={startNode(graph)!.parameters}
+                      onChange={(parameters) =>
+                        setNode({ ...startNode(graph)!, parameters })
+                      }
+                    />
+                  )}
+                  <Outputs
+                    label="Workflow outputs"
+                    value={graph.outputs}
+                    onChange={(outputs) =>
+                      setGraph({
+                        ...graph,
+                        outputs,
+                        nodes: graph.nodes.map((n) => {
+                          if (n.kind !== "end" || n.outcome !== "succeeded")
+                            return n;
+                          return {
+                            ...n,
+                            inputs: outputs.map((output, index) => {
+                              const previous =
+                                n.inputs.find((i) => i.name === output.name) ??
+                                n.inputs.find(
+                                  (i) => i.name === graph.outputs[index]?.name,
+                                );
+                              const source = previous?.from
+                                ? findOutput(graph, previous.from)
+                                : null;
+                              return {
+                                name: output.name,
+                                from:
+                                  source &&
+                                  sameWorkflowType(output.type, source.type)
+                                    ? previous!.from
+                                    : null,
+                              };
+                            }),
+                          };
+                        }),
+                      })
+                    }
                   />
-                </Field>
-                <Button type="submit" disabled={command.pending || dirty}>
-                  Publish version
-                </Button>
-              </Form>
-            ) : panel === "history" ? (
-              <>
-                {history.isError && (
-                  <QueryFailure
-                    error={history.error}
-                    onRetry={() => void history.refetch()}
+                  <LimitFields
+                    value={definition.limits}
+                    onChange={(limits) =>
+                      setDefinition({ ...definition, limits })
+                    }
                   />
-                )}
-                <div className="version-list">
-                  {history.data?.map((version) => (
-                    <article key={version.id}>
-                      <strong>Version {version.number}</strong>
-                      <small>
-                        {new Date(version.createdAt).toLocaleString()}
-                      </small>
-                      <p>{version.changelog}</p>
-                      <div className="inline-controls">
-                        <Button
-                          variant="ghost"
-                          onClick={() => setCompare(version)}
-                        >
-                          Compare draft
-                        </Button>
-                        {canWrite && (
-                          <Button
-                            variant="ghost"
-                            disabled={dirty || command.pending}
-                            onClick={() =>
-                              void command.run(
-                                `restore:${revision}:${version.id}`,
-                                async (idempotencyKey) => {
-                                  const result =
-                                    await client.automation.restore({
-                                      organisationId,
-                                      id: item.id,
-                                      versionId: version.id,
-                                      expectedRevision: revision,
-                                      idempotencyKey,
-                                    });
-                                  const restored =
-                                    WorkflowDefinitionSchema.parse(
-                                      result.definition,
-                                    );
-                                  setDefinition(restored);
-                                  setRevision(result.revision);
-                                  setSaved(JSON.stringify(restored));
-                                  setSelected(restored.graph.entryId);
-                                  setMessage(
-                                    `Version ${version.number} restored into a new draft`,
-                                  );
-                                  return result;
-                                },
-                              )
-                            }
+                </fieldset>
+              )}
+
+              {node && (
+                <fieldset
+                  className="wf-form"
+                  disabled={!canWrite || command.pending}
+                >
+                  <NodeFields
+                    value={node}
+                    onChange={setNode}
+                    items={items}
+                    graph={graph}
+                    members={members.data ?? []}
+                    repositories={overview.data?.repositories ?? []}
+                  />
+                  {node.kind === "parallel" && (
+                    <div
+                      className="wf-form wf-outcomes"
+                      role="group"
+                      aria-label="Branches"
+                    >
+                      <h3>Branches</h3>
+                      {graph.edges
+                        .filter(
+                          (e) => e.from === node.id && e.outcome === "branch",
+                        )
+                        .map((edge, index) => (
+                          <div
+                            className="inline-controls wf-binding"
+                            key={edge.id}
                           >
-                            Restore draft
-                          </Button>
-                        )}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-                {history.data?.length === 0 && (
-                  <p className="product-note">No published versions</p>
-                )}
-                {compare && <VersionDiff version={compare} graph={graph} />}
-              </>
-            ) : (
-              <SimulationPanel
-                item={{ ...item, revision, definition }}
-                items={items}
-                disabled={dirty || command.pending}
-              />
-            )}
+                            <Select
+                              aria-label={`Branch ${index + 1}`}
+                              value={edge.to}
+                              options={graph.nodes
+                                .filter(
+                                  (v) => v.id !== node.id && v.kind !== "start",
+                                )
+                                .map((v) => ({ value: v.id, label: v.name }))}
+                              onValueChange={(to) =>
+                                setGraph({
+                                  ...graph,
+                                  edges: graph.edges.map((e) =>
+                                    e.id === edge.id ? { ...e, to } : e,
+                                  ),
+                                })
+                              }
+                            />
+                            <Button
+                              variant="plain"
+                              type="button"
+                              className="icon-button"
+                              aria-label={`Remove branch ${index + 1}`}
+                              onClick={() =>
+                                setGraph({
+                                  ...graph,
+                                  edges: graph.edges.filter(
+                                    (e) => e.id !== edge.id,
+                                  ),
+                                })
+                              }
+                            >
+                              ×
+                            </Button>
+                          </div>
+                        ))}
+                      <Select
+                        aria-label="Add branch"
+                        value=""
+                        disabled={
+                          graph.edges.filter(
+                            (e) => e.from === node.id && e.outcome === "branch",
+                          ).length >= MAX_PARALLEL_BRANCHES
+                        }
+                        options={[
+                          { value: "", label: "Add branch…" },
+                          ...graph.nodes
+                            .filter(
+                              (v) =>
+                                v.id !== node.id &&
+                                v.kind !== "start" &&
+                                !graph.edges.some(
+                                  (e) =>
+                                    e.from === node.id &&
+                                    e.outcome === "branch" &&
+                                    e.to === v.id,
+                                ),
+                            )
+                            .map((v) => ({ value: v.id, label: v.name })),
+                        ]}
+                        onValueChange={(to) => to && addBranch(node.id, to)}
+                      />
+                    </div>
+                  )}
+                  {node.kind !== "end" && node.kind !== "parallel" && (
+                    <div
+                      className="wf-form wf-outcomes"
+                      role="group"
+                      aria-label="Routes"
+                    >
+                      <h3>Routes</h3>
+                      {nodeOutcomes(node).map((outcome) => (
+                        <Field
+                          key={outcome}
+                          label={outcome.replaceAll("_", " ")}
+                        >
+                          <Select
+                            aria-label={`Route ${outcome}`}
+                            value={
+                              graph.edges.find(
+                                (e) =>
+                                  e.from === selected && e.outcome === outcome,
+                              )?.to ?? ""
+                            }
+                            options={[
+                              { value: "", label: "Choose step" },
+                              ...graph.nodes
+                                .filter((v) => v.kind !== "start")
+                                .map((v) => ({
+                                  value: v.id,
+                                  label: v.name,
+                                })),
+                            ]}
+                            onValueChange={(v) => setEdge(selected, outcome, v)}
+                          />
+                        </Field>
+                      ))}
+                    </div>
+                  )}
+                  {canRemoveStep(node.id) && (
+                    <Button
+                      variant="ghost"
+                      className="wf-remove"
+                      onClick={() => {
+                        removeStep(node.id);
+                      }}
+                    >
+                      <TrashIcon size={14} />
+                      {node.kind === "parallel" || node.kind === "join"
+                        ? "Remove parallel and join"
+                        : "Remove step"}
+                    </Button>
+                  )}
+                </fieldset>
+              )}
+            </div>
           </aside>
         )}
       </div>
     </section>
   );
 }
-function VersionDiff({
-  version,
+
+/** Problems grouped by the step they belong to; rows jump to that step. */
+function ValidationList({
+  problems,
   graph,
-}: {
-  version: WorkflowVersion;
-  graph: WorkflowGraph;
-}) {
-  const previous = version.definition.graph;
-  return (
-    <section className="version-diff">
-      <h3>Version {version.number} → draft</h3>
-      {graph.nodes.map((node) => {
-        const prior = previous.nodes.find((v) => v.id === node.id);
-        return !prior || JSON.stringify(prior) !== JSON.stringify(node) ? (
-          <p key={node.id}>
-            {prior ? "Changed" : "Added"}: {node.name}
-          </p>
-        ) : null;
-      })}
-      {previous.nodes
-        .filter((node) => !graph.nodes.some((v) => v.id === node.id))
-        .map((node) => (
-          <p key={node.id}>Removed: {node.name}</p>
-        ))}
-      <p>
-        Routes: {previous.edges.length} → {graph.edges.length}
-      </p>
-      <Disclosure title={<>Compare definitions</>}>
-        <pre>{JSON.stringify(version.definition, null, 2)}</pre>
-        <pre>{JSON.stringify(graph, null, 2)}</pre>
-      </Disclosure>
-    </section>
-  );
-}
-export function WorkflowGraphView({
-  graph,
-  selected,
   onSelect,
 }: {
+  problems: DefinitionProblem[];
   graph: WorkflowGraph;
-  selected: string;
   onSelect: (id: string) => void;
 }) {
-  const { positions, width, height } = graphLayout(graph);
-  const [zoom, setZoom] = useState(1),
-    viewport = useRef<HTMLDivElement>(null);
+  if (!problems.length)
+    return (
+      <p className="wf-validation-ok">
+        <CheckIcon size={14} />
+        Ready to publish
+      </p>
+    );
+  const groups = new Map<string | null, DefinitionProblem[]>();
+  for (const p of problems)
+    groups.set(p.nodeId, [...(groups.get(p.nodeId) ?? []), p]);
   return (
-    <div>
-      <div className="graph-controls">
-        <Button
-          variant="plain"
-          className="icon-button"
-          aria-label="Zoom out"
-          onClick={() => setZoom((v) => Math.max(0.01, v / 1.2))}
-        >
-          −
-        </Button>
-        <span>{Math.round(zoom * 100)}%</span>
-        <Button
-          variant="plain"
-          className="icon-button"
-          aria-label="Zoom in"
-          onClick={() => setZoom((v) => Math.min(1.5, v * 1.2))}
-        >
-          +
-        </Button>
-        <Button
-          variant="plain"
-          className="tab-pill"
-          onClick={() =>
-            setZoom(
-              Math.min(
-                1,
-                ((viewport.current?.clientWidth ?? width) - 20) / width,
-              ),
-            )
-          }
-        >
-          Fit
-        </Button>
-      </div>
-      <div ref={viewport} className="workflow-graph-scroll">
-        <div style={{ width: width * zoom, height: height * zoom }}>
-          <div
-            className="workflow-graph-surface"
-            style={{
-              width,
-              height,
-              transform: `scale(${zoom})`,
-              transformOrigin: "top left",
-            }}
-          >
-            <svg width={width} height={height} aria-hidden="true">
-              <defs>
-                <marker
-                  id="workflow-arrow"
-                  viewBox="0 0 10 10"
-                  refX="9"
-                  refY="5"
-                  markerWidth="5"
-                  markerHeight="5"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
-                </marker>
-              </defs>
-              {graph.edges.map((e, index) => {
-                const from = positions.get(e.from),
-                  to = positions.get(e.to);
-                if (!from || !to) return null;
-                const x = from.x + 220,
-                  y = from.y + 33,
-                  tx = to.x,
-                  ty = to.y + 33,
-                  forward = tx > x;
-                const lane = 24 + (index % 5) * 12;
-                const d = forward
-                  ? `M ${x} ${y} C ${x + 50} ${y},${tx - 50} ${ty},${tx} ${ty}`
-                  : `M ${x} ${y} C ${x + lane} ${y},${x + lane} ${from.y - lane},${x} ${from.y - lane} L ${tx - lane} ${from.y - lane} C ${tx - lane} ${from.y - lane},${tx - lane} ${ty},${tx} ${ty}`;
-                return (
-                  <g
-                    key={e.id}
-                    className={
-                      e.from === selected
-                        ? "graph-connection selected"
-                        : "graph-connection"
-                    }
-                  >
-                    <path d={d} fill="none" markerEnd="url(#workflow-arrow)" />
-                    <text
-                      className={
-                        e.from === selected
-                          ? "graph-edge-label"
-                          : "graph-edge-label-muted"
-                      }
-                      x={forward ? (x + tx) / 2 : x + 5}
-                      y={forward ? (y + ty) / 2 - 7 : from.y - lane - 5}
-                    >
-                      {e.outcome.replaceAll("_", " ")}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-            {graph.nodes.map((n) => {
-              const position = positions.get(n.id)!;
-              return (
-                <Button
-                  variant="plain"
-                  key={n.id}
-                  style={{ left: position.x, top: position.y, width: 220 }}
-                  className={`workflow-step graph-positioned-node ${selected === n.id ? "selected" : ""}`}
-                  onClick={() => onSelect(n.id)}
-                >
-                  <GitBranch size={14} />
-                  <span>
-                    <strong>{n.name}</strong>
-                    <small>
-                      {n.kind}
-                      {n.id === graph.entryId ? " · Entry" : ""}
-                    </small>
-                  </span>
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+    <div className="wf-validation">
+      {[...groups].map(([nodeId, list]) => {
+        const target = graph.nodes.find((n) => n.id === nodeId);
+        return (
+          <section key={nodeId ?? "workflow"}>
+            <h3>{target?.name ?? "Workflow"}</h3>
+            {list.map((p, i) => (
+              <Button
+                key={i}
+                variant="plain"
+                className="wf-problem"
+                disabled={!target}
+                onClick={() => target && onSelect(target.id)}
+              >
+                {p.message}
+              </Button>
+            ))}
+          </section>
+        );
+      })}
     </div>
   );
 }

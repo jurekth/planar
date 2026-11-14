@@ -27,14 +27,14 @@ export function ConfirmDialog({
     >
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="dialog-backdrop" />
-        <AlertDialog.Popup className="app-dialog">
+        <AlertDialog.Popup className="app-dialog" data-size="sm">
           <div className="confirmation-body">
             <AlertDialog.Title>{title}</AlertDialog.Title>
             <AlertDialog.Description>{description}</AlertDialog.Description>
             {children}
           </div>
           <footer className="dialog-footer">
-            <AlertDialog.Close render={<Button variant="outline" />}>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
               Cancel
             </AlertDialog.Close>
             <Button disabled={pending} onClick={onConfirm}>

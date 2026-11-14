@@ -1,5 +1,6 @@
 import { Button } from "@newfront/ui/components/button";
 import { Menu } from "@newfront/ui/components/primitives";
+import { LogOutIcon } from "@newfront/ui/components/icons";
 import { useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -43,6 +44,7 @@ export function SignOutButton({ menu = false }: { menu?: boolean }) {
           disabled={pending}
           onClick={() => void signOut()}
         >
+          <LogOutIcon />
           {pending ? "Signing out…" : "Sign out"}
         </Menu.Item>
       ) : (

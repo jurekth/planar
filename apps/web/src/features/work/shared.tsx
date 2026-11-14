@@ -1,15 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import {
-  Circle,
-  CircleCheck,
-  CircleDashed,
-  CircleX,
-  SignalLow,
-  SignalMedium,
-  SignalHigh,
-  Minus,
-  AlertCircle,
-} from "lucide-react";
+import { PriorityIcon } from "@newfront/ui/components/icons";
+import { IssueStatusIcon } from "@newfront/ui/components/indicators";
 import { issueStatusLabels, type Configuration } from "@newfront/domain";
 import type { Issue } from "@/utils/orpc";
 import { MultiSelect } from "@newfront/ui/components/multi-select";
@@ -21,29 +12,16 @@ export function CommandError({ error }: { error: string }) {
   ) : null;
 }
 export function StatusIcon({ status }: { status: Issue["status"] }) {
-  const Icon = {
-    backlog: CircleDashed,
-    active: Circle,
-    done: CircleCheck,
-    canceled: CircleX,
-  }[status];
-  return (
-    <Icon size={14} className={`issue-status-icon issue-status-${status}`} />
-  );
+  return <IssueStatusIcon status={status} label={issueStatusLabels[status]} />;
 }
 export function TagIcon({ item }: { item: Configuration }) {
   const d = item.definition;
   if (d.kind !== "tag") return null;
-  if (d.presentation.kind === "priority") {
-    const Icon =
-      [Minus, SignalLow, SignalMedium, SignalHigh, AlertCircle][
-        d.presentation.level
-      ] ?? Minus;
-    return <Icon size={13} aria-label={`Priority ${d.presentation.level}`} />;
-  }
-  return d.presentation.color ? (
-    <i style={{ background: d.presentation.color }} />
-  ) : null;
+  if (d.presentation.kind === "priority")
+    return <PriorityIcon level={d.presentation.level} size={13} aria-hidden />;
+  return (
+    <i style={{ background: d.presentation.color ?? "var(--text-tertiary)" }} />
+  );
 }
 export function TagLabel({ item }: { item: Configuration }) {
   if (item.definition.kind !== "tag") return null;
@@ -53,6 +31,20 @@ export function TagLabel({ item }: { item: Configuration }) {
       {item.definition.name}
     </span>
   );
+}
+export function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+export function formatShortDate(value: Date | string) {
+  return new Date(value).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
 }
 export function IssueRows({
   issues,
@@ -65,40 +57,57 @@ export function IssueRows({
 }) {
   return (
     <div className="product-list">
-      {issues.map((issue) => (
-        <Link
-          className="product-row issue-row"
-          key={issue.id}
-          to="/issue/$issueId"
-          params={{ issueId: issue.id }}
-        >
-          <StatusIcon status={issue.status} />
-          <span className="issue-row-title">{issue.title}</span>
-          {showTags && (
-            <span className="issue-row-tags">
-              {issue.tagIds.slice(0, 3).map((id) => {
-                const tag = configuration.find((t) => t.id === id);
-                return tag ? <TagLabel key={id} item={tag} /> : null;
-              })}
-              {issue.tagIds.length > 3 && (
-                <span
-                  title={issue.tagIds
-                    .map(
-                      (id) =>
-                        configuration.find((t) => t.id === id)?.definition.name,
-                    )
-                    .join(", ")}
-                >
-                  +{issue.tagIds.length - 3}
-                </span>
-              )}
-            </span>
-          )}
-          <span className="product-note">
-            {issueStatusLabels[issue.status]}
-          </span>
-        </Link>
-      ))}
+      {issues.map((issue) => {
+        const tags = issue.tagIds
+          .map((id) => configuration.find((t) => t.id === id))
+          .filter((tag): tag is Configuration => !!tag);
+        return (
+          <Link
+            className="product-row issue-row"
+            key={issue.id}
+            to="/issue/$issueId"
+            params={{ issueId: issue.id }}
+          >
+            <StatusIcon status={issue.status} />
+            <span className="issue-row-title">{issue.title}</span>
+            {showTags && tags.length > 0 && (
+              <span className="issue-row-tags">
+                {tags.slice(0, 3).map((tag) => (
+                  <TagLabel key={tag.id} item={tag} />
+                ))}
+                {tags.length > 3 && (
+                  <span
+                    className="tag-label"
+                    title={tags
+                      .slice(3)
+                      .map((tag) => tag.definition.name)
+                      .join(", ")}
+                  >
+                    +{tags.length - 3}
+                  </span>
+                )}
+              </span>
+            )}
+            {issue.assigneeName && (
+              <span
+                className="avatar-chip"
+                role="img"
+                aria-label={`Assigned to ${issue.assigneeName}`}
+                title={issue.assigneeName}
+              >
+                {initials(issue.assigneeName)}
+              </span>
+            )}
+            <time
+              className="issue-row-date"
+              dateTime={new Date(issue.updatedAt).toISOString()}
+              title={`Updated ${new Date(issue.updatedAt).toLocaleString()}`}
+            >
+              {formatShortDate(issue.updatedAt)}
+            </time>
+          </Link>
+        );
+      })}
     </div>
   );
 }

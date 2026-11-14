@@ -15,7 +15,6 @@
     "@base-ui/react": "catalog:",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
-    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

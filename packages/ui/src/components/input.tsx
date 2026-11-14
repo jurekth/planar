@@ -7,8 +7,8 @@ export function Input({
 }: Primitive.Props & { variant?: "default" | "title" }) {
   return (
     <Primitive
-      {...props}
       data-autofocus={props.autoFocus || undefined}
+      {...props}
       data-slot="input"
       data-variant={variant}
       className={stateClassName("ui-input", className)}

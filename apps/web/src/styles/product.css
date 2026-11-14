@@ -4,44 +4,18 @@
     margin-inline: auto;
     padding: var(--space-6);
   }
-  .product-panel {
-    padding-block: var(--space-6);
-    border-bottom: var(--border-width) solid var(--border);
-    overflow-wrap: anywhere;
-  }
-  .product-panel:first-child {
-    padding-top: 0;
-  }
-  .product-panel h2,
   .product-content h2 {
     font-size: var(--text-regular);
     font-weight: var(--weight-semibold);
     margin-bottom: var(--space-4);
   }
-  .product-panel h3,
   .product-content h3 {
     font-size: var(--text-small);
     font-weight: var(--weight-medium);
     margin: var(--space-5) 0 var(--space-3);
   }
-  .product-panel p {
-    line-height: var(--line-body);
-    margin-bottom: var(--space-3);
-  }
-  .product-panel ul,
-  .product-panel ol {
-    padding-left: var(--space-5);
-    margin-bottom: var(--space-4);
-  }
-  .product-panel ul {
-    list-style: disc;
-  }
-  .product-panel ol {
-    list-style: decimal;
-  }
   .product-note,
-  .product-row small,
-  .member-row small {
+  .product-row small {
     color: var(--muted-foreground);
     font-size: var(--text-mini);
     line-height: var(--line-body);
@@ -66,9 +40,7 @@
   .product-actions,
   .inline-controls,
   .product-preview-bar,
-  .activity-row,
-  .product-row,
-  .member-row {
+  .product-row {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -99,7 +71,8 @@
     align-items: center;
     padding: 0 var(--space-2);
     min-height: var(--space-5);
-    border: var(--border-width) solid var(--input);
+    border: 0;
+    background: var(--secondary);
     border-radius: var(--radius-pill);
     color: var(--muted-foreground);
     font-size: var(--text-micro);
@@ -114,12 +87,7 @@
   }
   .product-row {
     justify-content: space-between;
-    min-height: var(--row-height);
-    padding: var(--space-3) var(--space-6);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-  .product-row:hover {
-    background: var(--muted);
+    padding-block: var(--space-3);
   }
   .product-row > span:first-child {
     min-width: 0;
@@ -129,19 +97,8 @@
     display: block;
     margin-top: var(--space-1);
   }
-  .product-settings {
-    max-width: var(--content-width);
-    padding: var(--space-12) var(--space-6);
-  }
-  .product-settings > .product-panel {
-    margin-bottom: var(--space-5);
-  }
-  .product-settings > .product-panel > h2 {
-    font-size: var(--text-section);
-    letter-spacing: var(--tracking-title);
-  }
   .product-banner {
-    border: var(--border-width) solid var(--input);
+    border: 0;
     padding: var(--space-3) var(--space-4);
     background: var(--muted);
     border-radius: var(--radius);
@@ -171,45 +128,18 @@
     gap: var(--space-3);
     margin-top: var(--space-3);
   }
-  .member-row {
-    padding-block: var(--space-4);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-  .member-row > span:first-child {
-    flex: 1;
-    min-width: 0;
-  }
-  .member-row small {
-    display: block;
-  }
-  .activity-row,
   .publication-row,
-  .issue-comment,
   .check-row {
     padding-block: var(--space-4);
     border-bottom: var(--border-width) solid var(--border);
-  }
-  .activity-row {
-    justify-content: space-between;
   }
   .publication-row > * {
     display: block;
     margin-bottom: var(--space-2);
   }
-  .issue-comment > div {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-  .issue-comment time,
-  .activity-row time,
   .publication-row time {
     color: var(--muted-foreground);
     font-size: var(--text-mini);
-  }
-  .issue-comment p {
-    margin-block: var(--space-3);
   }
   .operation-details {
     max-height: 600px;
@@ -224,88 +154,11 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .issue-detail {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--inspector-width);
-    min-height: calc(100dvh - var(--header-height) - var(--space-4));
-  }
-  .issue-main {
-    width: 100%;
-    max-width: 850px;
-    padding: var(--space-12);
-    margin: 0 auto;
-    min-width: 0;
-  }
-  .issue-main h1 {
-    font-size: var(--text-title);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-title);
-    line-height: 1.4;
-    margin-bottom: var(--space-6);
-    overflow-wrap: anywhere;
-  }
-  .issue-main h2 {
-    font-size: var(--text-small);
-    font-weight: var(--weight-medium);
-    margin: var(--space-8) 0 var(--space-4);
-  }
-  .issue-main p {
-    line-height: var(--line-body);
-    overflow-wrap: anywhere;
-  }
-  .issue-properties {
-    min-width: 0;
-    padding: var(--space-6) var(--space-5);
-    border-left: var(--border-width) solid var(--border);
-  }
-  .issue-properties h2,
   .workflow-inspector h2 {
     margin-bottom: var(--space-5);
     color: var(--muted-foreground);
     font-size: var(--text-mini);
     font-weight: var(--weight-medium);
-  }
-  .issue-properties > label {
-    display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-    font-size: var(--text-mini);
-    color: var(--muted-foreground);
-  }
-  .issue-properties .ui-select-trigger {
-    border-color: transparent;
-    background: transparent;
-    padding-inline: var(--space-1);
-  }
-  .issue-properties .ui-select-trigger:hover {
-    background: var(--muted);
-  }
-  .issue-properties hr {
-    margin-block: var(--space-5);
-    border: 0;
-    height: var(--border-width);
-    background: var(--border);
-  }
-  .issue-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: var(--space-5) 0 var(--space-3);
-  }
-  .tag-label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--muted-foreground);
-    font-size: var(--text-mini);
-    white-space: nowrap;
-  }
-  .tag-label i {
-    width: 7px;
-    height: 7px;
-    border-radius: var(--radius-pill);
   }
   .tag-picker {
     width: 270px;
@@ -326,69 +179,78 @@
   .tag-picker-trigger {
     justify-content: space-between;
   }
-  .issue-row {
-    display: flex;
+  .collection-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--control-height);
+    padding-inline: var(--space-2);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+  .collection-label > svg,
+  .collection-count {
+    color: var(--muted-foreground);
+  }
+  .collection-count {
+    font-size: var(--text-mini);
+    font-variant-numeric: tabular-nums;
+  }
+  .collection-columns {
+    display: grid;
+    grid-template-columns: 1fr 72px 28px;
     align-items: center;
     gap: var(--space-3);
-    min-height: var(--row-height);
-    padding: var(--space-2) var(--space-6);
-    border-bottom: var(--border-width) solid var(--border);
-    font-size: var(--text-small);
-  }
-  .issue-row:hover {
-    background: var(--muted);
-  }
-  .issue-row-title {
+    min-height: var(--group-height);
+    margin-inline: var(--row-inset);
+    padding-inline: var(--row-padding);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
     font-weight: var(--weight-medium);
-    flex: 1;
-    min-width: 100px;
+    border-bottom: var(--border-width) solid var(--border);
+  }
+  .collection-columns > span:nth-child(2) {
+    text-align: right;
+  }
+  .resource-icon {
+    display: grid;
+    place-items: center;
+    width: var(--space-8);
+    height: var(--space-8);
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    background: var(--muted);
+    border: 0;
+    border-radius: var(--radius-sm);
+  }
+  .resource-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .issue-row-tags {
-    display: flex;
-    gap: var(--space-3);
-    max-width: 45%;
-    overflow: hidden;
-  }
-  .issue-status-icon {
+  .resource-date {
+    width: 72px;
     flex-shrink: 0;
-    color: var(--text-tertiary);
-  }
-  .issue-status-active,
-  .issue-status-done {
-    color: var(--primary);
-  }
-  .issue-activity {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    font-size: var(--text-mini);
-    padding-block: var(--space-3);
-  }
-  .issue-activity small {
+    text-align: right;
     color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    white-space: nowrap;
   }
-  .issue-workflows {
-    padding-bottom: var(--space-5);
-    border-bottom: var(--border-width) solid var(--border);
+  .resource-menu-space {
+    width: 28px;
+    flex-shrink: 0;
   }
-  .configuration-list {
-    padding-inline: var(--space-6);
+  .menu-destructive {
+    color: var(--destructive);
   }
   .automation-row {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: var(--row-height);
-    padding: var(--space-3) var(--space-2);
-    border-bottom: var(--border-width) solid var(--border);
+    min-height: 64px;
+    padding-block: var(--space-3);
     font-size: var(--text-small);
     text-align: left;
-  }
-  .automation-row:hover {
-    background: var(--muted);
   }
   .automation-row-info {
     flex: 1;
@@ -398,38 +260,51 @@
     gap: var(--space-1);
   }
   .automation-row-info > a {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-weight: var(--weight-medium);
+    align-self: flex-start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .automation-row-info > span {
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .automation-row button {
     flex-shrink: 0;
   }
-  .attention-row {
-    width: 100%;
-    padding: var(--space-4) var(--space-6);
+  .catalogue-page[data-kind="tag"] .automation-row {
+    min-height: var(--row-height);
+    padding-block: var(--space-2);
+  }
+  .catalogue-page[data-kind="tag"] .resource-icon,
+  .catalogue-page[data-kind="tag"] .resource-date,
+  .catalogue-page[data-kind="tag"] .collection-columns > span:nth-child(2) {
+    display: none;
+  }
+  .catalogue-page[data-kind="tag"] .collection-columns {
+    grid-template-columns: 1fr 28px;
+  }
+  .catalogue-page[data-kind="tag"] .configuration-group {
+    min-height: var(--group-height);
+  }
+  .configuration-group .automation-row-info {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .automation-row-info > .product-note:empty {
+    display: none;
+  }
+  .catalogue-page[data-kind="tag"] .tag-label {
+    color: var(--foreground);
+    font-size: var(--text-small);
   }
   .trigger-sentence {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2);
-  }
-  .tag-flow-row {
-    padding-block: var(--space-5);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-  .tag-flow-row h2 {
-    font-weight: var(--weight-medium);
-    margin-bottom: var(--space-2);
-  }
-  .tag-flow-row p {
-    margin-block: var(--space-1);
   }
   .reset-definitions {
     max-height: 45vh;
@@ -464,7 +339,7 @@
     grid-template-columns: minmax(300px, 1fr) var(--inspector-width) 320px;
   }
   .workflow-canvas {
-    padding: var(--space-6);
+    padding: var(--space-4) var(--space-2);
     min-width: 0;
   }
   .workflow-outline-heading {
@@ -472,7 +347,9 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    margin-bottom: var(--space-5);
+    min-height: var(--group-height);
+    padding: 0 var(--space-4);
+    margin-bottom: var(--space-2);
   }
   .workflow-outline-heading h2 {
     display: flex;
@@ -493,9 +370,10 @@
     align-items: center;
     gap: var(--space-3);
     width: 100%;
-    min-height: 58px;
-    padding: var(--space-3);
-    border: var(--border-width) solid transparent;
+    min-height: 60px;
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    background: var(--secondary);
     border-radius: var(--radius-sm);
     text-align: left;
     font-size: var(--text-small);
@@ -504,12 +382,41 @@
     background: var(--muted);
   }
   .workflow-step.selected {
-    background: var(--muted);
-    border-color: var(--input);
+    background: color-mix(in srgb, var(--primary) 14%, var(--secondary));
   }
   .workflow-step strong {
     display: block;
     font-weight: var(--weight-medium);
+  }
+  .step-type-icon {
+    display: grid;
+    place-items: center;
+    width: var(--space-7);
+    height: var(--space-7);
+    border-radius: var(--radius-sm);
+    border: 0;
+    background: var(--background);
+    color: var(--muted-foreground);
+    flex-shrink: 0;
+  }
+  .step-type-agent {
+    color: var(--primary);
+  }
+  .step-label {
+    min-width: 0;
+  }
+  .step-label strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .step-entry {
+    font-size: var(--text-micro);
+    color: var(--muted-foreground);
+    padding-inline: 6px;
+    border: 0;
+    background: var(--secondary);
+    border-radius: var(--radius-xs);
   }
   .workflow-step small {
     display: block;
@@ -518,11 +425,16 @@
     margin-top: var(--space-1);
   }
   .step-number {
-    color: var(--text-tertiary);
-    width: var(--space-5);
+    color: var(--muted-foreground);
+    width: var(--space-4);
+    flex-shrink: 0;
+    font-size: var(--text-mini);
     font-variant-numeric: tabular-nums;
   }
   .step-routing {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
     margin-left: auto;
     color: var(--muted-foreground);
     font-size: var(--text-micro);
@@ -534,6 +446,45 @@
     border-left: var(--border-width) solid var(--border);
     min-width: 0;
   }
+  .workflow-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .draft-state {
+    margin-right: var(--space-3);
+    white-space: nowrap;
+  }
+  .workflow-toolbar-actions .ui-button[aria-pressed="true"] {
+    background: var(--secondary);
+    color: var(--foreground);
+  }
+  .workflow-inspector .inspector-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0 0 var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+  .inspector-heading span {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-normal);
+  }
+  .workflow-inspector .product-form {
+    gap: var(--space-3);
+  }
+  .workflow-inspector .product-form > fieldset {
+    margin-top: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--border);
+  }
+  .workflow-inspector legend {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-mini);
+    color: var(--muted-foreground);
+  }
   .workflow-inspector fieldset {
     min-width: 0;
   }
@@ -541,7 +492,7 @@
     background: var(--card);
   }
   .workflow-settings {
-    margin-top: var(--space-6);
+    margin: var(--space-5) var(--space-4) 0;
     padding-top: var(--space-4);
     border-top: var(--border-width) solid var(--border);
     font-size: var(--text-mini);
@@ -602,7 +553,7 @@
   .workflow-graph-scroll {
     overflow: auto;
     max-height: 70vh;
-    border: var(--border-width) solid var(--border);
+    border: 0;
     border-radius: var(--radius);
     background: var(--card);
   }
@@ -616,10 +567,10 @@
   }
   .graph-positioned-node {
     position: absolute;
-    border: var(--border-width) solid var(--input);
+    border: 0;
     border-radius: var(--radius);
     box-shadow: var(--shadow-surface);
-    background: var(--background);
+    background: var(--secondary);
   }
   .graph-connection {
     color: var(--muted-foreground);
@@ -670,16 +621,12 @@
     font-size: var(--text-mini);
     line-height: var(--line-body);
     padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
+    border: 0;
+    background: var(--secondary);
     border-radius: var(--radius-sm);
   }
   .simulation-result p + p {
     margin-top: var(--space-2);
-  }
-  .project-description {
-    max-width: 900px;
-    padding: var(--space-6);
-    line-height: var(--line-body);
   }
   .review-revision {
     display: flex;
@@ -710,94 +657,6 @@
   .run-steps [aria-current="step"] {
     color: var(--foreground);
     font-weight: var(--weight-medium);
-  }
-  .source-grid {
-    padding: 0 var(--space-6);
-  }
-  .source-card {
-    display: grid;
-    grid-template-columns: minmax(180px, 1fr) minmax(120px, 1fr) auto;
-    align-items: center;
-    gap: var(--space-6);
-    padding: var(--space-4) var(--space-2);
-  }
-  .source-card:first-child {
-    padding-top: var(--space-4);
-  }
-  .source-card .product-actions,
-  .source-card p {
-    margin: 0;
-  }
-  .source-card h2 {
-    margin-bottom: var(--space-1);
-  }
-  .source-card-heading {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .source-mark {
-    color: var(--muted-foreground);
-  }
-  .source-choices {
-    border: var(--border-width) solid var(--input);
-    border-radius: var(--radius-sm);
-    padding: var(--space-3);
-    max-height: 180px;
-    overflow: auto;
-  }
-  .source-choices label {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-2);
-    padding-block: var(--space-2);
-  }
-  .repository-browser {
-    padding: 0 var(--space-6) var(--space-8);
-  }
-  .repository-navigation {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--space-16);
-  }
-  .repository-breadcrumbs {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: var(--space-2) 0 var(--space-4);
-  }
-  .repository-breadcrumbs > span {
-    display: inline-flex;
-    gap: var(--space-2);
-  }
-  .repository-breadcrumbs > span > :first-child {
-    color: var(--text-tertiary);
-  }
-  .repository-file-list {
-    border-block: var(--border-width) solid var(--border);
-  }
-  .repository-file-row {
-    border-bottom: var(--border-width) solid var(--border);
-  }
-  .repository-file-row:last-child {
-    border: 0;
-  }
-  .repository-file-row > a,
-  .repository-file-row > span {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: var(--row-height);
-    padding: var(--space-2);
-  }
-  .repository-file-row a:hover {
-    background: var(--muted);
-  }
-  .repository-file-row svg {
-    color: var(--muted-foreground);
   }
   .repository-source {
     overflow: auto;
@@ -877,7 +736,7 @@
     border-collapse: collapse;
   }
   .repository-markdown :is(th, td) {
-    border: var(--border-width) solid var(--input);
+    border-bottom: var(--border-width) solid var(--border);
     padding: var(--space-2) var(--space-3);
   }
   .shiki,
@@ -889,7 +748,8 @@
     color: var(--shiki-dark);
   }
   .diff-file {
-    border: var(--border-width) solid var(--border);
+    border: 0;
+    background: var(--secondary);
     border-radius: var(--radius);
     overflow: hidden;
   }
@@ -939,19 +799,6 @@
       grid-column: 1/-1;
       border-top: var(--border-width) solid var(--border);
     }
-    .issue-main {
-      padding: var(--space-8);
-    }
-    .source-card {
-      grid-template-columns: 1fr auto;
-    }
-    .source-card > p {
-      grid-column: 1;
-    }
-    .source-card .product-actions {
-      grid-column: 2;
-      grid-row: 1/3;
-    }
   }
   @media (max-width: 900px) {
     .catalogue-with-panel {
@@ -960,11 +807,8 @@
     .catalogue-with-panel > .workflow-side-panel {
       border-left: 0;
     }
-    .automation-row {
-      flex-wrap: wrap;
-    }
     .automation-row-info {
-      flex-basis: 50%;
+      min-width: 0;
     }
   }
   @media (max-width: 760px) {
@@ -972,30 +816,17 @@
     .product-dialog .dialog-content {
       padding: var(--space-4);
     }
-    .issue-detail,
     .workflow-layout,
     .workflow-layout.has-panel {
       grid-template-columns: 1fr;
     }
-    .issue-properties,
     .workflow-inspector {
       border-left: 0;
       border-top: var(--border-width) solid var(--border);
       padding: var(--space-5);
     }
-    .issue-main,
     .workflow-canvas {
       padding: var(--space-5);
-    }
-    .issue-row {
-      padding-inline: var(--space-3);
-    }
-    .issue-row-tags {
-      display: none;
-    }
-    .configuration-list,
-    .source-grid {
-      padding-inline: var(--space-3);
     }
     .form-grid {
       grid-template-columns: 1fr;
@@ -1004,30 +835,42 @@
       padding-right: var(--space-3);
     }
     .step-routing {
-      white-space: normal;
+      white-space: nowrap;
     }
-    .source-card {
-      grid-template-columns: 1fr;
-      gap: var(--space-3);
+    .workflow-toolbar {
+      flex-wrap: wrap;
+      padding-bottom: var(--space-2);
     }
-    .source-card .product-actions {
-      grid-column: auto;
-      grid-row: auto;
+    .workflow-toolbar-actions {
+      padding-left: var(--space-2);
+      flex-wrap: wrap;
     }
-    .source-card > p {
-      grid-column: auto;
+    .draft-state {
+      margin-right: var(--space-1);
     }
-    .repository-browser {
-      padding-inline: var(--space-3);
+    .resource-date {
+      display: none;
+    }
+    .collection-columns {
+      grid-template-columns: 1fr 28px;
+    }
+    .collection-columns > span:nth-child(2) {
+      display: none;
+    }
+    .automation-row {
+      gap: var(--space-2);
+      padding-inline: var(--space-2);
+    }
+    .automation-row > .ui-button {
+      padding-inline: var(--space-2);
+    }
+    .resource-icon {
+      width: var(--space-7);
+      height: var(--space-7);
     }
   }
 }
 @layer components {
-  .preference-tabs {
-    min-height: var(--toolbar-height);
-    padding: var(--space-2) var(--space-4);
-    border-bottom: var(--border-width) solid var(--border);
-  }
   .validation-popup {
     max-width: 360px;
     max-height: min(420px, var(--available-height));
@@ -1035,74 +878,6 @@
   }
   .validation-popup .menu-item {
     white-space: normal;
-  }
-}
-@layer components {
-  .issue-detail {
-    max-width: 1100px;
-    margin-inline: auto;
-    grid-template-columns: minmax(0, 660px) var(--inspector-width);
-    gap: var(--space-12);
-    padding: var(--space-16) var(--space-5) var(--space-12);
-  }
-  .issue-main {
-    padding: 0;
-    margin: 0;
-  }
-  .issue-main > p,
-  .issue-main > section > p {
-    font-size: var(--text-regular);
-  }
-  .issue-main h2 {
-    font-size: var(--text-regular);
-    font-weight: var(--weight-semibold);
-  }
-  .issue-properties {
-    padding: var(--space-2) 0;
-    border: 0;
-  }
-  .issue-properties h2 {
-    font-size: var(--text-small);
-  }
-  .issue-properties > label {
-    grid-template-columns: 76px minmax(0, 1fr) var(--space-4);
-  }
-  .issue-properties > label > button {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .issue-properties > label > kbd {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .issue-main > .product-form {
-    padding: var(--space-4);
-    background: var(--card);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-surface);
-  }
-  .issue-main > .product-form .ui-textarea {
-    border: 0;
-    background: transparent;
-    padding: 0;
-  }
-  @media (max-width: 1000px) {
-    .issue-detail {
-      grid-template-columns: minmax(0, 1fr) 240px;
-      gap: var(--space-6);
-      padding: var(--space-10) var(--space-5);
-    }
-  }
-  @media (max-width: 760px) {
-    .issue-detail {
-      grid-template-columns: 1fr;
-      padding: var(--space-6) var(--space-5);
-    }
-    .issue-properties {
-      border-top: var(--border-width) solid var(--border);
-      padding-top: var(--space-6);
-    }
   }
 }
 @layer components {
@@ -1118,24 +893,12 @@
   .graph-positioned-node {
     justify-content: flex-start;
   }
-  .issue-composer .product-form > label:first-child {
-    font-size: 0;
-    gap: 0;
-  }
-  .issue-composer .product-form > label:first-child .ui-input {
-    font-size: var(--text-section);
-  }
-  .issue-composer .ui-input[data-variant="title"] {
-    border: 0;
-    background: transparent;
-  }
-  .issue-composer .product-form > label > .ui-textarea {
-    background: transparent;
-  }
 }
 @layer components {
   .workflow-toolbar {
-    height: var(--toolbar-height);
+    min-height: var(--toolbar-height);
+    height: auto;
+    gap: var(--space-3);
   }
   .workflow-toolbar .product-tabs {
     min-height: 0;
@@ -1144,16 +907,17 @@
   }
 }
 @layer components {
-  .automation-row strong,
-  .activity-row strong,
-  .member-row strong {
+  .automation-row strong {
     font-weight: var(--weight-medium);
   }
   .configuration-group {
     margin-top: var(--space-4);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius);
+    padding-block: var(--space-2);
+    border-radius: var(--radius-row);
     border: 0;
+    background: var(--muted);
+  }
+  .configuration-group:hover {
     background: var(--muted);
   }
   .settings-shell .product-content {
@@ -1168,10 +932,17 @@
   @media (max-width: 760px) {
     .workflow-page .view-header > div {
       flex-basis: 100%;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       flex-shrink: 1;
       min-width: 0;
       justify-content: flex-start;
+      gap: var(--space-1);
+      overflow-x: auto;
+    }
+    .workflow-page .view-header .ui-button {
+      padding-inline: 6px;
+      gap: var(--space-1);
+      flex-shrink: 0;
     }
   }
 }

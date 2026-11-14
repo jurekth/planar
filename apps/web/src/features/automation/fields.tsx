@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Input } from "@newfront/ui/components/input";
 import { Select } from "@newfront/ui/components/select";
 import { MultiSelect } from "@newfront/ui/components/multi-select";
+import { IssuesIcon, LabelIcon, UserIcon } from "@newfront/ui/components/icons";
 import {
   emptyIssueFilter,
   IssueStatusSchema,
@@ -60,6 +61,9 @@ export function ResourceSelect({
   onChange,
   optional = false,
   disabled = false,
+  variant,
+  icon,
+  placeholder,
 }: {
   label: string;
   kind: Configuration["definition"]["kind"];
@@ -68,15 +72,22 @@ export function ResourceSelect({
   onChange: (id: string) => void;
   optional?: boolean;
   disabled?: boolean;
+  /** `pill` renders the compact property chip used in creation dialogs. */
+  variant?: "default" | "pill";
+  icon?: ReactNode;
+  placeholder?: string;
 }) {
   return (
     <Select
       aria-label={label}
+      variant={variant}
+      icon={icon}
+      placeholder={placeholder}
       value={value ?? ""}
       onValueChange={onChange}
       disabled={disabled}
       options={[
-        { value: "", label: optional ? "None" : "Choose…" },
+        { value: "", label: optional ? "None" : (placeholder ?? "Choose…") },
         ...items
           .filter((i) => i.definition.kind === kind)
           .map((i) => ({
@@ -94,16 +105,25 @@ export function ResourceMulti({
   items,
   value,
   onChange,
+  variant,
+  icon,
+  placeholder,
 }: {
   label: string;
   kind: Configuration["definition"]["kind"];
   items: Configuration[];
   value: string[];
   onChange: (ids: string[]) => void;
+  variant?: "default" | "pill";
+  icon?: ReactNode;
+  placeholder?: string;
 }) {
   return (
     <MultiSelect
       aria-label={label}
+      variant={variant}
+      icon={icon}
+      placeholder={placeholder}
       value={value}
       onValueChange={onChange}
       options={items
@@ -202,6 +222,100 @@ export function LimitFields({
           onChange={(v) => onChange({ ...value, [key]: v })}
         />
       ))}
+    </div>
+  );
+}
+/** A numeric property chip: a muted label next to a narrow number input. */
+export function PillNumber({
+  label,
+  value,
+  onChange,
+  min = 0,
+  max = 100000,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  min?: number;
+  max?: number;
+}) {
+  return (
+    <label className="ui-pill pill-number">
+      {label}
+      <input
+        type="number"
+        aria-label={label}
+        value={value}
+        min={min}
+        max={max}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </label>
+  );
+}
+/** The issue filter as a row of property chips, for dialogs. */
+export function FilterPills({
+  value = emptyIssueFilter,
+  onChange,
+  items,
+  members,
+}: {
+  value?: IssueFilter;
+  onChange: (v: IssueFilter) => void;
+  items: Configuration[];
+  members: { userId: string; name: string }[];
+}) {
+  return (
+    <div className="dialog-chip-row">
+      {(
+        [
+          ["allTags", "All tags"],
+          ["anyTags", "Any tag"],
+          ["withoutTags", "Without tags"],
+        ] as const
+      ).map(([key, label]) => (
+        <ResourceMulti
+          key={key}
+          variant="pill"
+          icon={<LabelIcon />}
+          placeholder={label}
+          label={label}
+          kind="tag"
+          items={items}
+          value={value[key]}
+          onChange={(ids) => onChange({ ...value, [key]: ids })}
+        />
+      ))}
+      <MultiSelect
+        variant="pill"
+        icon={<IssuesIcon />}
+        placeholder="Status"
+        aria-label="Filter statuses"
+        value={value.statuses}
+        onValueChange={(v) =>
+          onChange({
+            ...value,
+            statuses: v.map((v) => IssueStatusSchema.parse(v)),
+          })
+        }
+        options={IssueStatusSchema.options.map((v) => ({
+          value: v,
+          label: v[0]!.toUpperCase() + v.slice(1),
+        }))}
+      />
+      <Select
+        variant="pill"
+        icon={<UserIcon />}
+        aria-label="Filter assignee"
+        value={value.assigneeId ?? ""}
+        onValueChange={(v) =>
+          onChange({ ...value, assigneeId: v ? UserIdSchema.parse(v) : null })
+        }
+        options={[
+          { value: "", label: "Any assignee" },
+          ...members.map((m) => ({ value: m.userId, label: m.name })),
+        ]}
+      />
     </div>
   );
 }

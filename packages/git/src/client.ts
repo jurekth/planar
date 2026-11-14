@@ -1,4 +1,10 @@
 import {
+  integrateRepositoryInput,
+  integrateRepositoryOutput,
+  type IntegrateRepositoryInput,
+  type GitIntegrator,
+} from "./integration";
+import {
   ensureRepositoryInput,
   readRepositoryInput,
   readRepositoryOutput,
@@ -28,12 +34,48 @@ import {
 } from "./http";
 
 /** This client is private server-to-storage transport, never a browser client. */
-export class GitStorageClient implements GitStorage, GitHttpStorage {
+export class GitStorageClient
+  implements GitStorage, GitHttpStorage, GitIntegrator
+{
   constructor(
     private readonly origin: string,
     private readonly token: string,
     readonly nodeId: StorageNodeId,
   ) {}
+  async integrateRepository(value: IntegrateRepositoryInput) {
+    try {
+      const input = integrateRepositoryInput.parse(value);
+      if (input.nodeId !== this.nodeId)
+        throw new GitStorageError("Wrong storage node");
+      const response = await fetch(
+        `${this.origin}/internal/repositories/integrate`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(input),
+          signal: AbortSignal.timeout(35000),
+          redirect: "error",
+        },
+      );
+      if (!response.ok) throw new GitStorageError();
+      const result = integrateRepositoryOutput.parse(await response.json());
+      if (
+        Object.keys(input).some(
+          (key) =>
+            input[key as keyof typeof input] !==
+            result[key as keyof typeof input],
+        )
+      )
+        throw new GitStorageError("Storage returned a different integration");
+      return result;
+    } catch (error) {
+      if (error instanceof GitStorageError) throw error;
+      throw new GitStorageError(undefined, { cause: error });
+    }
+  }
   async initializeRepository(value: InitializeRepositoryInput) {
     try {
       const input = initializeRepositoryInput.parse(value);

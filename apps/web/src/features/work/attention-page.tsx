@@ -1,5 +1,6 @@
 import { EmptyState } from "@newfront/ui/components/presentation";
-import { CheckCheck } from "lucide-react";
+import { InboxIcon } from "@newfront/ui/components/icons";
+import { RunStateIcon } from "@newfront/ui/components/indicators";
 import { useRun } from "@/features/automation/run-view";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -10,7 +11,7 @@ import { ViewHeader, GroupHeading } from "@/components/view-layout";
 import { PageLoading, QueryFailure } from "@/components/page-state";
 import { useOverview, useCommand } from "./data";
 import { useProductWorkspace } from "@/features/workspace";
-import { CommandError } from "./shared";
+import { CommandError, formatShortDate } from "./shared";
 import { client } from "@/utils/orpc";
 export function AttentionPage() {
   const query = useOverview(),
@@ -43,36 +44,42 @@ export function AttentionPage() {
         return rows.length ? (
           <div key={group.kind}>
             <GroupHeading title={group.label} count={rows.length} />
-            {rows.map((c) => (
-              <CheckpointRow
-                key={c.id}
-                checkpoint={c}
-                label={group.label}
-                onClick={() => setSelected(c.id)}
-              />
-            ))}
+            <div className="product-list">
+              {rows.map((c) => (
+                <CheckpointRow
+                  key={c.id}
+                  checkpoint={c}
+                  onClick={() => setSelected(c.id)}
+                />
+              ))}
+            </div>
           </div>
         ) : null;
       })}
       {failed.length > 0 && (
         <>
           <GroupHeading title="Failed / blocked" count={failed.length} />
-          {failed.map((r) => (
-            <Link
-              className="automation-row"
-              key={r.id}
-              to="/issue/$issueId"
-              params={{ issueId: r.issueId }}
-            >
-              <strong>{r.state}</strong>
-              <span>{r.failureReason}</span>
-            </Link>
-          ))}
+          <div className="product-list">
+            {failed.map((r) => (
+              <Link
+                className="product-row attention-row"
+                key={r.id}
+                to="/issue/$issueId"
+                params={{ issueId: r.issueId }}
+              >
+                <RunStateIcon state={r.state} label={false} />
+                <span className="attention-title">
+                  {r.failureReason ?? "Run failed"}
+                </span>
+                <time>{formatShortDate(r.updatedAt)}</time>
+              </Link>
+            ))}
+          </div>
         </>
       )}
       {!checkpoints.length && !failed.length && (
         <EmptyState
-          icon={<CheckCheck size={28} />}
+          icon={<InboxIcon size={28} />}
           title="Nothing needs your attention"
         />
       )}
@@ -138,7 +145,7 @@ export function AttentionPage() {
                   variant={
                     decision === "approved" || decision === "input"
                       ? "default"
-                      : "outline"
+                      : "secondary"
                   }
                   disabled={
                     workspace.role === "viewer" ||
@@ -188,30 +195,28 @@ export function AttentionPage() {
 
 function CheckpointRow({
   checkpoint,
-  label,
   onClick,
 }: {
   checkpoint: { runId: string; nodeId: string };
-  label: string;
   onClick: () => void;
 }) {
   const query = useRun(checkpoint.runId);
   return (
-    <Button
-      variant="plain"
-      className="automation-row attention-row"
+    <button
+      type="button"
+      className="product-row attention-row"
       onClick={onClick}
     >
-      <span>{label}</span>
-      <span>
+      <InboxIcon size={14} aria-hidden />
+      <span className="attention-title">
         {query.data?.version.definition.name ??
-          (query.isError ? "Workflow unavailable" : "Loading workflow…")}
+          (query.isError ? "Workflow unavailable" : "Loading…")}
       </span>
-      <small>
+      <span className="attention-step">
         {query.data?.version.definition.graph.nodes.find(
           (n) => n.id === checkpoint.nodeId,
-        )?.name ?? "Step unavailable"}
-      </small>
-    </Button>
+        )?.name ?? ""}
+      </span>
+    </button>
   );
 }

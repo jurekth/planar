@@ -3,7 +3,6 @@ import {
   CreateWorkspaceSchema,
   MembershipRoleSchema,
   OrganisationIdSchema,
-  TeamIdSchema,
   UserIdSchema,
   WorkspaceNameSchema,
 } from "@newfront/domain";
@@ -21,14 +20,45 @@ export const workspaceSchema = z.object({
     name: WorkspaceNameSchema,
   }),
   role: MembershipRoleSchema,
-  teams: z.array(z.object({ id: TeamIdSchema, name: WorkspaceNameSchema })),
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
 export const bootstrapSchema = z.object({
   identity: identitySchema,
   memberships: z.array(workspaceSchema),
 });
+const workspaceCommand = z.object({
+  organisationId: OrganisationIdSchema,
+  idempotencyKey: z.uuid(),
+});
 export const workspacesContract = {
+  members: authorizedContractBase
+    .input(z.object({ organisationId: OrganisationIdSchema }))
+    .output(
+      z.array(
+        z.object({
+          userId: UserIdSchema,
+          name: z.string(),
+          email: z.email(),
+          role: MembershipRoleSchema,
+        }),
+      ),
+    ),
+  rename: authorizedContractBase
+    .errors({ CONFLICT: {} })
+    .input(workspaceCommand.extend({ name: WorkspaceNameSchema }).strict())
+    .output(workspaceSchema),
+  setMember: authorizedContractBase
+    .errors({ CONFLICT: {} })
+    .input(
+      workspaceCommand
+        .extend({ email: z.email(), role: MembershipRoleSchema })
+        .strict(),
+    )
+    .output(z.void()),
+  removeMember: authorizedContractBase
+    .errors({ CONFLICT: {} })
+    .input(workspaceCommand.extend({ userId: UserIdSchema }).strict())
+    .output(z.void()),
   bootstrap: authorizedContractBase.input(z.void()).output(bootstrapSchema),
   get: authorizedContractBase
     .input(z.object({ organisationId: OrganisationIdSchema }))

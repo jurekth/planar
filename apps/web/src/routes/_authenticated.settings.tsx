@@ -5,9 +5,14 @@ import { Button } from "@newfront/ui/components/button";
 import { Input } from "@newfront/ui/components/input";
 import { Select } from "@newfront/ui/components/select";
 import { MembershipRoleSchema } from "@newfront/domain";
-import { ViewHeader } from "@/components/view-layout";
+import { Avatar, AvatarFallback } from "@newfront/ui/components/avatar";
 import { QueryFailure } from "@/components/page-state";
-import { useProductWorkspace } from "@/features/workspace";
+import {
+  SettingsGroup,
+  SettingsPage,
+  SettingsRow,
+  useProductWorkspace,
+} from "@/features/workspace";
 import { client } from "@/utils/orpc";
 import { useCommand, useProductQuery } from "@/features/work";
 import { CommandError } from "@/features/work";
@@ -42,66 +47,104 @@ function Settings() {
     );
     if (result) setEmail("");
   }
+  const roleOptions = [
+    { value: "viewer", label: "Viewer" },
+    { value: "member", label: "Member" },
+    { value: "owner", label: "Owner" },
+  ];
+  function setRoleFor(email: string, next: string) {
+    void command.run(`member:${email}:${next}`, async (idempotencyKey) => {
+      await client.workspaces.setMember({
+        organisationId,
+        email,
+        role: MembershipRoleSchema.parse(next),
+        idempotencyKey,
+      });
+      return true;
+    });
+  }
   return (
-    <section>
-      <ViewHeader title="Workspace settings" subtitle={workspace.role} />
-      <div className="product-content product-settings">
-        <section className="product-panel">
-          <h2>Workspace</h2>
-          <Form
-            className="product-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void command.run(`rename:${name}`, (idempotencyKey) =>
-                client.workspaces.rename({
-                  organisationId,
-                  name,
-                  idempotencyKey,
-                }),
-              );
-            }}
-          >
-            <label>
-              Name
-              <Input
-                required
-                maxLength={100}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                disabled={!owner}
-              />
-            </label>
+    <SettingsPage title="Members and roles">
+      <CommandError error={command.error} />
+      <SettingsGroup title="Workspace">
+        <Form
+          className="contents"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void command.run(`rename:${name}`, (idempotencyKey) =>
+              client.workspaces.rename({
+                organisationId,
+                name,
+                idempotencyKey,
+              }),
+            );
+          }}
+        >
+          <SettingsRow label="Name">
+            <Input
+              required
+              aria-label="Workspace name"
+              maxLength={100}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={!owner}
+            />
             {owner && (
-              <Button type="submit" disabled={command.pending}>
-                Save name
+              <Button
+                type="submit"
+                disabled={
+                  command.pending || name === workspace.organisation.name
+                }
+              >
+                Save
               </Button>
             )}
-          </Form>
-        </section>
-        <section className="product-panel">
-          <h2>Members</h2>
-          <p>
-            Every member can access all work and sources in this workspace. Use
-            a separate workspace for a separate access boundary. Owners
-            administer membership and policies; members edit issues and
-            automation; viewers have read access.
-          </p>
-          {members.isError && (
-            <QueryFailure
-              error={members.error}
-              onRetry={() => void members.refetch()}
-            />
-          )}
-          {members.data?.map((member) => (
-            <div className="member-row" key={member.userId}>
-              <span>
-                <strong>
-                  {member.name}
-                  {member.userId === identity.id ? " (you)" : ""}
-                </strong>
-                <small>{member.email}</small>
-              </span>
-              <span>{member.role}</span>
+          </SettingsRow>
+        </Form>
+      </SettingsGroup>
+      <SettingsGroup
+        title="Members"
+        description="Owners manage membership and policies, members edit issues and automation, viewers read."
+      >
+        {members.isError && (
+          <QueryFailure
+            error={members.error}
+            onRetry={() => void members.refetch()}
+          />
+        )}
+        {members.data?.map((member) => (
+          <div className="settings-item settings-member" key={member.userId}>
+            <Avatar>
+              <AvatarFallback>
+                {member.name.slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="settings-item-text">
+              <div className="settings-item-label">
+                {member.name}
+                {member.userId === identity.id && (
+                  <span className="text-muted-foreground"> (you)</span>
+                )}
+              </div>
+              <div className="settings-item-note">{member.email}</div>
+            </div>
+            <div className="settings-item-control">
+              {owner ? (
+                <Select
+                  variant="ghost"
+                  aria-label={`Role for ${member.name}`}
+                  value={member.role}
+                  disabled={command.pending}
+                  options={roleOptions}
+                  onValueChange={(next) => {
+                    if (next !== member.role) setRoleFor(member.email, next);
+                  }}
+                />
+              ) : (
+                <span className="text-muted-foreground capitalize">
+                  {member.role}
+                </span>
+              )}
               {owner && (
                 <Button
                   variant="ghost"
@@ -122,72 +165,58 @@ function Settings() {
                 </Button>
               )}
             </div>
-          ))}
-          {owner && (
-            <Form className="product-form" onSubmit={add}>
-              <h3>Add a member or change a role</h3>
-              <p className="product-note">
-                Enter the email of an existing Ayumi account. This grants access
-                immediately to all work and sources in this workspace.
-              </p>
-              <label>
-                Email
-                <Input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-              <label>
-                Role
-                <Select
-                  aria-label="Member role"
-                  value={role}
-                  onValueChange={setRole}
-                  options={[
-                    { value: "viewer", label: "Viewer" },
-                    { value: "member", label: "Member" },
-                    { value: "owner", label: "Owner" },
-                  ]}
-                />
-              </label>
-              <Button type="submit" disabled={command.pending}>
-                Grant workspace access
-              </Button>
-            </Form>
-          )}
-        </section>
-        <CommandError error={command.error} />
-        <section className="product-panel">
-          <h2>Create another workspace</h2>
-          <Form
-            className="product-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void command.run(`workspace:${newWorkspace}`, (idempotencyKey) =>
-                client.workspaces.create({
-                  organisationName: newWorkspace,
-                  idempotencyKey,
-                }),
-              );
-            }}
-          >
-            <label>
-              Name
-              <Input
-                value={newWorkspace}
-                onChange={(e) => setNewWorkspace(e.target.value)}
-                required
-                maxLength={100}
-              />
-            </label>
+          </div>
+        ))}
+        {owner && (
+          <Form className="settings-item settings-invite" onSubmit={add}>
+            <Input
+              type="email"
+              required
+              aria-label="Email of an existing account"
+              placeholder="Email of an existing account"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <Select
+              aria-label="Member role"
+              value={role}
+              onValueChange={setRole}
+              options={roleOptions}
+            />
             <Button type="submit" disabled={command.pending}>
-              Create workspace
+              Add member
             </Button>
           </Form>
-        </section>
-      </div>
-    </section>
+        )}
+      </SettingsGroup>
+      <SettingsGroup title="New workspace">
+        <Form
+          className="contents"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void command.run(`workspace:${newWorkspace}`, (idempotencyKey) =>
+              client.workspaces.create({
+                organisationName: newWorkspace,
+                idempotencyKey,
+              }),
+            );
+          }}
+        >
+          <SettingsRow label="Name">
+            <Input
+              aria-label="New workspace name"
+              placeholder="Workspace name"
+              value={newWorkspace}
+              onChange={(e) => setNewWorkspace(e.target.value)}
+              required
+              maxLength={100}
+            />
+            <Button type="submit" disabled={command.pending}>
+              Create
+            </Button>
+          </SettingsRow>
+        </Form>
+      </SettingsGroup>
+    </SettingsPage>
   );
 }

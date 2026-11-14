@@ -16,3 +16,9 @@ export type Bootstrap = Awaited<
   ReturnType<AppRouterClient["workspaces"]["bootstrap"]>
 >;
 export type Workspace = Bootstrap["memberships"][number];
+export type Issue = Awaited<
+  ReturnType<AppRouterClient["issues"]["get"]>
+>["issue"];
+export type Run = Awaited<
+  ReturnType<AppRouterClient["execution"]["overview"]>
+>["runs"][number];

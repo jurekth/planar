@@ -1,5 +1,8 @@
-import { TaskRepository } from "./features/tasks/repository";
-import { TaskService } from "./features/tasks/service";
+import { CiCdService } from "./features/cicd/service";
+import { AutomationService } from "./features/automation/service";
+import { ExecutionService } from "./features/execution";
+import { IssueRepository } from "./features/issues/repository";
+import { IssueService } from "./features/issues/service";
 import type { Db } from "@newfront/db";
 import type { GitStorage } from "@newfront/git";
 import { WorkspaceRepository, WorkspaceService } from "./features/workspaces";
@@ -9,10 +12,17 @@ import {
 } from "./features/repositories";
 
 export function createServices(db: Db, storage: GitStorage) {
+  const repositories = new RepositoryService(
+    new RepositoryRepository(db),
+    storage,
+  );
   return {
-    tasks: new TaskService(new TaskRepository(db)),
+    cicd: new CiCdService(db),
+    automation: new AutomationService(db),
+    execution: new ExecutionService(db, repositories),
+    issues: new IssueService(new IssueRepository(db)),
     workspaces: new WorkspaceService(new WorkspaceRepository(db)),
-    repositories: new RepositoryService(new RepositoryRepository(db), storage),
+    repositories,
   };
 }
 export type Services = ReturnType<typeof createServices>;

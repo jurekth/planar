@@ -6,7 +6,6 @@ const buttonVariants = cva("ui-button", {
   variants: {
     variant: {
       default: "ui-button-primary",
-      outline: "ui-button-outline",
       secondary: "ui-button-secondary",
       ghost: "ui-button-ghost",
       destructive: "ui-button-danger",

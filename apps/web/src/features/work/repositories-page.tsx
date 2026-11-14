@@ -1,19 +1,24 @@
-import { EmptyState } from "@newfront/ui/components/presentation";
-import { Form } from "@newfront/ui/components/primitives";
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Plus, Code2, ArrowUpRight } from "lucide-react";
+import { PlusIcon, RepositoriesIcon } from "@newfront/ui/components/icons";
 import { CreateRepositorySchema } from "@newfront/domain";
 import { Button } from "@newfront/ui/components/button";
 import { Input } from "@newfront/ui/components/input";
 import { Textarea } from "@newfront/ui/components/textarea";
-import { Dialog } from "@newfront/ui/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogForm,
+} from "@newfront/ui/components/dialog";
+import { EmptyState } from "@newfront/ui/components/presentation";
 import { ViewHeader, ListToolbar } from "@/components/view-layout";
 import { PageLoading, QueryFailure } from "@/components/page-state";
 import { useProductWorkspace } from "@/features/workspace";
 import { client } from "@/utils/orpc";
 import { useOverview, useCommand } from "./data";
 import { CommandError } from "./shared";
+
 export function RepositoriesPage() {
   const query = useOverview(),
     command = useCommand(),
@@ -35,11 +40,11 @@ export function RepositoriesPage() {
     <section>
       <ViewHeader
         title="Repositories"
-
+        subtitle={query.data.repositories.length}
         actions={
           canWrite && (
             <Button onClick={() => setCreate(true)}>
-              <Plus size={16} />
+              <PlusIcon size={14} />
               Add repository
             </Button>
           )
@@ -51,76 +56,84 @@ export function RepositoriesPage() {
         searchLabel="Filter repositories"
       />
       <CommandError error={command.error} />
-      <div className="source-grid">
-        {sources.map((source) => {
-          const ready = source.initialization.status === "applied";
-          return (
-            <article className="product-panel source-card" key={source.id}>
-              <div className="source-card-heading">
-                <span className="source-mark">
-                  <Code2 size={19} />
-                </span>
-                <div>
-                  <h2>
+      {!!sources.length && (
+        <div className="repo-list">
+          <div className="repo-columns" aria-hidden="true">
+            <span>Name</span>
+            <span>Status</span>
+            <span>Added</span>
+            <span />
+          </div>
+          {sources.map((source) => {
+            const ready = source.initialization.status === "applied";
+            return (
+              <div className="ui-row repo-row" key={source.id}>
+                <div className="repo-name">
+                  <RepositoriesIcon size={16} />
+                  <div>
                     <Link
+                      className="resource-name"
                       to="/repository/$repoId"
                       params={{ repoId: source.id }}
                       search={{ path: "", file: false }}
                     >
                       {source.name}
                     </Link>
-                  </h2>
-                  <span className="product-status">
-                    {source.setupError
-                      ? "Setup failed"
-                      : ready
-                        ? "Available"
-                        : "Setting up"}
-                  </span>
+                    {source.description && (
+                      <span className="product-note">{source.description}</span>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <p>{source.description || "Workspace source"}</p>
-              {source.setupError && (
-                <p className="form-error" role="alert">
-                  {source.setupError}
-                </p>
-              )}
-              <div className="product-actions">
-                <Link
-                  className="tab-pill"
-                  to="/repository/$repoId"
-                  params={{ repoId: source.id }}
-                  search={{ path: "", file: false }}
+                <span className="repo-status">
+                  {source.setupError
+                    ? "Setup failed"
+                    : ready
+                      ? "Available"
+                      : "Setting up"}
+                  {canWrite && !ready && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={command.pending}
+                      onClick={() =>
+                        void command.run(`setup:${source.id}`, () =>
+                          client.repositories.setup({ repoId: source.id }),
+                        )
+                      }
+                    >
+                      Retry
+                    </Button>
+                  )}
+                </span>
+                <time
+                  className="resource-date"
+                  dateTime={new Date(source.createdAt).toISOString()}
+                  title={new Date(source.createdAt).toLocaleString()}
                 >
-                  Browse repository <ArrowUpRight size={14} />
-                </Link>
-                {canWrite && !ready && (
-                  <Button
-                    variant="outline"
-                    disabled={command.pending}
-                    onClick={() =>
-                      void command.run(`setup:${source.id}`, () =>
-                        client.repositories.setup({ repoId: source.id }),
-                      )
-                    }
-                  >
-                    Retry setup
-                  </Button>
+                  {new Date(source.createdAt).toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </time>
+                <span />
+                {source.setupError && (
+                  <p className="form-error repo-error" role="alert">
+                    {source.setupError}
+                  </p>
                 )}
               </div>
-            </article>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
       {!sources.length && (
         <EmptyState
-          icon={<Code2 size={28} />}
+          icon={<RepositoriesIcon size={28} />}
           title={search ? "No matching repositories" : "No repositories"}
-          description="Add a repository to make it available across your workspace."
           action={
-            canWrite ? (
-              <Button variant="outline" onClick={() => setCreate(true)}>
-                Add repository
+            search ? (
+              <Button variant="secondary" onClick={() => setSearch("")}>
+                Clear filter
               </Button>
             ) : undefined
           }
@@ -145,7 +158,9 @@ function CreateSource({ onClose }: { onClose: () => void }) {
       idempotencyKey: crypto.randomUUID(),
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the source details.");
+      setError(
+        parsed.error.issues[0]?.message ?? "Check the repository details.",
+      );
       return;
     }
     const source = await command.run(
@@ -156,38 +171,45 @@ function CreateSource({ onClose }: { onClose: () => void }) {
     if (source) onClose();
   }
   return (
-    <Dialog title="Add repository" onClose={onClose} className="product-dialog">
-      <Form onSubmit={submit} className="product-form">
-        <label>
-          Name
+    <Dialog
+      variant="compose"
+      context="Workspace"
+      title="Add repository"
+      onClose={onClose}
+    >
+      <DialogForm onSubmit={submit}>
+        <DialogBody>
           <Input
-            autoFocus
+            variant="title"
+            data-autofocus
             required
             maxLength={100}
+            aria-label="Repository name"
+            placeholder="Repository name"
             value={name}
+            disabled={command.pending}
             onChange={(e) => setName(e.target.value)}
-            placeholder="A name your agents can recognize"
           />
-        </label>
-        <label>
-          Description
           <Textarea
-            rows={3}
+            variant="plain"
             maxLength={2000}
+            aria-label="Description"
+            placeholder="Add description…"
             value={description}
+            disabled={command.pending}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="What does this source contain?"
           />
-        </label>
-        <p className="product-note">
-          Creates a private Bun / TypeScript repository in this workspace. Any
-          issue can use it alongside other repositories.
-        </p>
-        <CommandError error={error || command.error} />
-        <Button type="submit" disabled={command.pending}>
-          {command.pending ? "Setting up…" : "Add repository"}
-        </Button>
-      </Form>
+          <CommandError error={error || command.error} />
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={command.pending}>
+            {command.pending ? "Setting up…" : "Add repository"}
+          </Button>
+        </DialogFooter>
+      </DialogForm>
     </Dialog>
   );
 }

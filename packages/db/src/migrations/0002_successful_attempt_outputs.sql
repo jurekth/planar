@@ -1,0 +1,1 @@
+ALTER TABLE "workflow_node_attempt" ADD CONSTRAINT "workflow_node_attempt_outputs_require_success" CHECK ("workflow_node_attempt"."outputs" is null or "workflow_node_attempt"."state" = 'succeeded');

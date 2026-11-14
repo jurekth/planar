@@ -3,7 +3,7 @@ import { LoginForm, getCachedSession } from "@/features/auth";
 export const Route = createFileRoute("/login")({
   beforeLoad: async ({ context }) => {
     if (await getCachedSession(context.queryClient))
-      throw redirect({ to: "/attention" });
+      throw redirect({ to: "/my-issues" });
   },
   component: LoginForm,
 });

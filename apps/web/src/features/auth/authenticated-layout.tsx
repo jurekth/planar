@@ -1,6 +1,5 @@
-import { lazy, Suspense } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate, Outlet, useSearch } from "@tanstack/react-router";
+import { Navigate, Outlet } from "@tanstack/react-router";
 import { sessionOptions } from "./session";
 import { sessionQueryKey } from "@/lib/session-cache";
 import { client, orpc } from "@/utils/orpc";
@@ -11,18 +10,7 @@ import {
   ProductWorkspaceProvider,
   useProductWorkspace,
 } from "@/features/workspace";
-import { useMockMode } from "@/mocks/mode";
 
-const FixtureProvider = lazy(() =>
-  import("@/mocks/workspace-store").then((module) => ({
-    default: module.FixtureWorkspaceProvider,
-  })),
-);
-const FixtureControls = lazy(() =>
-  import("@/components/workspace-controls").then((module) => ({
-    default: module.WorkspaceControls,
-  })),
-);
 export function AuthenticatedLayout() {
   const queryClient = useQueryClient();
   const session = useQuery({
@@ -39,10 +27,7 @@ export function AuthenticatedLayout() {
       />
     );
   if (session.isPending) return <PageLoading label="Checking your session" />;
-  if (!session.data)
-    return (
-      <Navigate to="/login" search={{ mock: undefined, preview: undefined }} />
-    );
+  if (!session.data) return <Navigate to="/login" />;
   return (
     <BootstrapLayout key={session.data.user.id} userId={session.data.user.id} />
   );
@@ -74,7 +59,8 @@ function BootstrapLayout({ userId }: { userId: string }) {
         onRetry={() => void bootstrap.refetch()}
       />
     );
-  if (!bootstrap.data.memberships.length) return <Onboarding userId={userId} />;
+  if (!bootstrap.data.memberships.length)
+    return <Onboarding userId={userId} name={bootstrap.data.identity.name} />;
   return (
     <ProductWorkspaceProvider bootstrap={bootstrap.data}>
       <ProductShell />
@@ -82,43 +68,12 @@ function BootstrapLayout({ userId }: { userId: string }) {
   );
 }
 function ProductShell() {
-  const mock = useMockMode();
   const { workspace } = useProductWorkspace();
   return (
     <SiteHeader>
-      <main id="main-content" tabIndex={-1}>
-        {mock ? (
-          <Suspense fallback={<PageLoading />}>
-            <FixtureProvider key={workspace.organisation.id}>
-              <div className="sample-notice">
-                Sample workspace · decisions and edits stay in this browser.{" "}
-                <a href={window.location.pathname}>Exit sample views</a>
-              </div>
-              <FixtureControls />
-              <ProductOutlet />
-            </FixtureProvider>
-          </Suspense>
-        ) : (
-          <ProductOutlet />
-        )}
+      <main key={workspace.organisation.id} id="main-content" tabIndex={-1}>
+        <Outlet />
       </main>
     </SiteHeader>
   );
-}
-function ProductOutlet() {
-  const { preview } = useSearch({ strict: false });
-  const mock = useMockMode();
-  if (mock && preview)
-    return preview === "loading" ? (
-      <PageLoading />
-    ) : (
-      <PageState
-        kind={preview === "error" ? "error" : "empty"}
-        title={
-          preview === "error" ? "Couldn't load this view" : "Nothing here yet"
-        }
-        description="Sample visual state."
-      />
-    );
-  return <Outlet />;
 }

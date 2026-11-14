@@ -4,11 +4,10 @@ import {
   gitReadQuerySchema,
   gitReadResultSchema,
   DEFAULT_BRANCH,
-  CreateRepositorySchema,
   OrganisationIdSchema,
-  TeamIdSchema,
   RepositoryIdSchema,
-  RepositoryNameSchema,
+  CreateRepositorySchema,
+  CommitIdSchema,
   RepositoryInitializationSchema,
 } from "@newfront/domain";
 import { authorizedContractBase } from "./base";
@@ -16,8 +15,9 @@ import { authorizedContractBase } from "./base";
 export const repositorySchema = z.object({
   id: RepositoryIdSchema,
   organisationId: OrganisationIdSchema,
-  teamId: TeamIdSchema,
-  name: RepositoryNameSchema,
+  name: z.string(),
+  setupError: z.string().nullable(),
+  sourceRevision: CommitIdSchema.nullable(),
   description: z.string(),
   status: z.enum(["provisioning", "ready"]),
   defaultBranch: z.literal(DEFAULT_BRANCH),
@@ -38,31 +38,22 @@ const repositoryProcedure = authorizedContractBase.errors({
   },
 });
 export const repositoriesContract = {
-  initialize: repositoryProcedure
-    .input(z.object({ repoId: RepositoryIdSchema }).strict())
-    .output(repositorySchema),
-  read: repositoryProcedure
-    .input(z.object({ repoId: RepositoryIdSchema, query: gitReadQuerySchema }))
-    .output(
-      z.object({ identityId: UserIdSchema, result: gitReadResultSchema }),
-    ),
-  list: repositoryProcedure
-    .input(
-      z.object({
-        organisationId: OrganisationIdSchema,
-        teamId: TeamIdSchema.optional(),
-      }),
-    )
-    .output(
-      z.object({ identityId: UserIdSchema, items: z.array(repositorySchema) }),
-    ),
-  get: repositoryProcedure
-    .input(z.object({ repoId: RepositoryIdSchema }))
-    .output(repositorySchema),
   create: repositoryProcedure
     .input(CreateRepositorySchema)
     .output(repositorySchema),
-  retrySetup: repositoryProcedure
-    .input(z.object({ repoId: RepositoryIdSchema }))
+  setup: repositoryProcedure
+    .input(z.object({ repoId: RepositoryIdSchema }).strict())
+    .output(repositorySchema),
+  read: repositoryProcedure
+    .input(
+      z
+        .object({ repoId: RepositoryIdSchema, query: gitReadQuerySchema })
+        .strict(),
+    )
+    .output(
+      z.object({ identityId: UserIdSchema, result: gitReadResultSchema }),
+    ),
+  get: repositoryProcedure
+    .input(z.object({ repoId: RepositoryIdSchema }).strict())
     .output(repositorySchema),
 };

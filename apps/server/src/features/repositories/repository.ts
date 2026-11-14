@@ -1,34 +1,32 @@
-import { teamAccess } from "../../lib/team-access";
-import { and, eq, desc } from "drizzle-orm";
+import { workspaceAccess } from "../../lib/workspace-access";
+import { and, eq } from "drizzle-orm";
 import type { Db, Transaction } from "@newfront/db";
 import {
   repository,
   repositoryInitialization,
 } from "@newfront/db/schema/repository";
-import { membership, teamMembership } from "@newfront/db/schema/workspace";
 import {
   DEFAULT_BRANCH,
+  CommitIdSchema,
+  type CreateRepository,
+  type StorageNodeId,
   BUN_TYPESCRIPT_TEMPLATE_ID,
   GitOperationIdSchema,
   RepositoryInitializationSchema,
   StorageNodeIdSchema,
   RepositoryIdSchema,
   OrganisationIdSchema,
-  TeamIdSchema,
   type UserId,
-  type TeamId,
   type OrganisationId,
   type RepositoryId,
-  type CreateRepository,
-  type StorageNodeId,
 } from "@newfront/domain";
 import type { Repository } from "@newfront/api";
 import type { InitializeRepositoryOutput } from "@newfront/git";
 import {
   withActorLock,
+  recordEvent,
   replayCommand,
   recordCommand,
-  recordEvent,
 } from "../../lib/commands";
 import { ProductError } from "../../lib/authorization";
 
@@ -40,7 +38,10 @@ function present(
   return {
     id: RepositoryIdSchema.parse(row.id),
     organisationId: OrganisationIdSchema.parse(row.organisationId),
-    teamId: TeamIdSchema.parse(row.teamId),
+    setupError: row.setupError,
+    sourceRevision: row.sourceRevision
+      ? CommitIdSchema.parse(row.sourceRevision)
+      : null,
     name: row.name,
     description: row.description,
     status: row.status,
@@ -69,13 +70,69 @@ async function findRepository(db: Reader, repoId: RepositoryId) {
 }
 function queries(db: Reader, actorId: UserId, lock = false) {
   return {
-    access: (teamId: TeamId) => teamAccess(db, actorId, teamId, lock),
+    access: (organisationId: OrganisationId) =>
+      workspaceAccess(db, actorId, organisationId, lock),
     find: (repoId: RepositoryId) => findRepository(db, repoId),
   };
 }
 function writes(tx: Transaction, actorId: UserId) {
   return {
     ...queries(tx, actorId, true),
+    async create(input: CreateRepository, nodeId: StorageNodeId) {
+      const access = await workspaceAccess(
+        tx,
+        actorId,
+        input.organisationId,
+        true,
+      );
+      if (access.role === "viewer") throw new ProductError("FORBIDDEN");
+      const { idempotencyKey, ...request } = input;
+      const prior = await replayCommand(
+        tx,
+        actorId,
+        "repository.create",
+        idempotencyKey,
+        request,
+      );
+      if (prior)
+        return findRepository(tx, RepositoryIdSchema.parse(prior["id"]));
+      const id = RepositoryIdSchema.parse(crypto.randomUUID());
+      const [inserted] = await tx
+        .insert(repository)
+        .values({
+          id,
+          organisationId: input.organisationId,
+          name: input.name,
+          description: input.description,
+          storageNodeId: nodeId,
+          status: "provisioning",
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (!inserted) throw new ProductError("CONFLICT");
+      await recordCommand(
+        tx,
+        actorId,
+        "repository.create",
+        idempotencyKey,
+        request,
+        { id },
+      );
+      await recordEvent(
+        tx,
+        actorId,
+        input.organisationId,
+        "repository.created",
+        { repoId: id, name: input.name },
+      );
+      return findRepository(tx, id);
+    },
+    async setupError(repoId: RepositoryId, error: string | null) {
+      await tx
+        .update(repository)
+        .set({ setupError: error })
+        .where(eq(repository.id, repoId));
+    },
     async requestInitialization(repo: Repository) {
       await tx.insert(repositoryInitialization).values({
         repoId: repo.id,
@@ -129,6 +186,11 @@ function writes(tx: Transaction, actorId: UserId) {
           ),
         )
         .returning();
+      if (changed && result.outcome.status === "applied")
+        await tx
+          .update(repository)
+          .set({ sourceRevision: result.outcome.commitId, setupError: null })
+          .where(eq(repository.id, repo.id));
       if (changed)
         await recordEvent(
           tx,
@@ -161,54 +223,6 @@ function writes(tx: Transaction, actorId: UserId) {
         );
       return current;
     },
-    replay(input: CreateRepository) {
-      const { idempotencyKey, ...request } = input;
-      return replayCommand(
-        tx,
-        actorId,
-        "repository.create",
-        idempotencyKey,
-        request,
-      );
-    },
-    async create(
-      input: CreateRepository,
-      organisationId: OrganisationId,
-      nodeId: StorageNodeId,
-    ) {
-      const id = RepositoryIdSchema.parse(crypto.randomUUID());
-      const [row] = await tx
-        .insert(repository)
-        .values({
-          id,
-          organisationId,
-          teamId: input.teamId,
-          name: input.name,
-          description: input.description,
-          status: "provisioning",
-          storageNodeId: nodeId,
-        })
-        .onConflictDoNothing({
-          target: [repository.organisationId, repository.name],
-        })
-        .returning();
-      if (!row) throw new ProductError("CONFLICT");
-      const { idempotencyKey, ...request } = input;
-      await recordCommand(
-        tx,
-        actorId,
-        "repository.create",
-        idempotencyKey,
-        request,
-        { repoId: id },
-      );
-      await recordEvent(tx, actorId, organisationId, "repository.requested", {
-        repoId: id,
-        teamId: input.teamId,
-        storageNodeId: nodeId,
-      });
-      return { value: present(row), storageNodeId: nodeId };
-    },
     async ready(repo: Repository) {
       const [changed] = await tx
         .update(repository)
@@ -234,46 +248,11 @@ function writes(tx: Transaction, actorId: UserId) {
 export type RepositoryTransaction = ReturnType<typeof writes>;
 export class RepositoryRepository {
   constructor(private readonly db: Db) {}
-  access(actorId: UserId, teamId: TeamId) {
-    return queries(this.db, actorId).access(teamId);
+  access(actorId: UserId, organisationId: OrganisationId) {
+    return queries(this.db, actorId).access(organisationId);
   }
   find(repoId: RepositoryId) {
     return findRepository(this.db, repoId);
-  }
-  async list(actorId: UserId, organisationId: OrganisationId, teamId?: TeamId) {
-    const [org] = await this.db
-      .select({ id: membership.organisationId })
-      .from(membership)
-      .where(
-        and(
-          eq(membership.userId, actorId),
-          eq(membership.organisationId, organisationId),
-        ),
-      );
-    if (!org) throw new ProductError("FORBIDDEN");
-    const rows = await this.db
-      .select({ repository, initialization: repositoryInitialization })
-      .from(repository)
-      .leftJoin(
-        repositoryInitialization,
-        eq(repositoryInitialization.repoId, repository.id),
-      )
-      .innerJoin(
-        teamMembership,
-        and(
-          eq(teamMembership.teamId, repository.teamId),
-          eq(teamMembership.organisationId, repository.organisationId),
-        ),
-      )
-      .where(
-        and(
-          eq(teamMembership.userId, actorId),
-          eq(repository.organisationId, organisationId),
-          ...(teamId ? [eq(repository.teamId, teamId)] : []),
-        ),
-      )
-      .orderBy(desc(repository.createdAt), repository.id);
-    return rows.map((row) => present(row.repository, row.initialization));
   }
   initializationCommand<T>(
     actorId: UserId,

@@ -2,20 +2,37 @@ import { Button } from "@newfront/ui/components/button";
 import { Input } from "@newfront/ui/components/input";
 import { Popover } from "@newfront/ui/components/primitives";
 import type { ReactNode } from "react";
-import { Search, SlidersHorizontal, X, Ellipsis } from "lucide-react";
+import {
+  ChevronRightIcon,
+  CloseIcon,
+  DisplayIcon,
+  EllipsisIcon,
+  SearchIcon,
+} from "@newfront/ui/components/icons";
+/** Page header: muted `breadcrumb` links, the title, a muted `subtitle` or count, then `actions`. */
 export function ViewHeader({
   title,
+  breadcrumb,
   subtitle,
   actions,
 }: {
   title: string;
-  subtitle?: string;
+  breadcrumb?: ReactNode;
+  subtitle?: string | number;
   actions?: ReactNode;
 }) {
   return (
     <header className="view-header">
+      {breadcrumb && (
+        <div className="view-breadcrumb">
+          {breadcrumb}
+          <ChevronRightIcon size={12} aria-hidden="true" />
+        </div>
+      )}
       <h1>{title}</h1>
-      {subtitle && <span className="view-header-subtitle">{subtitle}</span>}
+      {subtitle !== undefined && subtitle !== "" && (
+        <span className="view-header-subtitle">{subtitle}</span>
+      )}
       <div className="ml-auto flex items-center gap-2">{actions}</div>
     </header>
   );
@@ -39,7 +56,7 @@ export function ListToolbar({
       <div className="toolbar-trailing">
         {onSearch && (
           <label className="list-search">
-            <Search />
+            <SearchIcon />
             <Input
               aria-label={searchLabel}
               placeholder="Filter…"
@@ -53,7 +70,7 @@ export function ListToolbar({
                 aria-label="Clear filter"
                 onClick={() => onSearch("")}
               >
-                <X size={12} />
+                <CloseIcon size={12} />
               </Button>
             )}
           </label>
@@ -71,7 +88,7 @@ export function DisplayOptions({ children }: { children: ReactNode }) {
         aria-label="Display options"
         title="Display options"
       >
-        <SlidersHorizontal />
+        <DisplayIcon />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
@@ -123,7 +140,7 @@ export function ToolbarPopover({
         aria-label={label}
         title={label}
       >
-        {icon ? <Ellipsis /> : label}
+        {icon ? <EllipsisIcon /> : label}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner

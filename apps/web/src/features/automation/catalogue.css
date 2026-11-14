@@ -1,0 +1,265 @@
+@layer theme, base, components, utilities;
+/* Catalogue lists (projects, agents, triggers, tags, policies) and the compose
+   dialogs that create and edit their items. */
+@layer components {
+  .catalogue-notices {
+    padding: 0 var(--page-gutter) var(--space-2);
+  }
+  /* Rows: icon, name, one muted description line, then metadata columns. The
+     name link or button stretches over the whole row so the row is the target. */
+  .catalogue-page .automation-row {
+    position: relative;
+    min-height: var(--row-height);
+    padding-block: var(--space-1);
+    gap: var(--space-3);
+  }
+  .catalogue-page .collection-columns {
+    margin-inline: 0;
+  }
+  .catalogue-page .resource-icon {
+    width: var(--space-4);
+    height: var(--space-4);
+    border: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+  .catalogue-page .automation-row-info {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .catalogue-page .automation-row-info > a,
+  .catalogue-page .automation-row-info > .resource-name,
+  .catalogue-page .automation-row-info > strong {
+    flex: 0 1 260px;
+    min-height: 0;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-weight: var(--weight-medium);
+  }
+  .catalogue-page .automation-row-info > a::after,
+  .catalogue-page .automation-row-info > .resource-name::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-row);
+  }
+  .catalogue-page .automation-row-info > a:focus-visible,
+  .catalogue-page .automation-row-info > .resource-name:focus-visible {
+    outline: none;
+  }
+  .catalogue-page .automation-row-info > a:focus-visible::after,
+  .catalogue-page .automation-row-info > .resource-name:focus-visible::after {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  .catalogue-page .automation-row-info > .product-note {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* Secondary controls sit above the stretched name target. */
+  .catalogue-page .automation-row > .ui-button,
+  .catalogue-page .automation-row > .tab-pill,
+  .catalogue-page .automation-row > .resource-menu {
+    position: relative;
+    z-index: 1;
+  }
+  .catalogue-page .resource-menu {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: var(--radius-item);
+    color: var(--muted-foreground);
+  }
+  .catalogue-page .resource-menu:hover,
+  .catalogue-page .resource-menu[data-popup-open] {
+    background: var(--hover-bg);
+    color: var(--foreground);
+  }
+  /* Tags are dense: one short line each, grouped under a muted group row. */
+  .catalogue-page[data-kind="tag"] .automation-row {
+    min-height: var(--control-height-lg);
+    padding-block: 0;
+  }
+  .catalogue-page[data-kind="tag"] .collection-columns {
+    display: none;
+  }
+  .catalogue-page .configuration-group {
+    margin-top: var(--space-3);
+    padding-block: 0;
+  }
+  .catalogue-page[data-kind="tag"] .configuration-list {
+    padding-bottom: var(--space-6);
+  }
+  @media (max-width: 760px) {
+    .catalogue-page .automation-row-info {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .catalogue-page .automation-row-info > .product-note {
+      width: 100%;
+    }
+  }
+
+  /* Compose dialogs. */
+  .app-dialog[data-variant="compose"].dialog-wide {
+    --dialog-width: 760px;
+  }
+  .dialog-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-1) var(--space-4) var(--space-4);
+  }
+  .dialog-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .dialog-section h3 {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+  }
+  .dialog-chip-row,
+  .trigger-sentence {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .trigger-sentence > span {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+  .dialog-advanced {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+  }
+  .dialog-hint {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .pill-number input {
+    width: var(--space-8);
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    text-align: right;
+    outline: none;
+    appearance: textfield;
+  }
+  .pill-color {
+    position: relative;
+  }
+  .pill-color input[type="color"] {
+    width: var(--space-4);
+    height: var(--space-4);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    cursor: pointer;
+  }
+  .pill-color input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  .pill-color input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: var(--radius-pill);
+  }
+  .pill-clear {
+    color: var(--muted-foreground);
+    cursor: pointer;
+  }
+  .pill-clear:hover {
+    color: var(--foreground);
+  }
+
+  /* Project overview. */
+  .project-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    flex: 1;
+    min-height: 0;
+  }
+  .project-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .project-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: var(--content-width);
+    padding: var(--space-8) var(--page-gutter) var(--space-6);
+  }
+  .project-summary h2 {
+    font-size: var(--text-title);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+  }
+  .project-summary p {
+    color: var(--muted-foreground);
+    line-height: var(--line-body);
+  }
+  .project-properties {
+    padding: var(--space-5) var(--space-4);
+    border-left: var(--border-width) solid var(--border);
+    font-size: var(--text-small);
+  }
+  .project-properties h3 {
+    margin-bottom: var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+  }
+  .project-properties dl,
+  .project-property-status {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    row-gap: var(--space-1);
+  }
+  .project-property-status {
+    display: contents;
+  }
+  .project-properties dt,
+  .project-properties dd {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-height);
+  }
+  .project-properties dt {
+    color: var(--muted-foreground);
+  }
+  .project-property-status dt {
+    padding-left: var(--space-3);
+  }
+  .project-properties dd {
+    justify-content: flex-end;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 900px) {
+    .project-layout {
+      grid-template-columns: 1fr;
+    }
+    .project-properties {
+      border-left: 0;
+      border-top: var(--border-width) solid var(--border);
+    }
+  }
+}

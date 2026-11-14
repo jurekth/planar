@@ -1,5 +1,5 @@
 import { Checkbox as Primitive } from "@base-ui/react/checkbox";
-import { Check, Minus } from "lucide-react";
+import { CheckIcon, MinusIcon } from "./icons";
 import { stateClassName } from "../lib/utils";
 
 export function Checkbox({ className, ...props }: Primitive.Root.Props) {
@@ -10,7 +10,7 @@ export function Checkbox({ className, ...props }: Primitive.Root.Props) {
       className={stateClassName("ui-checkbox", className)}
     >
       <Primitive.Indicator>
-        {props.indeterminate ? <Minus /> : <Check />}
+        {props.indeterminate ? <MinusIcon /> : <CheckIcon />}
       </Primitive.Indicator>
     </Primitive.Root>
   );

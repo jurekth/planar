@@ -11,7 +11,7 @@ import { Form as FormPrimitive } from "@base-ui/react/form";
 import { Field as FieldPrimitive } from "@base-ui/react/field";
 import type { ComponentProps, ReactNode } from "react";
 import { cn, stateClassName as classes } from "../lib/utils";
-import { ChevronRight } from "lucide-react";
+import { ChevronRightIcon } from "./icons";
 
 // React 19 forwards ref as a prop. Preserve primitive contracts, including render
 // composition and state-function class names, at the styled package boundary.
@@ -136,7 +136,7 @@ export function Disclosure({
       className={cn("ui-disclosure", className)}
     >
       <CollapsiblePrimitive.Trigger className="ui-disclosure-trigger">
-        <ChevronRight size={14} />
+        <ChevronRightIcon size={14} />
         {title}
       </CollapsiblePrimitive.Trigger>
       <CollapsiblePrimitive.Panel className="ui-disclosure-panel">

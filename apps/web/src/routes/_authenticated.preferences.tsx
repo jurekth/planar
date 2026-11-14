@@ -1,13 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { MoonIcon, SunIcon } from "@newfront/ui/components/icons";
 import {
   Switch,
-  Tabs,
   Toggle,
   ToggleGroup,
 } from "@newfront/ui/components/primitives";
-import { ViewHeader } from "@/components/view-layout";
+import { SettingsGroup, SettingsPage, SettingsRow } from "@/features/workspace";
 export const Route = createFileRoute("/_authenticated/preferences")({
   component: Preferences,
 });
@@ -35,18 +34,14 @@ function Preferences() {
     document.documentElement.toggleAttribute("data-reduced-motion", value);
   }
   return (
-    <section>
-      <ViewHeader title="Preferences" />
-      <Tabs.Root defaultValue="appearance">
-        <Tabs.List className="preference-tabs" aria-label="Preference sections">
-          <Tabs.Tab value="appearance">Appearance</Tabs.Tab>
-          <Tabs.Tab value="shortcuts">Keyboard shortcuts</Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel value="appearance" className="settings-content">
-          <h2>Appearance</h2>
-          <p>Choose how Ayumi looks on this device.</p>
+    <SettingsPage title="Preferences">
+      <SettingsGroup title="Appearance">
+        <SettingsRow
+          label="Interface theme"
+          description="Applies on this device."
+        >
           <ToggleGroup
-            className="theme-previews"
+            className="settings-segmented"
             value={[light ? "light" : "dark"]}
             onValueChange={(values) => {
               if (values[0]) theme(values[0] === "light");
@@ -54,46 +49,47 @@ function Preferences() {
             aria-label="Interface theme"
           >
             <Toggle value="light">
-              <Sun size={18} />
+              <SunIcon size={14} />
               Light
             </Toggle>
             <Toggle value="dark">
-              <Moon size={18} />
+              <MoonIcon size={14} />
               Dark
             </Toggle>
           </ToggleGroup>
-          <div className="settings-row">
-            <div>
-              <label htmlFor="reduce-motion">Reduce motion</label>
-              <p>Also respects your operating system preference.</p>
-            </div>
-            <Switch.Root
-              id="reduce-motion"
-              checked={reduced}
-              onCheckedChange={motion}
-            >
-              <Switch.Thumb />
-            </Switch.Root>
-          </div>
-        </Tabs.Panel>
-        <Tabs.Panel value="shortcuts" className="settings-content">
-          <h2>Keyboard shortcuts</h2>
-          {[
-            ["Search and commands", "Ctrl / Cmd K"],
-            ["Toggle sidebar", "Ctrl / Cmd \\"],
-            ["Close dialog or menu", "Esc"],
-            ["Navigate commands", "↑ ↓"],
-            ["Open command", "Enter"],
-            ["Move focus", "Tab / Shift Tab"],
-            ["Navigate attention requests", "J / K or ↑ ↓"],
-          ].map(([label, key]) => (
-            <div className="settings-row" key={label}>
-              <span>{label}</span>
-              <kbd>{key}</kbd>
-            </div>
-          ))}
-        </Tabs.Panel>
-      </Tabs.Root>
-    </section>
+        </SettingsRow>
+        <SettingsRow
+          label={<label htmlFor="reduce-motion">Reduce motion</label>}
+          description="Also follows your system setting."
+        >
+          <Switch.Root
+            id="reduce-motion"
+            checked={reduced}
+            onCheckedChange={motion}
+          >
+            <Switch.Thumb />
+          </Switch.Root>
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup title="Keyboard shortcuts">
+        {[
+          ["Search and commands", ["Ctrl", "K"]],
+          ["Toggle sidebar", ["Ctrl", "\\"]],
+          ["Close dialog or menu", ["Esc"]],
+          ["Navigate commands", ["↑", "↓"]],
+          ["Open command", ["Enter"]],
+          ["Move focus", ["Tab"]],
+          ["Navigate attention requests", ["J", "K"]],
+        ].map(([label, keys]) => (
+          <SettingsRow key={label as string} label={label}>
+            <span className="settings-kbd">
+              {(keys as string[]).map((key) => (
+                <kbd key={key}>{key}</kbd>
+              ))}
+            </span>
+          </SettingsRow>
+        ))}
+      </SettingsGroup>
+    </SettingsPage>
   );
 }

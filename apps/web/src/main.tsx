@@ -1,3 +1,6 @@
+// Loaded first so Tailwind declares the cascade layer order before any feature stylesheet
+// that uses `@layer components` (feature CSS imported earlier would reorder the layers).
+import "./index.css";
 import { SessionSync } from "@/features/auth";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -5,7 +8,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { PageLoading } from "./components/page-state";
-import "./index.css";
 
 document.documentElement.classList.add(
   localStorage.getItem("ayumi-theme") === "dark" ? "dark" : "light",

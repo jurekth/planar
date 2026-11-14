@@ -10,10 +10,12 @@ import {
   gitHttpAddressSchema,
   GIT_HTTP_REQUEST_LIMIT,
   initializeRepositoryInput,
+  integrateRepositoryInput,
+  type GitIntegrator,
 } from "@newfront/git";
 
 export function createStorageApp(
-  storage: GitStorage & GitHttpStorage,
+  storage: GitStorage & GitHttpStorage & GitIntegrator,
   token: string,
 ) {
   if (token.length < 32)
@@ -83,6 +85,16 @@ export function createStorageApp(
     if (input.data.nodeId !== storage.nodeId)
       return c.json({ error: "Wrong storage node" }, 409);
     return c.json(await storage.ensureRepository(input.data.repoId));
+  });
+  app.post("/internal/repositories/integrate", async (c) => {
+    const input = integrateRepositoryInput.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!input.success)
+      return c.json({ error: "Invalid repository integration" }, 400);
+    if (input.data.nodeId !== storage.nodeId)
+      return c.json({ error: "Wrong storage node" }, 409);
+    return c.json(await storage.integrateRepository(input.data));
   });
   app.post("/internal/repositories/initialize", async (c) => {
     const input = initializeRepositoryInput.safeParse(

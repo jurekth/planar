@@ -1,3 +1,9 @@
+import {
+  integrateRepositoryInput,
+  type IntegrateRepositoryInput,
+  type GitIntegrator,
+} from "@newfront/git";
+import { integrateRepository } from "./integrate";
 import { GitRepositoryReader } from "./read";
 import {
   GitReadError,
@@ -8,7 +14,6 @@ import {
   type GitHttpStorage,
   initializeRepositoryInput,
   type InitializeRepositoryInput,
-  type InitializeRepositoryOutput,
   GitStorageError,
 } from "@newfront/git";
 import { gitHttpBackend } from "./http";
@@ -51,7 +56,9 @@ function isFsError(error: unknown, code: string): boolean {
 /** Owns a private storage root. Only immutable repository IDs become paths.
  * Repository code, templates, global Git configuration and hooks are not run.
  */
-export class NativeGitStorage implements GitStorage, GitHttpStorage {
+export class NativeGitStorage
+  implements GitStorage, GitHttpStorage, GitIntegrator
+{
   private readonly inFlight = new Map<
     RepositoryId,
     Promise<StoredRepository>
@@ -59,13 +66,6 @@ export class NativeGitStorage implements GitStorage, GitHttpStorage {
   private closing = false;
   private readonly httpOperations = new Set<Promise<unknown>>();
   private readonly repositoryWrites = new Map<RepositoryId, Promise<unknown>>();
-  private readonly initializations = new Map<
-    string,
-    {
-      input: InitializeRepositoryInput;
-      result: Promise<InitializeRepositoryOutput>;
-    }
-  >();
   private constructor(
     private readonly root: string,
     readonly nodeId: StorageNodeId,
@@ -249,64 +249,74 @@ export class NativeGitStorage implements GitStorage, GitHttpStorage {
     return result;
   }
   initializeRepository(value: InitializeRepositoryInput) {
-    if (this.closing) throw new Error("Storage is closing");
-    this.writer.assertHeld();
     const input = initializeRepositoryInput.parse(value);
     if (input.nodeId !== this.nodeId)
       throw new GitStorageError("Wrong storage node");
-    const key = `${input.repoId}:${input.operationId}`;
-    const prior = this.initializations.get(key);
-    if (prior) {
-      if (JSON.stringify(prior.input) !== JSON.stringify(input))
-        throw new Error("Git operation ID was reused for different intent");
-      return prior.result;
-    }
+    return this.mutateRepository(input.repoId, (directory, run) =>
+      initializeRepository(directory, input, run),
+    );
+  }
+  integrateRepository(value: IntegrateRepositoryInput) {
+    const input = integrateRepositoryInput.parse(value);
+    if (input.nodeId !== this.nodeId)
+      throw new GitStorageError("Wrong storage node");
+    return this.mutateRepository(input.repoId, (_directory, run) =>
+      integrateRepository(input, run),
+    );
+  }
+  private mutateRepository<T>(
+    repoId: RepositoryId,
+    mutate: (
+      directory: string,
+      run: (
+        args: string[],
+        data?: string,
+        environment?: Record<string, string>,
+      ) => Promise<string>,
+    ) => Promise<T>,
+  ) {
+    if (this.closing) throw new Error("Storage is closing");
+    this.writer.assertHeld();
     if (this.httpOperations.size >= HTTP_CONCURRENCY_LIMIT)
       throw new GitStorageError("Git storage is at capacity");
-    const signal = AbortSignal.timeout(30_000);
-    const result = this.writeRepository(input.repoId, async () => {
+    const signal = AbortSignal.timeout(30000);
+    const result = this.writeRepository(repoId, async () => {
       this.writer.assertHeld();
-      const shard = join(this.root, input.repoId.slice(0, 2));
-      const directory = join(shard, `${input.repoId}.git`);
+      const shard = join(this.root, repoId.slice(0, 2)),
+        directory = join(shard, `${repoId}.git`);
       await NativeGitStorage.privateDirectory(shard);
       await NativeGitStorage.privateDirectory(directory);
-      await this.ensureRepository(input.repoId);
-      return initializeRepository(
-        directory,
-        input,
-        async (args, data, environment) => {
-          const operation = exec(
-            "git",
-            [
-              "--no-replace-objects",
-              "-c",
-              "core.hooksPath=/dev/null",
-              "-c",
-              "core.fsync=all",
-              "-c",
-              "core.fsyncMethod=fsync",
-              ...args,
-            ],
-            {
-              cwd: directory,
-              signal,
-              maxBuffer: 64 * 1024,
-              env: { ...this.gitEnvironment(), ...environment },
-            },
-          );
-          operation.child.stdin?.on("error", () =>
-            operation.child.kill("SIGKILL"),
-          );
-          operation.child.stdin?.end(data ?? "");
-          return (await operation).stdout;
-        },
-      );
+      await this.ensureRepository(repoId);
+      return mutate(directory, async (args, data, environment) => {
+        const execution = exec(
+          "git",
+          [
+            "--no-replace-objects",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "core.fsync=all",
+            "-c",
+            "core.fsyncMethod=fsync",
+            ...args,
+          ],
+          {
+            cwd: directory,
+            signal,
+            maxBuffer: 64 * 1024,
+            env: { ...this.gitEnvironment(), ...environment },
+          },
+        );
+        execution.child.stdin?.on("error", () =>
+          execution.child.kill("SIGKILL"),
+        );
+        execution.child.stdin?.end(data ?? "");
+        return (await execution).stdout;
+      });
     }).finally(() => {
       this.httpOperations.delete(result);
-      this.initializations.delete(key);
     });
     this.httpOperations.add(result);
-    this.initializations.set(key, { input, result });
     return result;
   }
   private gitEnvironment() {

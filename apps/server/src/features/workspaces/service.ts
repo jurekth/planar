@@ -12,10 +12,9 @@ import {
   type Actor,
 } from "../../lib/authorization";
 import { z } from "zod";
-import { OrganisationIdSchema, TeamIdSchema } from "@newfront/domain";
+import { OrganisationIdSchema } from "@newfront/domain";
 const creationResult = z.object({
   organisationId: OrganisationIdSchema,
-  teamId: TeamIdSchema,
 });
 
 function accessibleWorkspace(workspaces: Workspace[], organisationId: string) {
@@ -58,11 +57,29 @@ export class WorkspaceService {
           creationResult.parse(prior).organisationId,
         );
       }
-      // This onboarding command creates the first workspace only. Adding more
-      // organisations or teams will require their own explicit permissions.
-      if (memberships.length) throw new ProductError("CONFLICT");
       const organisationId = await store.create(input);
       return accessibleWorkspace(await store.memberships(), organisationId);
     });
+  }
+  members(actor: Actor | null, organisationId: OrganisationId) {
+    return this.repository.members(requireActor(actor).id, organisationId);
+  }
+  rename(
+    actor: Actor | null,
+    input: Parameters<WorkspaceRepository["rename"]>[1],
+  ) {
+    return this.repository.rename(requireActor(actor).id, input);
+  }
+  setMember(
+    actor: Actor | null,
+    input: Parameters<WorkspaceRepository["setMember"]>[1],
+  ) {
+    return this.repository.setMember(requireActor(actor).id, input);
+  }
+  removeMember(
+    actor: Actor | null,
+    input: Parameters<WorkspaceRepository["removeMember"]>[1],
+  ) {
+    return this.repository.removeMember(requireActor(actor).id, input);
   }
 }

@@ -2,22 +2,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   Outlet,
-  retainSearchParams,
   useRouter,
 } from "@tanstack/react-router";
 import { PageState, QueryFailure } from "@/components/page-state";
-
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
-    validateSearch: (
-      search: Record<string, unknown>,
-    ): { mock?: 1; preview?: "loading" | "empty" | "error" } => ({
-      ...(String(search.mock) === "1" ? { mock: 1 as const } : {}),
-      ...(["loading", "empty", "error"].includes(String(search.preview))
-        ? { preview: search.preview as "loading" | "empty" | "error" }
-        : {}),
-    }),
-    search: { middlewares: [retainSearchParams(["mock", "preview"])] },
     component: Outlet,
     notFoundComponent: () => (
       <PageState
@@ -29,7 +18,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     errorComponent: RootError,
   },
 );
-
 function RootError({ error }: { error: unknown }) {
   const router = useRouter();
   return (

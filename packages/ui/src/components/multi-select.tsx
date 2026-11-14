@@ -1,7 +1,7 @@
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { stateClassName } from "../lib/utils";
 import { Combobox } from "@base-ui/react/combobox";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, SearchIcon } from "./icons";
 export function MultiSelect({
   options,
   ref,
@@ -13,6 +13,8 @@ export function MultiSelect({
   onValueChange,
   disabled,
   placeholder = "Select…",
+  variant = "default",
+  icon,
   "aria-label": ariaLabel,
 }: {
   ref?: Ref<HTMLButtonElement>;
@@ -25,6 +27,8 @@ export function MultiSelect({
   onValueChange: (value: string[]) => void;
   disabled?: boolean;
   placeholder?: string;
+  variant?: "default" | "pill";
+  icon?: ReactNode;
   "aria-label"?: string;
 }) {
   const items = options.map((o) => o.value);
@@ -46,13 +50,16 @@ export function MultiSelect({
         id={id}
         className={stateClassName("ui-select-trigger", className)}
         aria-label={ariaLabel}
+        data-variant={variant}
+        data-has-value={value.length ? "" : undefined}
       >
+        {icon}
         <span className="truncate">
           {value.length
             ? `${label(value[0]!)}${value.length > 1 ? ` +${value.length - 1}` : ""}`
             : placeholder}
         </span>
-        <ChevronDown size={14} />
+        <ChevronDownIcon size={14} data-slot="select-chevron" />
       </Combobox.Trigger>
       <Combobox.Portal>
         <Combobox.Positioner
@@ -65,7 +72,7 @@ export function MultiSelect({
             aria-label={ariaLabel}
           >
             <div className="ui-picker-input">
-              <Search size={14} />
+              <SearchIcon size={14} />
               <Combobox.Input
                 placeholder="Search…"
                 aria-label={`Search ${ariaLabel ?? "choices"}`}
@@ -81,7 +88,7 @@ export function MultiSelect({
                 >
                   <span className="ui-choice-check">
                     <Combobox.ItemIndicator>
-                      <Check size={14} />
+                      <CheckIcon size={14} />
                     </Combobox.ItemIndicator>
                   </span>
                   {label(item)}

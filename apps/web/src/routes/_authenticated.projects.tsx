@@ -1,4 +1,5 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { Catalogue } from "@/features/automation/catalogue";
 export const Route = createFileRoute("/_authenticated/projects")({
-  component: Outlet,
+  component: () => <Catalogue kind="project" />,
 });

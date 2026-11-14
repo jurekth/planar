@@ -1,8 +1,20 @@
-import { Form } from "@newfront/ui/components/primitives";
+import { Menu } from "@newfront/ui/components/primitives";
 import { SimulationPanel } from "./simulation-panel";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Plus, ChevronRight } from "lucide-react";
+import {
+  AgentsIcon,
+  CloseIcon,
+  EllipsisIcon,
+  LabelIcon,
+  PencilIcon,
+  PlusIcon,
+  ProjectsIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+  TriggerIcon,
+  WorkflowIcon,
+} from "@newfront/ui/components/icons";
 import {
   ConfigurationDefinitionSchema,
   defaultLimits,
@@ -10,9 +22,15 @@ import {
   type Configuration,
   type ConfigurationDefinition,
 } from "@newfront/domain";
-import { Button } from "@newfront/ui/components/button";
-import { Dialog } from "@newfront/ui/components/dialog";
-import { ViewHeader, ListToolbar } from "@/components/view-layout";
+import { Button, IconButton } from "@newfront/ui/components/button";
+import {
+  Dialog,
+  DialogFooter,
+  DialogForm,
+} from "@newfront/ui/components/dialog";
+import { EmptyState } from "@newfront/ui/components/presentation";
+import "./catalogue.css";
+import { ViewHeader } from "@/components/view-layout";
 import { PageLoading, QueryFailure } from "@/components/page-state";
 import { useProductWorkspace } from "@/features/workspace";
 import {
@@ -24,6 +42,7 @@ import {
 import { CommandError, TagLabel } from "@/features/work/shared";
 import { client } from "@/utils/orpc";
 import { DefinitionFields } from "./definition-fields";
+import { WorkflowRunSummary } from "./workflow-run-summary";
 export function newDefinition(
   kind: ConfigurationDefinition["kind"],
 ): ConfigurationDefinition {
@@ -70,25 +89,37 @@ export function newDefinition(
         notifyUserIds: [],
       };
     case "workflow": {
-      const id = crypto.randomUUID();
+      const start = crypto.randomUUID(),
+        end = crypto.randomUUID();
       return {
         ...basic,
         kind,
         graph: {
-          entryId: id,
+          outputs: [],
           nodes: [
             {
-              id,
+              id: start,
+              kind: "start",
+              name: "Start",
+              parameters: [],
+              maxIterations: null,
+              position: null,
+            },
+            {
+              id: end,
               kind: "end",
               name: "Done",
               outcome: "succeeded",
+              inputs: [],
               maxIterations: null,
+              position: null,
             },
           ],
-          edges: [],
+          edges: [
+            { id: crypto.randomUUID(), from: start, to: end, outcome: "next" },
+          ],
         },
         limits: defaultLimits,
-        parameters: [],
       };
     }
   }
@@ -102,15 +133,38 @@ const labels: Record<ConfigurationDefinition["kind"], string> = {
   project: "Projects",
   policy: "Checkpoint policies",
 };
-export function Catalogue({ kind }: { kind: ConfigurationDefinition["kind"] }) {
+const emptyDescriptions: Record<ConfigurationDefinition["kind"], string> = {
+  tag: "Tags classify issues and start triggers.",
+  tag_group: "Groups organise related tags.",
+  workflow: "Workflows define the steps agents follow.",
+  trigger: "Triggers start workflows from events.",
+  agent: "Agents carry out workflow steps.",
+  project: "Projects group related issues.",
+  policy: "Policies require approval at checkpoints.",
+};
+const resourceIcons = {
+  workflow: WorkflowIcon,
+  trigger: TriggerIcon,
+  agent: AgentsIcon,
+  project: ProjectsIcon,
+  tag: LabelIcon,
+  tag_group: LabelIcon,
+  policy: ShieldCheckIcon,
+};
+export function Catalogue({
+  kind,
+  breadcrumb,
+}: {
+  kind: ConfigurationDefinition["kind"];
+  breadcrumb?: ReactNode;
+}) {
   const query = useConfiguration(),
     command = useCommand(),
     overview = useOverview(),
     { workspace } = useProductWorkspace();
-  const [search, setSearch] = useState(""),
-    [edit, setEdit] = useState<Configuration | ConfigurationDefinition | null>(
-      null,
-    ),
+  const [edit, setEdit] = useState<
+      Configuration | ConfigurationDefinition | null
+    >(null),
     [message, setMessage] = useState(""),
     [simulation, setSimulation] = useState<Configuration | null>(null);
   if (query.isPending)
@@ -121,9 +175,8 @@ export function Catalogue({ kind }: { kind: ConfigurationDefinition["kind"] }) {
     );
   const unsorted = query.data.items.filter(
     (v) =>
-      (v.definition.kind === kind ||
-        (kind === "tag" && v.definition.kind === "tag_group")) &&
-      v.definition.name.toLowerCase().includes(search.toLowerCase()),
+      v.definition.kind === kind ||
+      (kind === "tag" && v.definition.kind === "tag_group"),
   );
   const groups = query.data.items
     .filter((v) => v.definition.kind === "tag_group")
@@ -160,10 +213,13 @@ export function Catalogue({ kind }: { kind: ConfigurationDefinition["kind"] }) {
   const canWrite =
     workspace.role !== "viewer" &&
     (kind !== "policy" || workspace.role === "owner");
+  const ResourceIcon = resourceIcons[kind];
   return (
-    <section>
+    <section className="catalogue-page" data-kind={kind}>
       <ViewHeader
         title={labels[kind]}
+        subtitle={items.filter((v) => v.definition.kind === kind).length}
+        breadcrumb={breadcrumb}
         actions={
           canWrite && (
             <>
@@ -176,173 +232,227 @@ export function Catalogue({ kind }: { kind: ConfigurationDefinition["kind"] }) {
                 </Button>
               )}
               <Button onClick={() => setEdit(newDefinition(kind))}>
-                <Plus size={14} />
+                <PlusIcon size={14} />
                 New {kind.replaceAll("_", " ")}
               </Button>
             </>
           )
         }
       />
-      <ListToolbar
-        search={search}
-        onSearch={setSearch}
-        searchLabel={`Filter ${labels[kind].toLowerCase()}`}
-      />
-      <div className={simulation ? "catalogue-with-panel" : ""}>
-        <div className="configuration-list">
+      {(command.error || message) && (
+        <div className="catalogue-notices">
           <CommandError error={command.error} />
           {message && (
             <p role="status" className="form-error">
               {message}
             </p>
           )}
-          {items.map((item) => (
-            <div
-              className={`automation-row ${item.definition.kind === "tag_group" ? "configuration-group" : ""}`}
-              key={item.id}
-            >
-              <div className="automation-row-info">
-                {item.definition.kind === "workflow" ? (
-                  <Link
-                    to="/workflows/$workflowId"
-                    params={{ workflowId: item.id }}
-                  >
-                    {item.definition.name}
-                    <ChevronRight size={14} />
-                  </Link>
-                ) : item.definition.kind === "project" ? (
-                  <Link
-                    to="/projects/$projectId"
-                    params={{ projectId: item.id }}
-                  >
-                    {item.definition.name}
-                    <ChevronRight size={14} />
-                  </Link>
-                ) : item.definition.kind === "tag" ? (
-                  <TagLabel item={item} />
-                ) : (
-                  <strong>{item.definition.name}</strong>
-                )}
-                <span className="product-note">
-                  {item.definition.kind === "trigger"
-                    ? `${item.definition.event.replaceAll("_", " ")} → ${query.data.items.find((v) => v.id === (item.definition.kind === "trigger" ? item.definition.workflowId : ""))?.definition.name ?? "Workflow"} · ${item.definition.status}`
-                    : item.definition.kind === "tag_group"
-                      ? `${item.definition.exclusive ? "Exclusive" : "Multiple values"} group`
-                      : item.definition.description}
-                </span>
-              </div>
-              {item.definition.kind === "trigger" &&
-                (() => {
-                  const run = overview.data?.runs.find(
-                    (r) =>
-                      r.origin.kind === "trigger" &&
-                      r.origin.triggerId === item.id,
+        </div>
+      )}
+      {items.length === 0 ? (
+        <EmptyState
+          icon={<ResourceIcon size={28} />}
+          title={`No ${labels[kind].toLowerCase()} yet`}
+          description={emptyDescriptions[kind]}
+        />
+      ) : (
+        <div className={simulation ? "catalogue-with-panel" : ""}>
+          <div className="configuration-list">
+            <div className="collection-columns" aria-hidden="true">
+              <span>Name</span>
+              <span>Updated</span>
+              <span />
+            </div>
+            {items.map((item) => (
+              <div
+                className={`automation-row ${item.definition.kind === "tag_group" ? "configuration-group" : ""}`}
+                key={item.id}
+              >
+                {(() => {
+                  const Icon = resourceIcons[item.definition.kind];
+                  return (
+                    <span className="resource-icon">
+                      <Icon size={16} />
+                    </span>
                   );
-                  return run ? (
-                    <Link
-                      className="tab-pill"
-                      to="/runs/$runId"
-                      params={{ runId: run.id }}
-                    >
-                      Last run
-                    </Link>
-                  ) : null;
                 })()}
-              {item.definition.kind === "trigger" && (
-                <Button variant="ghost" onClick={() => setSimulation(item)}>
-                  Dry-run
-                </Button>
-              )}
-              {item.definition.kind === "agent" && canWrite && (
-                <Button
-                  variant="ghost"
-                  disabled={command.pending}
-                  onClick={() =>
-                    void command.run(`agent:${item.id}`, async () => {
-                      const result = await client.automation.invoke({
-                        organisationId: workspace.organisation.id,
-                        id: item.id,
-                        issueId: null,
-                        expectedVersionId: null,
-                        parameters: {},
-                      });
-                      setMessage("Agent execution is unavailable.");
-                      return result;
-                    })
-                  }
-                >
-                  Invoke
-                </Button>
-              )}
-              {canWrite && (
-                <>
-                  <Button variant="ghost" onClick={() => setEdit(item)}>
-                    Edit
+                <div className="automation-row-info">
+                  {item.definition.kind === "workflow" ? (
+                    <Link
+                      to="/workflows/$workflowId"
+                      params={{ workflowId: item.id }}
+                    >
+                      {item.definition.name}
+                    </Link>
+                  ) : item.definition.kind === "project" ? (
+                    <Link
+                      to="/projects/$projectId"
+                      params={{ projectId: item.id }}
+                    >
+                      {item.definition.name}
+                    </Link>
+                  ) : item.definition.kind === "tag" ? (
+                    canWrite ? (
+                      <button
+                        className="resource-name"
+                        onClick={() => setEdit(item)}
+                      >
+                        <TagLabel item={item} />
+                      </button>
+                    ) : (
+                      <TagLabel item={item} />
+                    )
+                  ) : canWrite ? (
+                    <button
+                      className="resource-name"
+                      onClick={() => setEdit(item)}
+                    >
+                      {item.definition.name}
+                    </button>
+                  ) : (
+                    <strong>{item.definition.name}</strong>
+                  )}
+                  <span className="product-note">
+                    {item.definition.kind === "trigger"
+                      ? `${item.definition.status[0]!.toUpperCase() + item.definition.status.slice(1)} · ${item.definition.event.replaceAll("_", " ")} → ${query.data.items.find((v) => v.id === (item.definition.kind === "trigger" ? item.definition.workflowId : ""))?.definition.name ?? "Workflow"}`
+                      : item.definition.kind === "tag_group"
+                        ? `${item.definition.exclusive ? "Exclusive" : "Multiple values"} group`
+                        : item.definition.description}
+                  </span>
+                </div>
+                {item.definition.kind === "trigger" &&
+                  (() => {
+                    const run = overview.data?.runs.find(
+                      (r) =>
+                        r.origin.kind === "trigger" &&
+                        r.origin.triggerId === item.id,
+                    );
+                    return run ? (
+                      <Link
+                        className="tab-pill"
+                        to="/runs/$runId"
+                        params={{ runId: run.id }}
+                      >
+                        Last run
+                      </Link>
+                    ) : null;
+                  })()}
+                {item.definition.kind === "trigger" && (
+                  <Button variant="ghost" onClick={() => setSimulation(item)}>
+                    Dry-run
                   </Button>
+                )}
+                {item.definition.kind === "agent" && canWrite && (
                   <Button
                     variant="ghost"
                     disabled={command.pending}
                     onClick={() =>
-                      void command.run(
-                        `delete:${item.id}:${item.revision}`,
-                        async (idempotencyKey) => {
-                          const result = await client.automation.remove({
-                            organisationId: workspace.organisation.id,
-                            id: item.id,
-                            expectedRevision: item.revision,
-                            idempotencyKey,
-                          });
-                          setMessage(
-                            result.kind === "blocked"
-                              ? `Used by ${result.dependencies.map((v) => v.name).join(", ")}. Detach these references first.`
-                              : "",
-                          );
-                          return result;
-                        },
-                      )
+                      void command.run(`agent:${item.id}`, async () => {
+                        const result = await client.automation.invoke({
+                          organisationId: workspace.organisation.id,
+                          id: item.id,
+                          issueId: null,
+                          expectedVersionId: null,
+                          parameters: {},
+                        });
+                        setMessage("Agent execution is unavailable.");
+                        return result;
+                      })
                     }
                   >
-                    Delete
+                    Invoke
                   </Button>
-                </>
-              )}
-            </div>
-          ))}
-          {!items.length && (
-            <div className="product-empty">
-              <h2>No {labels[kind].toLowerCase()}</h2>
-              {canWrite && (
-                <Button
-                  variant="outline"
-                  onClick={() => setEdit(newDefinition(kind))}
+                )}
+                {item.definition.kind === "workflow" && (
+                  <WorkflowRunSummary
+                    workflowId={item.id}
+                    runs={overview.data?.runs ?? []}
+                  />
+                )}
+                <time
+                  className="resource-date"
+                  dateTime={new Date(item.updatedAt).toISOString()}
+                  title={new Date(item.updatedAt).toLocaleString()}
                 >
-                  Create {kind.replaceAll("_", " ")}
-                </Button>
-              )}
-            </div>
+                  {new Date(item.updatedAt).toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </time>
+                {canWrite ? (
+                  <Menu.Root>
+                    <Menu.Trigger
+                      className="icon-button resource-menu"
+                      aria-label={`Options for ${item.definition.name}`}
+                    >
+                      <EllipsisIcon size={16} />
+                    </Menu.Trigger>
+                    <Menu.Portal>
+                      <Menu.Positioner sideOffset={4} align="end">
+                        <Menu.Popup>
+                          <Menu.Item onClick={() => setEdit(item)}>
+                            <PencilIcon size={14} />
+                            Edit
+                          </Menu.Item>
+                          <Menu.Separator />
+                          <Menu.Item
+                            className="menu-destructive"
+                            disabled={command.pending}
+                            onClick={() =>
+                              void command.run(
+                                `delete:${item.id}:${item.revision}`,
+                                async (idempotencyKey) => {
+                                  const result = await client.automation.remove(
+                                    {
+                                      organisationId: workspace.organisation.id,
+                                      id: item.id,
+                                      expectedRevision: item.revision,
+                                      idempotencyKey,
+                                    },
+                                  );
+                                  setMessage(
+                                    result.kind === "blocked"
+                                      ? `Used by ${result.dependencies.map((v) => v.name).join(", ")}. Detach these references first.`
+                                      : "",
+                                  );
+                                  return result;
+                                },
+                              )
+                            }
+                          >
+                            <TrashIcon size={14} />
+                            Delete
+                          </Menu.Item>
+                        </Menu.Popup>
+                      </Menu.Positioner>
+                    </Menu.Portal>
+                  </Menu.Root>
+                ) : (
+                  <span className="resource-menu-space" />
+                )}
+              </div>
+            ))}
+          </div>
+          {simulation && (
+            <aside className="workflow-side-panel">
+              <div className="panel-heading">
+                <h2>{simulation.definition.name}</h2>
+                <IconButton
+                  label="Close dry-run"
+                  onClick={() => setSimulation(null)}
+                >
+                  <CloseIcon />
+                </IconButton>
+              </div>
+              <SimulationPanel
+                key={simulation.id}
+                item={simulation}
+                items={query.data.items}
+              />
+            </aside>
           )}
         </div>
-        {simulation && (
-          <aside className="workflow-side-panel">
-            <div className="panel-heading">
-              <h2>{simulation.definition.name}</h2>
-              <Button
-                variant="plain"
-                className="icon-button"
-                aria-label="Close dry-run"
-                onClick={() => setSimulation(null)}
-              >
-                ×
-              </Button>
-            </div>
-            <SimulationPanel
-              key={simulation.id}
-              item={simulation}
-              items={query.data.items}
-            />
-          </aside>
-        )}
-      </div>
+      )}
       {edit && (
         <ConfigurationEditor
           key={"id" in edit ? edit.id : edit.kind}
@@ -371,14 +481,20 @@ export function ConfigurationEditor({
     overview = useOverview(),
     command = useCommand(),
     { workspace } = useProductWorkspace();
+  const kindLabel = definition.kind.replaceAll("_", " ");
   return (
     <Dialog
-      title={`${existing ? "Edit" : "New"} ${definition.kind.replaceAll("_", " ")}`}
+      variant="compose"
+      context={workspace.organisation.name}
+      title={`${existing ? "Edit" : "New"} ${kindLabel}`}
+      className={
+        definition.kind === "trigger" || definition.kind === "policy"
+          ? "dialog-wide"
+          : undefined
+      }
       onClose={onClose}
-      className="product-dialog"
     >
-      <Form
-        className="product-form"
+      <DialogForm
         onSubmit={(e) => {
           e.preventDefault();
           const parsed = ConfigurationDefinitionSchema.safeParse(definition);
@@ -390,6 +506,7 @@ export function ConfigurationEditor({
             );
             return;
           }
+          setError("");
           void command
             .run(`save:${id}:${JSON.stringify(definition)}`, (idempotencyKey) =>
               client.automation.save({
@@ -412,16 +529,30 @@ export function ConfigurationEditor({
           members={members.data ?? []}
           repositories={overview.data?.repositories ?? []}
         />
-        {definition.kind === "workflow" && (
-          <p className="product-note">
-            Open the workflow after saving to edit its steps.
-          </p>
+        {(error || command.error) && (
+          <div className="dialog-sections">
+            <CommandError error={error || command.error} />
+          </div>
         )}
-        <CommandError error={error || command.error} />
-        <Button type="submit" disabled={command.pending}>
-          {command.pending ? "Saving…" : "Save"}
-        </Button>
-      </Form>
+        <DialogFooter
+          start={
+            definition.kind === "workflow" && !existing ? (
+              <span className="dialog-hint">Edit steps after creating.</span>
+            ) : undefined
+          }
+        >
+          <Button variant="secondary" type="button" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={command.pending}>
+            {command.pending
+              ? "Saving…"
+              : existing
+                ? "Save"
+                : `Create ${kindLabel}`}
+          </Button>
+        </DialogFooter>
+      </DialogForm>
     </Dialog>
   );
 }

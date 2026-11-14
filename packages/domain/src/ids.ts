@@ -7,8 +7,6 @@ export const OrganisationIdSchema = z
   .toLowerCase()
   .brand("OrganisationId");
 export type OrganisationId = z.infer<typeof OrganisationIdSchema>;
-export const TeamIdSchema = z.uuid().toLowerCase().brand("TeamId");
-export type TeamId = z.infer<typeof TeamIdSchema>;
 
 export const RepositoryIdSchema = z.uuid().toLowerCase().brand("RepositoryId");
 export type RepositoryId = z.infer<typeof RepositoryIdSchema>;

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { RepositoryPage } from "@/features/repositories";
+import { RepositoriesPage } from "@/features/work";
 export const Route = createFileRoute("/_authenticated/repositories")({
-  component: RepositoryPage,
+  component: RepositoriesPage,
 });

@@ -28,7 +28,7 @@ export async function replayCommand(
   operation: string,
   key: string,
   request: JsonObject,
-): Promise<unknown | undefined> {
+): Promise<JsonObject | undefined> {
   const [receipt] = await tx
     .select({
       result: commandReceipt.result,

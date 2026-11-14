@@ -6,7 +6,12 @@ import { Button } from "@newfront/ui/components/button";
 import { ConfirmDialog } from "@newfront/ui/components/alert-dialog";
 import { ViewHeader } from "@/components/view-layout";
 import { PageLoading, QueryFailure } from "@/components/page-state";
-import { useProductWorkspace } from "@/features/workspace";
+import {
+  SettingsGroup,
+  SettingsPage,
+  SettingsRow,
+  useProductWorkspace,
+} from "@/features/workspace";
 import {
   useConfiguration,
   useProductQuery,
@@ -17,18 +22,18 @@ import { client } from "@/utils/orpc";
 import { Catalogue } from "./catalogue";
 export function SettingsSection({ section }: { section: string }) {
   return (
-    <div>
+    <>
       {section === "tags" ? (
-        <Catalogue kind="tag" />
+        <Catalogue kind="tag" breadcrumb="Settings" />
       ) : section === "policies" ? (
-        <Catalogue kind="policy" />
+        <Catalogue kind="policy" breadcrumb="Settings" />
       ) : section === "tag-flow" ? (
         <TagFlow />
       ) : section === "defaults" ? (
         <Defaults />
       ) : (
-        <>
-          <ViewHeader title="Notifications" />
+        <section>
+          <ViewHeader title="Notifications" breadcrumb="Settings" />
           <EmptyState
             title="Workflow notifications"
             description="Manage notifications in trigger options."
@@ -38,9 +43,9 @@ export function SettingsSection({ section }: { section: string }) {
               </Link>
             }
           />
-        </>
+        </section>
       )}
-    </div>
+    </>
   );
 }
 function TagFlow() {
@@ -55,43 +60,55 @@ function TagFlow() {
       <QueryFailure error={query.error} onRetry={() => void query.refetch()} />
     );
   return (
-    <section>
-      <ViewHeader title="Tag flow" />
-      <div className="configuration-list">
-        {query.data.map((row) => (
-          <article className="tag-flow-row" key={row.tagId}>
-            <h2>
-              {(() => {
-                const tag = config.data?.items.find((v) => v.id === row.tagId);
-                return tag
-                  ? tagDisplayName(tag, config.data?.items ?? [])
-                  : "Tag";
-              })()}
-            </h2>
-            <p className="product-note">
-              {row.producers.length
-                ? row.producers
-                    .map(
-                      (v) =>
-                        `${v.name} ${v.effect === "add" ? "adds" : "removes"}`,
-                    )
-                    .join(" · ")
-                : "No producers"}
-            </p>
-            <p className="product-note">
-              {row.consumers.length
-                ? `Triggers: ${row.consumers.map((v) => v.name).join(", ")}`
-                : "No reacting triggers"}
-            </p>
+    <SettingsPage title="Tag flow">
+      {query.data.length === 0 && (
+        <EmptyState
+          title="No tag flow yet"
+          description="Tags used by triggers and workflows appear here."
+        />
+      )}
+      {query.data.map((row) => {
+        const tag = config.data?.items.find((v) => v.id === row.tagId);
+        return (
+          <SettingsGroup
+            key={row.tagId}
+            title={tag ? tagDisplayName(tag, config.data?.items ?? []) : "Tag"}
+          >
+            <SettingsRow
+              label="Produced by"
+              description={
+                row.producers.length
+                  ? row.producers
+                      .map(
+                        (v) =>
+                          `${v.name} ${v.effect === "add" ? "adds" : "removes"}`,
+                      )
+                      .join(" · ")
+                  : "No producers"
+              }
+            />
+            <SettingsRow
+              label="Triggers"
+              description={
+                row.consumers.length
+                  ? row.consumers.map((v) => v.name).join(", ")
+                  : "No reacting triggers"
+              }
+            />
             {row.warnings.map((v) => (
-              <p role="status" className="form-error" key={v}>
-                {v}
-              </p>
+              <SettingsRow
+                key={v}
+                label={
+                  <span role="status" className="form-error">
+                    {v}
+                  </span>
+                }
+              />
             ))}
-          </article>
-        ))}
-      </div>
-    </section>
+          </SettingsGroup>
+        );
+      })}
+    </SettingsPage>
   );
 }
 function Defaults() {
@@ -106,22 +123,22 @@ function Defaults() {
     );
   const templates = query.data.items.filter((v) => v.templateKey);
   return (
-    <section>
-      <ViewHeader title="Editable defaults" />
-      <div className="product-content">
-        <p>
-          Restore template configuration. Issues, history, and user-created
-          automation are retained.
-        </p>
-        <Button
-          variant="outline"
-          disabled={workspace.role !== "owner" || command.pending}
-          onClick={() => setConfirm(true)}
+    <SettingsPage title="Defaults">
+      <SettingsGroup title="Template configuration">
+        <SettingsRow
+          label="Reset to defaults"
+          description="Restores template tags, workflows and triggers. Issues, history and your own automation are kept."
         >
-          Reset to defaults
-        </Button>
-        <CommandError error={command.error} />
-      </div>
+          <Button
+            variant="secondary"
+            disabled={workspace.role !== "owner" || command.pending}
+            onClick={() => setConfirm(true)}
+          >
+            Reset
+          </Button>
+        </SettingsRow>
+      </SettingsGroup>
+      <CommandError error={command.error} />
       {confirm && (
         <ConfirmDialog
           title="Reset template configuration?"
@@ -161,6 +178,6 @@ function Defaults() {
           <CommandError error={command.error} />
         </ConfirmDialog>
       )}
-    </section>
+    </SettingsPage>
   );
 }

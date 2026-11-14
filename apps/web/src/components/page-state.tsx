@@ -1,18 +1,19 @@
 import { Link } from "@tanstack/react-router";
-import { CircleHelp, Inbox, TriangleAlert } from "lucide-react";
+import {
+  HelpIcon,
+  InboxIcon,
+  WarningIcon,
+} from "@newfront/ui/components/icons";
 import { Button, buttonVariants } from "@newfront/ui/components/button";
 import { Skeleton } from "@newfront/ui/components/skeleton";
+import { EmptyState } from "@newfront/ui/components/presentation";
 
 export function PageLoading({ label = "Loading page" }: { label?: string }) {
   return (
-    <div
-      role="status"
-      aria-label={label}
-      className="mx-auto max-w-3xl space-y-4 py-8"
-    >
-      <Skeleton className="h-8 w-1/2" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
+    <div role="status" aria-label={label} className="page-loading">
+      <Skeleton className="h-6 w-1/3" />
+      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-16 w-full" />
     </div>
   );
 }
@@ -29,34 +30,32 @@ export function PageState({
   onRetry?: () => void;
 }) {
   const Icon =
-    kind === "empty" ? Inbox : kind === "missing" ? CircleHelp : TriangleAlert;
-  return (
-    <div role={kind === "error" ? "alert" : undefined} className="empty-state">
-      <span className="flex size-10 items-center justify-center">
-        <Icon className="size-6" aria-hidden="true" />
-      </span>
-      <h2 className="font-medium">{title}</h2>
-      {description && (
-        <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          {description}
-        </p>
+    kind === "empty" ? InboxIcon : kind === "missing" ? HelpIcon : WarningIcon;
+  const action = (onRetry || kind === "missing") && (
+    <>
+      {onRetry && (
+        <Button variant="secondary" onClick={onRetry}>
+          Try again
+        </Button>
       )}
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-        {onRetry && (
-          <Button variant="outline" onClick={onRetry}>
-            Try again
-          </Button>
-        )}
-        {kind === "missing" && (
-          <Link
-            to="/attention"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Go to attention
-          </Link>
-        )}
-      </div>
-    </div>
+      {kind === "missing" && (
+        <Link
+          to="/attention"
+          className={buttonVariants({ variant: "secondary" })}
+        >
+          Go to attention
+        </Link>
+      )}
+    </>
+  );
+  return (
+    <EmptyState
+      role={kind === "error" ? "alert" : undefined}
+      icon={<Icon size={24} />}
+      title={title}
+      description={description}
+      action={action || undefined}
+    />
   );
 }
 
@@ -67,6 +66,22 @@ export function QueryFailure({
   error: Error;
   onRetry: () => void;
 }) {
+  if ("code" in error && error.code === "FORBIDDEN")
+    return (
+      <PageState
+        kind="missing"
+        title="Access unavailable"
+        description="You don't have access to this item in the current workspace."
+      />
+    );
+  if ("code" in error && error.code === "NOT_FOUND")
+    return (
+      <PageState
+        kind="missing"
+        title="Item not found"
+        description="It may have been removed."
+      />
+    );
   return (
     <PageState
       kind="error"

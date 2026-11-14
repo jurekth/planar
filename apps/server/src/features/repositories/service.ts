@@ -1,14 +1,10 @@
-import { z } from "zod";
 import { GitReadError, GitStorageError, type GitStorage } from "@newfront/git";
 import {
-  CreateRepositorySchema,
   BUN_TYPESCRIPT_TEMPLATE_ID,
-  RepositoryIdSchema,
-  canWriteRepository,
+  CreateRepositorySchema,
   type CreateRepository,
+  canWriteRepository,
   type GitReadQuery,
-  type OrganisationId,
-  type TeamId,
   type RepositoryId,
 } from "@newfront/domain";
 import {
@@ -18,38 +14,62 @@ import {
 } from "../../lib/authorization";
 import type { RepositoryRepository } from "./repository";
 
-const creationResult = z.object({ repoId: RepositoryIdSchema });
 export class RepositoryService {
   constructor(
     private readonly repository: RepositoryRepository,
     private readonly storage: GitStorage,
   ) {}
-  async list(
-    actor: Actor | null,
-    organisationId: OrganisationId,
-    teamId?: TeamId,
-  ) {
+  async create(actor: Actor | null, request: CreateRepository) {
+    const identity = requireActor(actor),
+      input = CreateRepositorySchema.parse(request);
+    const row = await this.repository.command(identity.id, (store) =>
+      store.create(input, this.storage.nodeId),
+    );
+    return this.setup(identity, row.value.id);
+  }
+  async setup(actor: Actor | null, repoId: RepositoryId) {
     const identity = requireActor(actor);
-    if (teamId) {
-      const access = await this.repository.access(identity.id, teamId);
-      if (access.organisationId !== organisationId)
-        throw new ProductError("FORBIDDEN");
+    try {
+      await this.retrySetup(identity, repoId);
+      const current = await this.initialize(identity, repoId);
+      if (current.initialization.status !== "applied")
+        throw new ProductError("STORAGE_UNAVAILABLE");
+      await this.repository.command(identity.id, async (store) => {
+        const row = await store.find(repoId);
+        const access = await store.access(row.value.organisationId);
+        if (!canWriteRepository(access.role))
+          throw new ProductError("FORBIDDEN");
+        await store.setupError(repoId, null);
+      });
+    } catch (error) {
+      if (
+        !(error instanceof ProductError) ||
+        error.code !== "STORAGE_UNAVAILABLE"
+      )
+        throw error;
+      await this.repository.command(identity.id, async (store) => {
+        const row = await store.find(repoId);
+        const access = await store.access(row.value.organisationId);
+        if (!canWriteRepository(access.role))
+          throw new ProductError("FORBIDDEN");
+        await store.setupError(
+          repoId,
+          "Source setup could not finish. Retry to resume.",
+        );
+      });
     }
-    return {
-      identityId: identity.id,
-      items: await this.repository.list(identity.id, organisationId, teamId),
-    };
+    return this.get(identity, repoId);
   }
   async get(actor: Actor | null, repoId: RepositoryId) {
     const identity = requireActor(actor);
     const row = await this.repository.find(repoId);
-    await this.repository.access(identity.id, row.value.teamId);
+    await this.repository.access(identity.id, row.value.organisationId);
     return row.value;
   }
   async read(actor: Actor | null, repoId: RepositoryId, query: GitReadQuery) {
     const identity = requireActor(actor);
     const row = await this.repository.find(repoId);
-    await this.repository.access(identity.id, row.value.teamId);
+    await this.repository.access(identity.id, row.value.organisationId);
     if (
       row.value.status !== "ready" ||
       row.storageNodeId !== this.storage.nodeId
@@ -67,30 +87,13 @@ export class RepositoryService {
       throw error;
     }
   }
-  async create(actor: Actor | null, request: CreateRepository) {
-    const identity = requireActor(actor);
-    const input = CreateRepositorySchema.parse(request);
-    const pending = await this.repository.command(
-      identity.id,
-      async (store) => {
-        const access = await store.access(input.teamId);
-        if (!canWriteRepository(access.role))
-          throw new ProductError("FORBIDDEN");
-        const prior = await store.replay(input);
-        if (prior !== undefined)
-          return store.find(creationResult.parse(prior).repoId);
-        return store.create(input, access.organisationId, this.storage.nodeId);
-      },
-    );
-    return this.provision(identity, pending);
-  }
   async initialize(actor: Actor | null, repoId: RepositoryId) {
     const identity = requireActor(actor);
     const pending = await this.repository.initializationCommand(
       identity.id,
       repoId,
       async (store, row) => {
-        const access = await store.access(row.value.teamId);
+        const access = await store.access(row.value.organisationId);
         if (!canWriteRepository(access.role))
           throw new ProductError("FORBIDDEN");
         if (
@@ -129,7 +132,7 @@ export class RepositoryService {
       identity.id,
       repoId,
       async (store, row) => {
-        const access = await store.access(row.value.teamId);
+        const access = await store.access(row.value.organisationId);
         if (!canWriteRepository(access.role))
           throw new ProductError("FORBIDDEN");
         return (await store.finishInitialization(row.value, result)).value;
@@ -142,7 +145,7 @@ export class RepositoryService {
       identity.id,
       async (store) => {
         const row = await store.find(repoId);
-        const access = await store.access(row.value.teamId);
+        const access = await store.access(row.value.organisationId);
         if (!canWriteRepository(access.role))
           throw new ProductError("FORBIDDEN");
         return row;
@@ -168,7 +171,7 @@ export class RepositoryService {
     }
     return this.repository.command(actor.id, async (store) => {
       const current = await store.find(row.value.id);
-      const access = await store.access(current.value.teamId);
+      const access = await store.access(current.value.organisationId);
       if (!canWriteRepository(access.role)) throw new ProductError("FORBIDDEN");
       await store.ready(current.value);
       return (await store.find(current.value.id)).value;

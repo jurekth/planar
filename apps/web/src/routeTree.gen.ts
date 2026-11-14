@@ -15,19 +15,23 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated.
 import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated.activity'
 import { Route as AuthenticatedAgentsRouteImport } from './routes/_authenticated.agents'
 import { Route as AuthenticatedAttentionRouteImport } from './routes/_authenticated.attention'
+import { Route as AuthenticatedCicdRouteImport } from './routes/_authenticated.cicd'
 import { Route as AuthenticatedDesignSystemRouteImport } from './routes/_authenticated.design-system'
 import { Route as AuthenticatedIssuesRouteImport } from './routes/_authenticated.issues'
 import { Route as AuthenticatedMyIssuesRouteImport } from './routes/_authenticated.my-issues'
 import { Route as AuthenticatedPreferencesRouteImport } from './routes/_authenticated.preferences'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated.projects'
 import { Route as AuthenticatedRepositoriesRouteImport } from './routes/_authenticated.repositories'
+import { Route as AuthenticatedRunsRouteImport } from './routes/_authenticated.runs'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
 import { Route as AuthenticatedTriggersRouteImport } from './routes/_authenticated.triggers'
 import { Route as AuthenticatedWorkflowsRouteImport } from './routes/_authenticated.workflows'
+import { Route as AuthenticatedCicdPipelineIdRouteImport } from './routes/_authenticated.cicd_.$pipelineId'
+import { Route as AuthenticatedCicdEnvironmentsRouteImport } from './routes/_authenticated.cicd_.environments'
 import { Route as AuthenticatedIssueIssueIdRouteImport } from './routes/_authenticated.issue.$issueId'
 import { Route as AuthenticatedProjectsProjectIdRouteImport } from './routes/_authenticated.projects_.$projectId'
 import { Route as AuthenticatedRepositoryRepoIdRouteImport } from './routes/_authenticated.repository.$repoId'
-import { Route as AuthenticatedRunsRunIdRouteImport } from './routes/_authenticated.runs.$runId'
+import { Route as AuthenticatedRunsRunIdRouteImport } from './routes/_authenticated.runs_.$runId'
 import { Route as AuthenticatedSettingsSectionRouteImport } from './routes/_authenticated.settings_.$section'
 import { Route as AuthenticatedWorkflowsWorkflowIdRouteImport } from './routes/_authenticated.workflows_.$workflowId'
 
@@ -58,6 +62,11 @@ const AuthenticatedAgentsRoute = AuthenticatedAgentsRouteImport.update({
 const AuthenticatedAttentionRoute = AuthenticatedAttentionRouteImport.update({
   id: '/attention',
   path: '/attention',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedCicdRoute = AuthenticatedCicdRouteImport.update({
+  id: '/cicd',
+  path: '/cicd',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedDesignSystemRoute =
@@ -93,6 +102,11 @@ const AuthenticatedRepositoriesRoute =
     path: '/repositories',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedRunsRoute = AuthenticatedRunsRouteImport.update({
+  id: '/runs',
+  path: '/runs',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -108,6 +122,18 @@ const AuthenticatedWorkflowsRoute = AuthenticatedWorkflowsRouteImport.update({
   path: '/workflows',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedCicdPipelineIdRoute =
+  AuthenticatedCicdPipelineIdRouteImport.update({
+    id: '/cicd_/$pipelineId',
+    path: '/cicd/$pipelineId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCicdEnvironmentsRoute =
+  AuthenticatedCicdEnvironmentsRouteImport.update({
+    id: '/cicd_/environments',
+    path: '/cicd/environments',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedIssueIssueIdRoute =
   AuthenticatedIssueIssueIdRouteImport.update({
     id: '/issue/$issueId',
@@ -127,7 +153,7 @@ const AuthenticatedRepositoryRepoIdRoute =
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedRunsRunIdRoute = AuthenticatedRunsRunIdRouteImport.update({
-  id: '/runs/$runId',
+  id: '/runs_/$runId',
   path: '/runs/$runId',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
@@ -150,15 +176,19 @@ export interface FileRoutesByFullPath {
   '/activity': typeof AuthenticatedActivityRoute
   '/agents': typeof AuthenticatedAgentsRoute
   '/attention': typeof AuthenticatedAttentionRoute
+  '/cicd': typeof AuthenticatedCicdRoute
   '/design-system': typeof AuthenticatedDesignSystemRoute
   '/issues': typeof AuthenticatedIssuesRoute
   '/my-issues': typeof AuthenticatedMyIssuesRoute
   '/preferences': typeof AuthenticatedPreferencesRoute
   '/projects': typeof AuthenticatedProjectsRoute
   '/repositories': typeof AuthenticatedRepositoriesRoute
+  '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/triggers': typeof AuthenticatedTriggersRoute
   '/workflows': typeof AuthenticatedWorkflowsRoute
+  '/cicd/$pipelineId': typeof AuthenticatedCicdPipelineIdRoute
+  '/cicd/environments': typeof AuthenticatedCicdEnvironmentsRoute
   '/issue/$issueId': typeof AuthenticatedIssueIssueIdRoute
   '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
@@ -171,16 +201,20 @@ export interface FileRoutesByTo {
   '/activity': typeof AuthenticatedActivityRoute
   '/agents': typeof AuthenticatedAgentsRoute
   '/attention': typeof AuthenticatedAttentionRoute
+  '/cicd': typeof AuthenticatedCicdRoute
   '/design-system': typeof AuthenticatedDesignSystemRoute
   '/issues': typeof AuthenticatedIssuesRoute
   '/my-issues': typeof AuthenticatedMyIssuesRoute
   '/preferences': typeof AuthenticatedPreferencesRoute
   '/projects': typeof AuthenticatedProjectsRoute
   '/repositories': typeof AuthenticatedRepositoriesRoute
+  '/runs': typeof AuthenticatedRunsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/triggers': typeof AuthenticatedTriggersRoute
   '/workflows': typeof AuthenticatedWorkflowsRoute
   '/': typeof AuthenticatedIndexRoute
+  '/cicd/$pipelineId': typeof AuthenticatedCicdPipelineIdRoute
+  '/cicd/environments': typeof AuthenticatedCicdEnvironmentsRoute
   '/issue/$issueId': typeof AuthenticatedIssueIssueIdRoute
   '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
@@ -195,20 +229,24 @@ export interface FileRoutesById {
   '/_authenticated/activity': typeof AuthenticatedActivityRoute
   '/_authenticated/agents': typeof AuthenticatedAgentsRoute
   '/_authenticated/attention': typeof AuthenticatedAttentionRoute
+  '/_authenticated/cicd': typeof AuthenticatedCicdRoute
   '/_authenticated/design-system': typeof AuthenticatedDesignSystemRoute
   '/_authenticated/issues': typeof AuthenticatedIssuesRoute
   '/_authenticated/my-issues': typeof AuthenticatedMyIssuesRoute
   '/_authenticated/preferences': typeof AuthenticatedPreferencesRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/repositories': typeof AuthenticatedRepositoriesRoute
+  '/_authenticated/runs': typeof AuthenticatedRunsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/triggers': typeof AuthenticatedTriggersRoute
   '/_authenticated/workflows': typeof AuthenticatedWorkflowsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/cicd_/$pipelineId': typeof AuthenticatedCicdPipelineIdRoute
+  '/_authenticated/cicd_/environments': typeof AuthenticatedCicdEnvironmentsRoute
   '/_authenticated/issue/$issueId': typeof AuthenticatedIssueIssueIdRoute
   '/_authenticated/projects_/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/_authenticated/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
-  '/_authenticated/runs/$runId': typeof AuthenticatedRunsRunIdRoute
+  '/_authenticated/runs_/$runId': typeof AuthenticatedRunsRunIdRoute
   '/_authenticated/settings_/$section': typeof AuthenticatedSettingsSectionRoute
   '/_authenticated/workflows_/$workflowId': typeof AuthenticatedWorkflowsWorkflowIdRoute
 }
@@ -220,15 +258,19 @@ export interface FileRouteTypes {
     | '/activity'
     | '/agents'
     | '/attention'
+    | '/cicd'
     | '/design-system'
     | '/issues'
     | '/my-issues'
     | '/preferences'
     | '/projects'
     | '/repositories'
+    | '/runs'
     | '/settings'
     | '/triggers'
     | '/workflows'
+    | '/cicd/$pipelineId'
+    | '/cicd/environments'
     | '/issue/$issueId'
     | '/projects/$projectId'
     | '/repository/$repoId'
@@ -241,16 +283,20 @@ export interface FileRouteTypes {
     | '/activity'
     | '/agents'
     | '/attention'
+    | '/cicd'
     | '/design-system'
     | '/issues'
     | '/my-issues'
     | '/preferences'
     | '/projects'
     | '/repositories'
+    | '/runs'
     | '/settings'
     | '/triggers'
     | '/workflows'
     | '/'
+    | '/cicd/$pipelineId'
+    | '/cicd/environments'
     | '/issue/$issueId'
     | '/projects/$projectId'
     | '/repository/$repoId'
@@ -264,20 +310,24 @@ export interface FileRouteTypes {
     | '/_authenticated/activity'
     | '/_authenticated/agents'
     | '/_authenticated/attention'
+    | '/_authenticated/cicd'
     | '/_authenticated/design-system'
     | '/_authenticated/issues'
     | '/_authenticated/my-issues'
     | '/_authenticated/preferences'
     | '/_authenticated/projects'
     | '/_authenticated/repositories'
+    | '/_authenticated/runs'
     | '/_authenticated/settings'
     | '/_authenticated/triggers'
     | '/_authenticated/workflows'
     | '/_authenticated/'
+    | '/_authenticated/cicd_/$pipelineId'
+    | '/_authenticated/cicd_/environments'
     | '/_authenticated/issue/$issueId'
     | '/_authenticated/projects_/$projectId'
     | '/_authenticated/repository/$repoId'
-    | '/_authenticated/runs/$runId'
+    | '/_authenticated/runs_/$runId'
     | '/_authenticated/settings_/$section'
     | '/_authenticated/workflows_/$workflowId'
   fileRoutesById: FileRoutesById
@@ -331,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAttentionRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/cicd': {
+      id: '/_authenticated/cicd'
+      path: '/cicd'
+      fullPath: '/cicd'
+      preLoaderRoute: typeof AuthenticatedCicdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/design-system': {
       id: '/_authenticated/design-system'
       path: '/design-system'
@@ -373,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRepositoriesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/runs': {
+      id: '/_authenticated/runs'
+      path: '/runs'
+      fullPath: '/runs'
+      preLoaderRoute: typeof AuthenticatedRunsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -392,6 +456,20 @@ declare module '@tanstack/react-router' {
       path: '/workflows'
       fullPath: '/workflows'
       preLoaderRoute: typeof AuthenticatedWorkflowsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/cicd_/$pipelineId': {
+      id: '/_authenticated/cicd_/$pipelineId'
+      path: '/cicd/$pipelineId'
+      fullPath: '/cicd/$pipelineId'
+      preLoaderRoute: typeof AuthenticatedCicdPipelineIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/cicd_/environments': {
+      id: '/_authenticated/cicd_/environments'
+      path: '/cicd/environments'
+      fullPath: '/cicd/environments'
+      preLoaderRoute: typeof AuthenticatedCicdEnvironmentsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/issue/$issueId': {
@@ -415,8 +493,8 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRepositoryRepoIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/runs/$runId': {
-      id: '/_authenticated/runs/$runId'
+    '/_authenticated/runs_/$runId': {
+      id: '/_authenticated/runs_/$runId'
       path: '/runs/$runId'
       fullPath: '/runs/$runId'
       preLoaderRoute: typeof AuthenticatedRunsRunIdRouteImport
@@ -443,16 +521,20 @@ interface AuthenticatedRouteChildren {
   AuthenticatedActivityRoute: typeof AuthenticatedActivityRoute
   AuthenticatedAgentsRoute: typeof AuthenticatedAgentsRoute
   AuthenticatedAttentionRoute: typeof AuthenticatedAttentionRoute
+  AuthenticatedCicdRoute: typeof AuthenticatedCicdRoute
   AuthenticatedDesignSystemRoute: typeof AuthenticatedDesignSystemRoute
   AuthenticatedIssuesRoute: typeof AuthenticatedIssuesRoute
   AuthenticatedMyIssuesRoute: typeof AuthenticatedMyIssuesRoute
   AuthenticatedPreferencesRoute: typeof AuthenticatedPreferencesRoute
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
   AuthenticatedRepositoriesRoute: typeof AuthenticatedRepositoriesRoute
+  AuthenticatedRunsRoute: typeof AuthenticatedRunsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedTriggersRoute: typeof AuthenticatedTriggersRoute
   AuthenticatedWorkflowsRoute: typeof AuthenticatedWorkflowsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedCicdPipelineIdRoute: typeof AuthenticatedCicdPipelineIdRoute
+  AuthenticatedCicdEnvironmentsRoute: typeof AuthenticatedCicdEnvironmentsRoute
   AuthenticatedIssueIssueIdRoute: typeof AuthenticatedIssueIssueIdRoute
   AuthenticatedProjectsProjectIdRoute: typeof AuthenticatedProjectsProjectIdRoute
   AuthenticatedRepositoryRepoIdRoute: typeof AuthenticatedRepositoryRepoIdRoute
@@ -465,16 +547,20 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActivityRoute: AuthenticatedActivityRoute,
   AuthenticatedAgentsRoute: AuthenticatedAgentsRoute,
   AuthenticatedAttentionRoute: AuthenticatedAttentionRoute,
+  AuthenticatedCicdRoute: AuthenticatedCicdRoute,
   AuthenticatedDesignSystemRoute: AuthenticatedDesignSystemRoute,
   AuthenticatedIssuesRoute: AuthenticatedIssuesRoute,
   AuthenticatedMyIssuesRoute: AuthenticatedMyIssuesRoute,
   AuthenticatedPreferencesRoute: AuthenticatedPreferencesRoute,
   AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
   AuthenticatedRepositoriesRoute: AuthenticatedRepositoriesRoute,
+  AuthenticatedRunsRoute: AuthenticatedRunsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedTriggersRoute: AuthenticatedTriggersRoute,
   AuthenticatedWorkflowsRoute: AuthenticatedWorkflowsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedCicdPipelineIdRoute: AuthenticatedCicdPipelineIdRoute,
+  AuthenticatedCicdEnvironmentsRoute: AuthenticatedCicdEnvironmentsRoute,
   AuthenticatedIssueIssueIdRoute: AuthenticatedIssueIssueIdRoute,
   AuthenticatedProjectsProjectIdRoute: AuthenticatedProjectsProjectIdRoute,
   AuthenticatedRepositoryRepoIdRoute: AuthenticatedRepositoryRepoIdRoute,

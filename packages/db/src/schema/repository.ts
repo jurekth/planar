@@ -5,18 +5,19 @@ import {
   uuid,
   timestamp,
   unique,
-  foreignKey,
   check,
-  index,
 } from "drizzle-orm/pg-core";
-import { team } from "./workspace";
+import { organisation } from "./workspace";
 
 export const repository = pgTable(
   "repository",
   {
     id: uuid("id").primaryKey(),
-    organisationId: uuid("organisation_id").notNull(),
-    teamId: uuid("team_id").notNull(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisation.id),
+    setupError: text("setup_error"),
+    sourceRevision: text("source_revision"),
     name: text("name").notNull(),
     description: text("description").notNull(),
     storageNodeId: uuid("storage_node_id").notNull(),
@@ -27,16 +28,11 @@ export const repository = pgTable(
   },
   (t) => [
     unique("repository_organisation_name_unique").on(t.organisationId, t.name),
-    foreignKey({
-      name: "repository_team_fk",
-      columns: [t.teamId, t.organisationId],
-      foreignColumns: [team.id, team.organisationId],
-    }),
+    unique("repository_id_organisation_unique").on(t.id, t.organisationId),
     check(
       "repository_status_valid",
       sql`${t.status} in ('provisioning', 'ready')`,
     ),
-    index("repository_team_idx").on(t.teamId),
   ],
 );
 

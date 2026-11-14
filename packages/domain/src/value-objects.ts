@@ -7,7 +7,6 @@ export const CreateWorkspaceSchema = z
   .object({
     idempotencyKey: z.uuid(),
     organisationName: WorkspaceNameSchema,
-    teamName: WorkspaceNameSchema,
   })
   .strict();
 export type CreateWorkspace = z.infer<typeof CreateWorkspaceSchema>;

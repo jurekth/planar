@@ -14,8 +14,9 @@ export function Textarea({
   disabled,
   required,
   readOnly,
+  variant = "default",
   ...props
-}: ComponentProps<"textarea">) {
+}: ComponentProps<"textarea"> & { variant?: "default" | "plain" }) {
   return (
     <Field.Control
       render={<textarea {...props} />}
@@ -37,6 +38,7 @@ export function Textarea({
       }
       data-autofocus={props.autoFocus || undefined}
       data-slot="textarea"
+      data-variant={variant}
       className={cn("ui-textarea", className)}
     />
   );

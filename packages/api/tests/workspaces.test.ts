@@ -9,7 +9,6 @@ import { bootstrapSchema, workspaceSchema } from "../src";
 test("onboarding accepts only names and a retry key, never a caller-supplied identity", () => {
   const request = {
     organisationName: "  Ayumi  ",
-    teamName: " Engineering ",
     idempotencyKey: crypto.randomUUID(),
   };
   expect(CreateWorkspaceSchema.parse(request).organisationName).toBe("Ayumi");
@@ -18,7 +17,8 @@ test("onboarding accepts only names and a retry key, never a caller-supplied ide
       .success,
   ).toBe(false);
   expect(
-    CreateWorkspaceSchema.safeParse({ ...request, teamName: " " }).success,
+    CreateWorkspaceSchema.safeParse({ ...request, organisationName: " " })
+      .success,
   ).toBe(false);
   expect(
     CreateWorkspaceSchema.safeParse({ ...request, idempotencyKey: "retry" })
@@ -49,7 +49,6 @@ test("bootstrap and workspace contracts require explicit scoped identity and mem
         name: "Ayumi",
       },
       role: "admin",
-      teams: [],
     }).success,
   ).toBe(false);
 });

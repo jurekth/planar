@@ -11,80 +11,108 @@ import {
   AvatarImage,
 } from "@newfront/ui/components/avatar";
 import {
-  Settings2,
-  CheckCheck,
-  CircleDot,
-  Layers3,
-  Bot,
-  Zap,
-  GitBranch,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  Sun,
-  Moon,
-  ChevronDown,
-  Check,
-  ArrowLeft,
-  Code2,
-  Activity,
-} from "lucide-react";
+  ActivityIcon,
+  AgentsIcon,
+  ArrowLeftIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  DisplayIcon,
+  HistoryIcon,
+  InboxIcon,
+  LabelIcon,
+  IssuesIcon,
+  MoonIcon,
+  PipelineIcon,
+  ProjectsIcon,
+  RepositoriesIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  SidebarIcon,
+  SplitIcon,
+  SunIcon,
+  TriggerIcon,
+  UserIcon,
+  WorkflowIcon,
+} from "@newfront/ui/components/icons";
 import { useProductWorkspace } from "@/features/workspace";
 import { SignOutButton } from "@/features/auth";
 import { ToastRegion } from "./toast";
 import { CommandPalette } from "./command-palette";
 
 const workspaceLinks = [
-  { to: "/issues", label: "Issues", icon: CircleDot },
-  { to: "/projects", label: "Projects", icon: Layers3 },
-  { to: "/agents", label: "Agents", icon: Bot },
-  { to: "/repositories", label: "Repositories", icon: Code2 },
-  { to: "/activity", label: "Activity", icon: Activity },
+  { to: "/issues", label: "Issues", icon: IssuesIcon },
+  { to: "/projects", label: "Projects", icon: ProjectsIcon },
+  { to: "/agents", label: "Agents", icon: AgentsIcon },
+  { to: "/repositories", label: "Repositories", icon: RepositoriesIcon },
+  { to: "/activity", label: "Activity", icon: ActivityIcon },
+] as const;
+const settingsGroups = [
+  {
+    label: "Personal",
+    links: [{ to: "/preferences", label: "Preferences", icon: DisplayIcon }],
+  },
+  {
+    label: "Workspace",
+    links: [
+      {
+        to: "/settings",
+        label: "Members and roles",
+        icon: UserIcon,
+        exact: true,
+      },
+      { section: "tags", label: "Tags", icon: LabelIcon },
+      {
+        section: "policies",
+        label: "Checkpoint policies",
+        icon: ShieldCheckIcon,
+      },
+      { section: "notifications", label: "Notifications", icon: InboxIcon },
+      { section: "tag-flow", label: "Tag flow", icon: SplitIcon },
+      { section: "defaults", label: "Defaults", icon: HistoryIcon },
+    ],
+  },
+  {
+    label: "Resources",
+    links: [
+      { to: "/triggers", label: "Triggers", icon: TriggerIcon },
+      { to: "/workflows", label: "Workflows", icon: WorkflowIcon },
+      { to: "/agents", label: "Agents", icon: AgentsIcon },
+      { to: "/repositories", label: "Repositories", icon: RepositoriesIcon },
+    ],
+  },
 ] as const;
 function SettingsNavigation() {
   return (
     <nav aria-label="Settings">
-      <p className="sidebar-section-label">Personal</p>
-      <Link className="sidebar-link" to="/preferences">
-        Preferences
-      </Link>
-      <p className="sidebar-section-label">Workspace</p>
-      <Link
-        className="sidebar-link"
-        to="/settings"
-        activeOptions={{ exact: true }}
-      >
-        Members and roles
-      </Link>
-      {[
-        { section: "tags", label: "Tags" },
-        { section: "policies", label: "Checkpoint policies" },
-        { section: "notifications", label: "Notifications" },
-        { section: "tag-flow", label: "Tag flow" },
-        { section: "defaults", label: "Defaults" },
-      ].map((item) => (
-        <Link
-          key={item.section}
-          className="sidebar-link"
-          to="/settings/$section"
-          params={{ section: item.section }}
-        >
-          {item.label}
-        </Link>
+      {settingsGroups.map((group) => (
+        <div key={group.label}>
+          <p className="sidebar-section-label">{group.label}</p>
+          {group.links.map((item) =>
+            "section" in item ? (
+              <Link
+                key={item.section}
+                className="sidebar-link"
+                to="/settings/$section"
+                params={{ section: item.section }}
+              >
+                <item.icon />
+                {item.label}
+              </Link>
+            ) : (
+              <Link
+                key={item.to}
+                className="sidebar-link"
+                to={item.to}
+                activeOptions={{ exact: "exact" in item }}
+              >
+                <item.icon />
+                {item.label}
+              </Link>
+            ),
+          )}
+        </div>
       ))}
-      <p className="sidebar-section-label">Resources</p>
-      <Link className="sidebar-link" to="/triggers">
-        Triggers
-      </Link>
-      <Link className="sidebar-link" to="/workflows">
-        Workflows
-      </Link>
-      <Link className="sidebar-link" to="/agents">
-        Agents
-      </Link>
-      <Link className="sidebar-link" to="/repositories">
-        Repositories
-      </Link>
     </nav>
   );
 }
@@ -170,7 +198,7 @@ export function SiteHeader({ children }: { children: ReactNode }) {
       >
         {settings ? (
           <Link to="/my-issues" className="settings-back">
-            <ArrowLeft size={16} />
+            <ArrowLeftIcon size={16} />
             Back to workspace
           </Link>
         ) : (
@@ -181,12 +209,12 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                 aria-label="Workspace menu"
               >
                 <span className="workspace-mark">
-                  <Layers3 size={13} />
+                  <ProjectsIcon size={13} />
                 </span>
                 <span className="sidebar-label truncate">
                   {workspace.organisation.name}
                 </span>
-                <ChevronDown className="sidebar-label" size={12} />
+                <ChevronDownIcon className="sidebar-label" size={12} />
               </Menu.Trigger>
               <Menu.Portal>
                 <Menu.Positioner sideOffset={4} align="start">
@@ -199,17 +227,20 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                       >
                         <span className="ui-choice-check">
                           {item.organisation.id ===
-                            workspace.organisation.id && <Check size={14} />}
+                            workspace.organisation.id && (
+                            <CheckIcon size={14} />
+                          )}
                         </span>
                         {item.organisation.name}
                       </Menu.Item>
                     ))}
                     <Menu.Separator />
                     <Menu.LinkItem render={<Link to="/settings" />}>
-                      <Settings2 />
+                      <SettingsIcon />
                       Settings
                     </Menu.LinkItem>
                     <Menu.LinkItem render={<Link to="/preferences" />}>
+                      <DisplayIcon />
                       Preferences
                     </Menu.LinkItem>
                   </Menu.Popup>
@@ -221,7 +252,7 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                 label="Search workspace"
                 onClick={() => setSearch(true)}
               >
-                <Search />
+                <SearchIcon />
               </IconButton>
             </Tooltip>
           </div>
@@ -237,7 +268,7 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                   className="sidebar-link"
                   aria-label="Attention"
                 >
-                  <CheckCheck />
+                  <InboxIcon />
                   <span className="sidebar-label">Attention</span>
                 </Link>
               </Tooltip>
@@ -247,7 +278,7 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                   className="sidebar-link"
                   aria-label="My issues"
                 >
-                  <CircleDot />
+                  <IssuesIcon />
                   <span className="sidebar-label">My issues</span>
                 </Link>
               </Tooltip>
@@ -257,7 +288,10 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                   aria-label="Workspace navigation group"
                 >
                   <span className="sidebar-label">Workspace</span>
-                  <ChevronDown className="sidebar-group-chevron" size={12} />
+                  <ChevronDownIcon
+                    className="sidebar-group-chevron"
+                    size={12}
+                  />
                 </Collapsible.Trigger>
                 <Collapsible.Panel className="sidebar-group-panel">
                   {workspaceLinks.map(navItem)}
@@ -269,16 +303,29 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                   aria-label="Automation navigation group"
                 >
                   <span className="sidebar-label">Automation</span>
-                  <ChevronDown className="sidebar-group-chevron" size={12} />
+                  <ChevronDownIcon
+                    className="sidebar-group-chevron"
+                    size={12}
+                  />
                 </Collapsible.Trigger>
                 <Collapsible.Panel className="sidebar-group-panel">
+                  <Tooltip label="CI/CD">
+                    <Link
+                      to="/cicd"
+                      className="sidebar-link"
+                      aria-label="CI/CD"
+                    >
+                      <PipelineIcon />
+                      <span className="sidebar-label">CI/CD</span>
+                    </Link>
+                  </Tooltip>
                   <Tooltip label="Triggers">
                     <Link
                       to="/triggers"
                       className="sidebar-link"
                       aria-label="Triggers"
                     >
-                      <Zap />
+                      <TriggerIcon />
                       <span className="sidebar-label">Triggers</span>
                     </Link>
                   </Tooltip>
@@ -288,8 +335,14 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                       className="sidebar-link"
                       aria-label="Workflows"
                     >
-                      <GitBranch />
+                      <WorkflowIcon />
                       <span className="sidebar-label">Workflows</span>
+                    </Link>
+                  </Tooltip>
+                  <Tooltip label="Runs">
+                    <Link to="/runs" className="sidebar-link" aria-label="Runs">
+                      <HistoryIcon />
+                      <span className="sidebar-label">Runs</span>
                     </Link>
                   </Tooltip>
                 </Collapsible.Panel>
@@ -304,7 +357,7 @@ export function SiteHeader({ children }: { children: ReactNode }) {
               className="sidebar-link sidebar-settings"
               aria-label="Workspace settings"
             >
-              <Settings2 />
+              <SettingsIcon />
               <span className="sidebar-label">Settings</span>
             </Link>
           </Tooltip>
@@ -328,6 +381,7 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                 <Menu.Popup>
                   <p className="menu-label">{identity.email}</p>
                   <Menu.LinkItem render={<Link to="/preferences" />}>
+                    <DisplayIcon />
                     Preferences
                   </Menu.LinkItem>
                   <SignOutButton menu />
@@ -341,7 +395,7 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                 label={`Use ${light ? "dark" : "light"} theme`}
                 onClick={() => setLight(!light)}
               >
-                {light ? <Moon /> : <Sun />}
+                {light ? <MoonIcon /> : <SunIcon />}
               </IconButton>
             </Tooltip>
             {!settings && (
@@ -352,7 +406,7 @@ export function SiteHeader({ children }: { children: ReactNode }) {
                   label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                   onClick={() => setCollapsed(!collapsed)}
                 >
-                  {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+                  {collapsed ? <SidebarIcon /> : <SidebarIcon />}
                 </IconButton>
               </Tooltip>
             )}
@@ -391,12 +445,12 @@ export function SiteHeader({ children }: { children: ReactNode }) {
         {settings && (
           <div className="mobile-settings-nav">
             <Link to="/my-issues">
-              <ArrowLeft size={16} />
+              <ArrowLeftIcon size={16} />
               Workspace
             </Link>
-            <Button variant="outline" onClick={() => setSettingsMenu(true)}>
+            <Button variant="secondary" onClick={() => setSettingsMenu(true)}>
               Settings
-              <ChevronDown size={14} />
+              <ChevronDownIcon size={14} />
             </Button>
           </div>
         )}

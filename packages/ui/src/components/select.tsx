@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { Select as Primitive } from "@base-ui/react/select";
-import { Check, ChevronDown } from "lucide-react";
+import { CheckIcon, ChevronDownIcon } from "./icons";
 import { cn } from "../lib/utils";
 
 /** A single-choice control with one shared keyboard, popup and form contract. */
@@ -11,17 +11,27 @@ export function Select({
   "aria-label": ariaLabel,
   onValueChange,
   variant = "default",
+  icon,
+  placeholder = "Select…",
   title,
   ref,
   ...props
 }: {
   ref?: Ref<HTMLButtonElement>;
-  options: readonly { value: string; label: string; icon?: ReactNode }[];
+  options: readonly {
+    value: string;
+    label: string;
+    icon?: ReactNode;
+    disabled?: boolean;
+  }[];
   id?: string;
   name?: string;
   "aria-label"?: string;
   className?: string;
-  variant?: "default" | "ghost";
+  variant?: "default" | "ghost" | "pill";
+  /** Leading icon, shown before the value (use with variant="pill"). */
+  icon?: ReactNode;
+  placeholder?: string;
   title?: string;
   value?: string;
   defaultValue?: string;
@@ -41,6 +51,7 @@ export function Select({
         ref={ref}
         data-slot="select-trigger"
         data-variant={variant}
+        data-has-value={(props.value ?? props.defaultValue) ? "" : undefined}
         title={title}
         id={id}
         aria-label={ariaLabel}
@@ -50,6 +61,7 @@ export function Select({
           className,
         )}
       >
+        {icon}
         <Primitive.Value className="truncate">
           {(value) => {
             const option = options.find((o) => o.value === value);
@@ -57,14 +69,14 @@ export function Select({
               <span className="ui-select-value">
                 {option?.icon}
                 <span className="truncate">
-                  {option?.label ?? (value ? "Unavailable item" : "Select…")}
+                  {option?.label ?? (value ? "Unavailable item" : placeholder)}
                 </span>
               </span>
             );
           }}
         </Primitive.Value>
-        <Primitive.Icon>
-          <ChevronDown className="size-3.5 text-muted-foreground" />
+        <Primitive.Icon data-slot="select-chevron">
+          <ChevronDownIcon className="size-3.5 text-muted-foreground" />
         </Primitive.Icon>
       </Primitive.Trigger>
       <Primitive.Portal>
@@ -75,11 +87,12 @@ export function Select({
                 <Primitive.Item
                   key={option.value}
                   value={option.value}
+                  disabled={option.disabled}
                   className="ui-select-option"
                 >
                   <span className="flex size-4 items-center justify-center">
                     <Primitive.ItemIndicator>
-                      <Check className="size-3.5" />
+                      <CheckIcon className="size-3.5" />
                     </Primitive.ItemIndicator>
                   </span>
                   {option.icon}

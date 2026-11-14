@@ -1,276 +1,82 @@
-# Product
+# Ayumi
 
-**Agent-native engineering platform** · Working draft v0.3 · 9 November 2026
+Ayumi is a workspace for issues, agents, and user-defined automation. Tags supply the vocabulary, triggers start workflows, and workflows perform the work. There is no built-in triage process or mandatory sequence of planning, implementation, review, and merge.
 
-> **Central thesis.** Issues describe intent. Agents perform bounded work. People make the consequential decisions. The platform keeps the code, the evidence, the approvals, and the execution history in one place.
+This document defines the product to implement across the frontend, backend APIs, shared contracts, and database. Replace the existing fixed task lifecycle without preserving old interfaces or application data. Configuration, issues, tags, policies, and workflow drafts/versions use persisted backend APIs. Workflow execution (Temporal orchestration and agents) is implemented in stages per [docs/execution-plan.md](docs/execution-plan.md); a capability not yet implemented returns an explicit unavailable result. See [architecture.md](architecture.md) for the execution boundary.
 
-Scope note: this version has no live previews and no deployment pipeline. The lifecycle ends at an approved, merged change. Reuse newfront’s application structure and Better Auth email/password identity. Retain and adapt the existing Ayumi UI on Base UI primitives. Forgejo is removed; native Git and product-owned metadata are the target.
+## Workspace and issues
 
-Milestone scope update, 10 November: users initialise the supported Bun/TypeScript repository through the app. Access from a user's own computer, public clone/push and personal Git credentials are deferred. Agents still need scoped internal Git access; protected merge remains required.
+Everything belongs directly to a workspace. Workspace membership is the tenant and authorization boundary. Repositories, agents, issues, workflows, triggers, policies, and optional projects are workspace resources. Projects organize related issues and shared context; they never own repositories, constrain agent context, or introduce another access boundary. An issue can start without a project or repository and work across resources and projects.
 
----
+Issues hold intent, discussion, tag assignments, assignee, optional delegate agent, optional project associations, and related workflow runs. There are four fixed issue statuses: **Backlog, Active, Done, Canceled**. Status describes progress, not a stage in a pipeline. It is independent of run state: a workflow finishing does not implicitly mark an issue Done. A workflow action can set status, as can an authorized human.
 
-## 1. Vision
+## Tags are the vocabulary
 
-Linear manages what needs to happen. GitHub manages the code. Agents execute the work. This product runs the whole loop, with humans making the decisions that matter.
+Type, priority, risk, area, triage markers, and stage markers are tags rather than special fields. A tag may belong to a group, such as `type:bug` or `risk:high`. An exclusive group permits at most one assigned value per issue; replacing that value is one atomic change. Tags and groups have editable names, descriptions, ordering, and optional color dots.
 
-The design question the product answers:
+Humans, triggers, and agents can change tags. Every change records its source, actor, time, and related trigger/run/agent when applicable. Humans can always override an automated assignment; the UI must expose provenance and never silently discard the override. A human override does not bypass server-enforced policy or erase its audit history.
 
-> What does software engineering look like when one human supervises 5–20 concurrent coding agents instead of implementing every ticket personally?
+Default groups are type (bug, feature, chore, docs), priority (urgent, high, medium, low), and risk (low, medium, high). Priority uses Linear-style priority icons, selected through group/value presentation metadata rather than hardcoded tag names or a separate priority property. All groups and values are editable and deletable. Lists, filters, grouping, Display options, and issue properties use the same generic tag model.
 
-The primary user **directs and reviews** work done by autonomous agents. They do not co-write code in an editor (see assumption A1).
+## Triggers start workflows
 
-### Differentiation
+A trigger reads as **When [event] and [filter], run [workflow]**. Events include issue created, tag added or removed, status changed, schedule, repository push, PR opened or updated, CI passed or failed, run finished or failed, and manual invocation with parameters. Filters use tags and supported fields. Events without an issue must identify a target issue or use an explicitly configured create-issue action; they must not invent an issue association.
 
-Linear and GitHub already offer agent delegation, cloud coding sessions, and agent-authored pull requests. Bundling issues, Git, and a chat box is not enough. The product competes on three things:
+Triggers have active, paused, or failing status, a last-run link, and explicit limits. The sentence-style builder exposes event, filter, and workflow inline. Concurrency, budget, timeout, bounded retry, owner, and notification options live under Advanced. Dry-run shows matching events and intended effects without dispatching agents or side effects.
 
-1. **Attention-centric UI.** The system surfaces only work that needs human judgment. A human never monitors a dozen agent conversations.
-2. **Decision-first workflows.** Agents present meaningful choices with tradeoffs, not just logs and a request to approve code.
-3. **First-class execution record.** Every task stores its plan, context, agent runs, code changes, test evidence, cost, and approvals. All of it is inspectable and resumable.
+Triage is an editable workflow invoked by an issue-created trigger. It is not a privileged issue state or built-in category. Manual work also starts a workflow; there is no separate direct-build lifecycle.
 
----
+## Workflows define the work
 
-## 2. Users and roles
+A workflow is a small graph with one entry and explicit outcome edges. Supported node types are:
 
-| Role                        | Core need                                                               |
-| --------------------------- | ----------------------------------------------------------------------- |
-| Developer                   | Delegate work, inspect changes, give guidance, intervene when needed    |
-| Reviewer / code owner       | See rationale, tests, risk, diff, and the approval request in one place |
-| Tech lead                   | Prioritise work and supervise many concurrent agents                    |
-| Security / release approver | Approve gated work types (assignable approver roles)                    |
-| Administrator               | Control Git access, quotas, secrets, sandbox policy, members, and roles |
-| Viewer                      | Read-only visibility                                                    |
+- **Start:** the single entry step, declaring typed run parameters.
+- **Agent step:** instructions, agent, admitted resources, named inputs bound to earlier step outputs, and typed outputs.
+- **Human checkpoint:** decision, plan approval, review, or input, with an applicable policy reference.
+- **Condition:** branches over tags, supported fields, or validated run outputs.
+- **Action:** add/remove tags, set status, assign/delegate, comment, open/update a PR, merge, notify, or call a webhook.
+- **Wait:** a duration or correlated event, with a deadline and timeout outcome.
+- **Parallel:** starts 2–16 branches concurrently and identifies the Join where they meet.
+- **Join:** waits for every branch of its paired Parallel step, then follows success or failure. Require **all** succeeds when every branch arrives through a successful outcome; require **any** succeeds when at least one does. Both wait for all branches.
+- **End:** an explicit terminal outcome.
 
----
+Edges describe next, parallel branch, success, failure, approved, changes requested, rejected, timeout, or a condition branch. Parallel branches stay separate until their paired Join; they cannot end the run or return to their Parallel step. Each Join belongs to exactly one Parallel step. There is no sub-workflow node or special chained-run mechanism. Every cycle needs an explicit finite bound. Validation rejects unbounded loops, ambiguous routing, invalid references, malformed parallel regions, and paths that cannot terminate.
 
-## 3. The core loop
+Step inputs reference a producer step ID and a declared output name. Start parameters, agent outputs, and Action inputs are typed: primitives, objects, collections, and versioned workspace references (see [workflow-ideas.md](workflow-ideas.md)). Agents bind these values to unique local input names; output conditions compare a referenced value with a literal of the same type. A producer must succeed before its consumer on every execution path. Failure routes do not expose agent outputs, and a failed retry cannot reuse an earlier success. Sibling parallel branches cannot read each other’s outputs. An **all** Join’s success route can expose branch outputs when every successful arrival guarantees its producer succeeded; an **any** Join cannot promise a particular branch succeeded. Unbound inputs remain visible in drafts and block publication. The floating inspector edits these bindings, and the graph shows data connections separately from outcome routes. The execution runtime delivers values and runs branches concurrently according to these rules.
 
-```
-Intent → Planning agent → Human checkpoint → Coding agent → Testing / CI → Human review → Merge
-```
+The editor is a first-class, full-canvas graph with a dotted background. There is no outline view. Zoom, reset to 100%, Fit, and step creation float at the top left. A hideable inspector floats at the top right: selecting a node shows its properties; with no node selected it shows workflow settings. Clicking a connection selects it, and Backspace or Delete removes that connection without affecting the other wires on a shared pin. Execution pins and data pins are separate, following the Blueprint interaction model: execution uses chevrons and solid routes, while data uses circular pins and dashed routes. Every non-Start step has a left execution input; data inputs are separate named pins. Dragging an output pin starts a new connection and leaves existing wires in place. Data outputs and Parallel branch outputs may fan out; ordinary execution outcomes keep one route. Dragging a connected input detaches all its incoming wires together; dropping on a compatible input reconnects them, releasing elsewhere removes them, and Escape cancels the edit. There are no per-wire handles. Right-clicking the canvas, a node, a connection, or a pin exposes actions for that target. Automatic and manual layouts use the same curved routes. Data wires never schedule execution. Keep nodes minimal and edit their details in the floating inspector. Validation appears as a quiet header status with a problems popover. Publishing includes a changelog; versions support history, diff, and restore into a new draft. Simulation and dry-run share one side panel. Tag and variable pickers provide autocomplete. Policy-required checkpoints are locked with the reason visible.
 
-1. **Intent.** A human writes an issue with requirements, acceptance criteria, and a repository.
-2. **Plan.** A planning agent analyses the code, drafts a plan, and identifies risks.
-3. **Checkpoint.** A human approves the plan, changes the scope, or gives guidance. Low-risk work can proceed automatically under policy.
-4. **Implement.** A coding agent works in an isolated workspace and produces changes on its own branch.
-5. **Verify.** Repository-defined checks run. Results are structured so agents and reviewers can reason about failures.
-6. **Review.** A human reviews evidence first, then the diff. They approve, request revisions, or reject.
-7. **Merge.** Protected merge policy is enforced by the server, outside the agent and outside the UI.
+Runs pin the published workflow version they start with. Publishing a new version does not alter existing runs. Tags compose workflows: one workflow adds a tag and a trigger reacts to it. Settings includes a **Tag flow** list showing what adds/removes each tag and what reacts to it, including warnings for possible feedback loops. Runtime loop protection also applies across trigger-created runs.
 
-Not every task needs every checkpoint. The checkpoint level is set per task by policy (section 6).
+## Attention and review
 
----
+Run and job states are fixed: **pending, running, waiting on human, failed, succeeded, skipped, canceled**. Checkpoint kinds are fixed because each needs a distinct interaction screen. Attention groups pending checkpoints into Needs decision, Plan approval, Review, and Input, followed by Failed/blocked. Rows identify the workflow and step. An implementation waiting for correction is not mislabeled as waiting for the human who already supplied it.
 
-## 4. Primary surfaces
+Issue detail shows its active workflow runs. One run uses a quiet strip of its actual steps with the current step emphasized; several runs use a short list with current steps. Each run has a quiet origin line identifying its trigger or manual origin. View graph opens that run's pinned definition. The properties sidebar shows status, assignee, delegate agent, optional project associations, then tag groups as plain label-value rows and a generic Tags picker. Activity records tag provenance, checkpoint decisions, and execution outcomes.
 
-| Surface                     | Purpose                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------ |
-| **Attention queue** (home)  | Everything that needs a human, sorted by urgency                                     |
-| **Tasks**                   | Issue list, board, grouping, filters, sub-issues                                     |
-| **Task detail**             | The execution record: intent, plan, decisions, code changes, test evidence, activity |
-| **Agent session**           | Transcript, current plan, tool activity, execution trace, checkpoint, resume         |
-| **Agents overview**         | Dense table of all concurrent runs (not 20 chat windows)                             |
-| **Repository**              | Files, commits, branches, protected branches, clone instructions                     |
-| **Pull requests**           | Evidence-first review, code-owner approval, gated merge                              |
-| **CI / checks**             | Jobs, structured test failures, logs, artifacts, retry                               |
-| **Projects**                | Milestones, roadmaps, cycles                                                         |
-| **Settings**                | Members and roles, checkpoint policies, agents, notifications, repositories          |
-| **Command palette** (Cmd+K) | Navigation and product actions                                                       |
+Review names the exact result and immutable repository revisions. Changes to the reviewed intent or candidate invalidate stale approval. Approval, integration, issue completion, and publication are distinct facts; workflows may connect them through explicit actions. Publishing remains explicit and subject to server authorization and revision checks.
 
-### 4.1 Attention queue
+## Policies and guardrails
 
-The default landing page. Grouped in urgency order:
+Checkpoint policies match tags and require checkpoint kinds and/or approvers: for example, `risk:high` requires plan approval and `area:security` requires the Security approver. Matching requirements accumulate; a workflow cannot choose a weaker policy to escape them. Required checkpoints are visibly locked in the editor and enforced by the server even when omitted from a submitted definition.
 
-1. Needs decision
-2. Plan ready
-3. Review required
-4. Failed / blocked
+Branch protection, required approvals, budgets, and the kill switch are authoritative server guardrails. Tag edits, workflow edits, retries, and manual invocation cannot disable them. Removing a risk tag cannot erase a requirement already attached to an admitted run. Policy administration requires explicit permission and an audit record. Missing approvers block the checkpoint rather than approving it automatically.
 
-A calmer, collapsed section below shows "Agents working" and "Recently resolved".
+## Navigation and visual language
 
-Each row shows: status icon, task ID, title, a one-line summary of what the agent needs, agent avatar, checkpoint/risk indicator, who it is waiting on, origin (human or automation), and age.
+Navigation follows the Linear shape: Attention, My issues, Issues, Projects, Agents, then Automation containing CI/CD, Triggers, Workflows, and Runs. Runs shows workspace-wide history with status and text filters and opens individual run details. Settings stays at the bottom, with Tags, Triggers, Workflows, Checkpoint policies, Agents, Members and roles, Repositories, Notifications, and Tag flow. My issues uses human assignment; agent delegation remains a separate relationship.
 
-Requirements:
+Linear is the UI reference for the application shell and controls. The workflow graph uses the explicitly requested Unreal Engine Blueprint model for execution/data pins and wiring. Reuse existing shell, tokens, and components. Use dense rows, progressive disclosure, monochrome surfaces, and status color confined to small icons. Tags use quiet text or small dots, never colored chip fills; show a few in rows and disclose the rest on hover, focus, or activation. Keep copy short and functional. Keyboard shortcuts include L for tags, S for status, and A for assignment, with visible hints and no interception while typing.
 
-- **Glance test.** Within 3 seconds a user can tell what needs them, what is running, and what failed.
-- **Keyboard-complete.** The whole review loop works without a mouse (j/k, Enter, approve shortcuts, jump to next item needing me).
-- **Scoped.** Filters for "Assigned to me", "My teams", "Unassigned (claimable)", and "Everything".
-- **Escalation.** Items waiting past a threshold are marked overdue and sorted higher.
+## Editable defaults
 
-### 4.2 Decisions
+New workspaces receive editable templates, not a hardcoded lifecycle:
 
-A decision is a first-class object: a title, the agent's analysis, two or three options with pros, cons, and a risk tag, the agent's recommendation, and the actions to choose an option, ask for changes, or comment.
+- **Triage:** dedupe and classify with an agent; branch for low confidence or a possible duplicate into input/decision checkpoints; resolve the branch, add `triaged`, remove `needs-triage`, and end. Trigger: issue created.
+- **Plan, implement, review:** planning agent, policy-driven plan approval, coding agent, CI action, bounded correction loop, review checkpoint, protected merge action, end. Trigger: `ready` tag added. CI uses a provider-backed action, not another node type. An alternative trigger using `triaged` plus feature/bug tags is editable but is not enabled alongside the ready trigger by default.
+- **Repair failing CI:** coding agent on an isolated branch, verification, review, and end. Trigger: CI failed on a PR or the default branch. Never execute edits directly on a protected branch.
+- **Policies:** high risk requires plan approval; security area requires the Security approver.
 
-### 4.3 Plan review
+Seed `needs-triage`, `triaged`, `ready`, and `plan-approved` tags plus an area group containing security so all template references resolve. The templates may add `needs-triage` as their first action. Security approver membership requires explicit workspace configuration; an unresolved Security approver is visibly blocked.
 
-The plan is a structured document: steps, affected areas and files, risks, and estimated cost. The approval bar offers Approve, Edit scope, and Request changes.
-
-### 4.4 Code review
-
-Evidence first: agent summary, structured check results, and cost sit above or beside the diff. Actions are Approve, Request revisions, and Merge. Merge is gated on required approvals and passing checks. The server is the authority; the UI displays why a merge is blocked (for example "Blocked by branch protection: needs code owner approval").
-
-### 4.5 Mid-run feedback
-
-Without previews, feedback attaches to durable artifacts:
-
-- A message in the session.
-- A comment on a plan step.
-- A comment on a diff line.
-
-On submit, the feedback is appended to the durable session record and the waiting workflow is signalled. The UI states that the agent will resume from its last checkpoint. The agent does not hold a process open while waiting.
-
-### 4.6 Agents overview
-
-A dense table of concurrent runs: agent, task, stage, status, current step, duration, cost, and whether the run is waiting on a human. Filters: waiting on me, running, failed. Clicking a row opens the session detail.
-
----
-
-## 5. Status vocabulary
-
-One set of statuses and icons, used consistently across tasks, runs, PRs, CI, and the queue.
-
-| Group                                       | States                                               |
-| ------------------------------------------- | ---------------------------------------------------- |
-| Pre-work                                    | backlog, queued, planning                            |
-| **Needs a human** (strongest visual weight) | needs decision, plan ready, review required, blocked |
-| Agent working (calm)                        | running, waiting on CI, resumable, paused            |
-| Outcomes                                    | failed, verified, done, canceled                     |
-| Automation                                  | scheduled, triggered, skipped, over budget           |
-
-Rule: states that need a human are always visually stronger than states where agents are working. Agents have a distinct avatar style from humans.
-
----
-
-## 6. Checkpoint policies
-
-Policies decide which work proceeds automatically and which needs explicit approval. They govern manual and automated work alike.
-
-| Level         | Meaning                                                                 |
-| ------------- | ----------------------------------------------------------------------- |
-| Auto          | Proceeds without a human, within permissions                            |
-| Plan approval | A human approves the plan before implementation                         |
-| Plan + review | Plan approval, then human code review                                   |
-| Full approval | Plan approval, review, and a named approver role (for example Security) |
-
-Examples: low-risk changes are auto, architectural changes need plan approval, security-sensitive changes need full approval with a Security approver.
-
-Policy rules:
-
-- A policy can require N approvers and specific approver roles.
-- Actions the current user is not permitted to take are disabled with an explanation.
-- Policy is enforced server-side. The UI never implies it can override it.
-- Automations and workflows reference a policy. They cannot redefine or bypass it.
-
----
-
-## 7. Teams
-
-The platform is multi-user and multi-team.
-
-- A workspace contains teams. A team switcher scopes the sidebar.
-- Every decision, plan approval, and review has an owner or an eligible-approver set (person, role, or team).
-- Unassigned items can be claimed. Items can be reassigned or handed off with a comment.
-- Presence, @mentions, and comment threads on plans, decisions, and diff lines.
-- Members and roles settings; per-team defaults for checkpoint policy, repositories, and agents.
-- Personal notification preferences: which attention types notify me, through which channel, and quiet hours.
-
----
-
-## 8. Automations
-
-Agents can start without a human clicking "run".
-
-| Trigger     | Examples                                                  |
-| ----------- | --------------------------------------------------------- |
-| Issue-based | Bug created, label added, type changed, moved to a status |
-| Scheduled   | Nightly dependency updates, weekly flaky-test triage      |
-| Event-based | Push, PR opened or updated, CI failed, webhook received   |
-| Chained     | Another run finished or failed                            |
-| Manual      | Run now, run with parameters                              |
-
-Safety and control:
-
-- Every automation inherits a checkpoint policy and cannot silently exceed it.
-- Budgets, concurrency limits, and max runs per period, with usage shown against limits.
-- Loop protection: a warning if a rule could trigger itself.
-- A global "pause all automations" kill switch.
-- Dry run: show what would match without starting anything.
-- Every task, run, and queue item created by an automation shows an origin badge.
-- Bulk actions (for example approving eight low-risk dependency PRs) are allowed only where policy permits.
-- **Repair runs.** When CI fails, policy may offer an agent repair run. It is a new run in its own workspace and branch. It never writes to a protected branch.
-
----
-
-## 9. Workflows
-
-A workflow defines how a task moves through agents and humans. The default is a fixed lifecycle:
-
-```
-Issue → Plan → Human checkpoint → Implement → CI checks → Human review → Merge
-```
-
-- The task detail "Pipeline" view shows this lifecycle as a read-only graph with live state, per-step cost and duration, and the active human checkpoint.
-- Human checkpoints are visible nodes, and the same node appears in the attention queue when it is waiting.
-- Policy-required checkpoints are locked in the graph and cannot be removed.
-
-**Later (gated as experimental):** a constrained editor over a small node set: agent step, human checkpoint, condition, action, end. Versioning, with in-flight runs pinned to the version they started on. A general workflow DSL, fork/join, loops, and sub-workflows are out of scope for now.
-
----
-
-## 10. Design language
-
-- Linear's design language: dense, calm, keyboard-driven, and monochrome, with status colour only where it carries meaning.
-- The attention queue, task detail, and settings follow Linear's Inbox, issue detail, and settings patterns.
-- Diffs and logs use the same tokens: dark surfaces, subtle borders, muted gutters, restrained syntax colour, dense monospace.
-- Own branding, wording, and an open-source icon set. No Linear marks or copy.
-- Reuse existing Ayumi layouts and interactions. Consolidate shared components on Base UI with central tokens; restructure routes and features where needed to support real data and the attention-first loop.
-- Email/password sign-up, sign-in and session handling reuse newfront. The demo user switcher is limited to explicit fixtures; real roles and memberships come from the server.
-
----
-
-## 11. Scope
-
-### In scope
-
-Issues and tasks, planning and decisions, agent sessions, native Git hosting, CI checks, evidence-first review, protected merges, attention queue, teams and permissions, checkpoint policies, audit trail.
-
-### Phased after the core loop
-
-Automations, read-only pipeline graph, notification preferences, bulk approvals, cost and budget views.
-
-### Out of scope
-
-- **Live previews and deployment previews.**
-- **Deployments** and deploy approvals.
-- External Git provider sync (import may come later).
-- GitHub Actions YAML compatibility.
-- Workflow marketplace and a general workflow DSL.
-- Multi-agent swarms as a default.
-- Cross-region Git HA.
-- Self-hosted runner federation.
-- Complex billing.
-- An in-app code editor.
-
----
-
-## 12. Assumptions and open questions
-
-**Assumptions**
-
-- **A1.** Humans direct and review. Agents own the workspace. There is no interactive editing in v1.
-- **A2.** Native Git hosting is the source of truth. External providers are a later import path.
-- **A3.** The lifecycle ends at merge. Shipping is handled outside the product.
-
-**Open questions**
-
-1. Which operations may agents run without approval: edits, tests, dependency changes, outbound network calls, merges?
-2. How should approvals work: single approver, quorum, or role-based?
-3. Are automations team-scoped or repository-scoped?
-4. Which languages and frameworks does the first release officially support in agent workspace templates?
-5. How are agent costs surfaced to humans and budgeted: per task, per team, per period?
-
----
-
-## 13. Success criteria
-
-A developer can create a repository and an issue, delegate implementation, follow useful progress, give mid-run feedback, see a test-backed diff, approve it, and merge it, without losing state if an orchestration worker or sandbox restarts. A reviewer can do all of it from the attention queue using only the keyboard.
+Reset to defaults shows the definitions it will replace and requires confirmation. It restores template configuration without deleting issues, history, user-created automation, or unrelated tags. Referenced deletions are rejected with dependencies listed; users can detach or replace those references deliberately. Reset cannot bypass policy administration permissions or change a pinned run.

@@ -10,8 +10,8 @@
     "dev": "bun run --watch src/index.ts",
     "build": "tsdown",
     "check-types": "tsc --noEmit",
-    "test:integration": "bun run --cwd ../git-storage build && bun run build && bun tests/run-integration.ts",
     "start": "node dist/index.mjs",
+    "seed:dev": "bun scripts/seed-dev.ts",
     "test:e2e": "bun run --cwd ../git-storage build && bun run build && bun tests/run-e2e.ts"
   },
   "dependencies": {

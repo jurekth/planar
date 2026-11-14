@@ -8,7 +8,6 @@ const badgeVariants = cva("ui-badge", {
       default: "ui-badge-primary",
       secondary: "ui-badge-secondary",
       destructive: "ui-badge-danger",
-      outline: "ui-badge-outline",
       ghost: "ui-badge-ghost",
       link: "ui-badge-link",
     },

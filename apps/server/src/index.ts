@@ -14,14 +14,12 @@ const auth = createAuth(database.db, {
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: env.CORS_ORIGIN,
 });
-const services = createServices(
-  database.db,
-  new GitStorageClient(
-    env.GIT_STORAGE_URL,
-    env.GIT_STORAGE_TOKEN,
-    env.GIT_STORAGE_NODE_ID,
-  ),
+const storage = new GitStorageClient(
+  env.GIT_STORAGE_URL,
+  env.GIT_STORAGE_TOKEN,
+  env.GIT_STORAGE_NODE_ID,
 );
+const services = createServices(database.db, storage);
 const app = createApp({ auth, services, allowedOrigins: env.CORS_ORIGIN });
 
 const server = serve({

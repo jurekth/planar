@@ -3,6 +3,10 @@
 @import "@fontsource-variable/geist-mono";
 @import "@newfront/ui/styles/theme.css";
 @import "./styles/product.css";
+@import "./features/cicd/cicd.css";
+@import "./features/repositories/repositories.css";
+@import "./features/automation/workflows.css";
+@import "./features/work/work.css";
 @source "../../../packages/ui/src";
 
 @layer base {
@@ -57,7 +61,7 @@
     border-radius: var(--radius-sm);
   }
   .workspace-trigger:hover {
-    background: var(--accent);
+    background: var(--hover-bg);
   }
   .workspace-trigger > .truncate {
     flex: 1;
@@ -97,8 +101,11 @@
     width: var(--icon-small);
     height: var(--icon-small);
   }
+  .sidebar-link {
+    cursor: pointer;
+  }
   .sidebar-link:hover {
-    background: color-mix(in srgb, var(--foreground) 4%, transparent);
+    background: var(--hover-bg);
   }
   .sidebar-link.active,
   .sidebar-link[aria-current="page"] {
@@ -153,7 +160,7 @@
     font-size: var(--text-mini);
   }
   .account-trigger:hover {
-    background: var(--accent);
+    background: var(--hover-bg);
   }
   .sidebar-bottom-actions {
     display: flex;
@@ -235,6 +242,12 @@
   #main-content > .workflow-page {
     min-height: 100%;
   }
+  /* Pages are column flex containers so empty and loading states can fill and
+     centre in the space left below the header and toolbar. */
+  #main-content > section {
+    display: flex;
+    flex-direction: column;
+  }
   .skip-link {
     position: fixed;
     top: var(--space-2);
@@ -243,7 +256,7 @@
     z-index: var(--z-tooltip);
     padding: var(--space-2) var(--space-3);
     background: var(--popover);
-    border: var(--border-width) solid var(--ring);
+    border: 0;
     border-radius: var(--radius-sm);
   }
   .skip-link:focus {
@@ -254,11 +267,12 @@
     align-items: center;
     gap: var(--space-3);
     height: var(--header-height);
-    padding: 0 var(--space-5);
+    padding: 0 var(--page-gutter);
     border-bottom: var(--border-width) solid var(--border);
   }
+  /* Header hierarchy: muted breadcrumb, foreground title, muted count. */
   .view-header h1 {
-    color: var(--text-secondary);
+    color: var(--foreground);
     font-size: var(--text-small);
     line-height: var(--line-compact);
     font-weight: var(--weight-medium);
@@ -270,11 +284,12 @@
   .view-header-subtitle {
     color: var(--muted-foreground);
     font-size: var(--text-mini);
+    font-variant-numeric: tabular-nums;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .view-header > div {
+  .view-header > div:not(.view-breadcrumb) {
     flex-shrink: 0;
   }
   .list-toolbar {
@@ -283,7 +298,7 @@
     justify-content: space-between;
     gap: var(--space-3);
     min-height: var(--toolbar-height);
-    padding: var(--space-2);
+    padding: var(--space-2) var(--row-inset);
   }
   .toolbar-filters,
   .toolbar-trailing {
@@ -318,6 +333,32 @@
     outline: 0;
   }
   .list-search:focus-within {
+    outline: var(--border-width) solid var(--ring);
+    outline-offset: 4px;
+    border-radius: var(--radius-xs);
+  }
+  .view-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    font-size: var(--text-small);
+  }
+  .view-breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    margin-inline: calc(var(--space-2) * -1);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-item);
+    color: var(--muted-foreground);
+  }
+  .view-breadcrumb a:hover {
+    background: var(--hover-bg);
+    color: var(--foreground);
+  }
+  .list-search:focus-within {
     color: var(--foreground);
   }
   .icon-button,
@@ -328,12 +369,14 @@
     width: var(--control-height);
     height: var(--control-height);
     flex-shrink: 0;
-    border-radius: var(--radius-sm);
+    padding: 0;
+    border-radius: var(--radius-item);
     color: var(--muted-foreground);
+    cursor: pointer;
   }
   .icon-button:hover,
   .search-clear:hover {
-    background: var(--accent);
+    background: var(--hover-bg);
     color: var(--foreground);
   }
   .icon-button svg {
@@ -347,17 +390,22 @@
     gap: var(--space-2);
     min-height: var(--control-height);
     padding: 0 var(--space-3);
-    border: var(--border-width) solid var(--input);
+    border: 0;
+    background: var(--secondary);
     border-radius: var(--radius-pill);
     color: var(--muted-foreground);
     font-size: var(--text-small);
     line-height: var(--line-compact);
     white-space: nowrap;
+    cursor: pointer;
   }
-  .tab-pill:hover,
+  .tab-pill:hover {
+    background: var(--hover-bg);
+    color: var(--foreground);
+  }
   .tab-pill[aria-pressed="true"],
   .tab-pill.active {
-    background: var(--secondary);
+    background: var(--selected-bg);
     color: var(--foreground);
   }
   .group-heading {
@@ -365,27 +413,27 @@
     align-items: center;
     gap: var(--space-2);
     min-height: var(--group-height);
-    margin: 0 var(--space-2);
-    padding: 0 var(--space-4);
-    border-radius: var(--radius);
+    margin: 0 var(--row-inset);
+    padding: 0 var(--row-padding);
+    border-radius: var(--radius-row);
     background: var(--muted);
     font-size: var(--text-small);
     font-weight: var(--weight-medium);
   }
+  .group-heading > .text-muted-foreground {
+    font-size: var(--text-mini);
+    font-weight: var(--weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
   .data-list {
-    padding: 0 var(--space-2) var(--space-6);
+    padding-bottom: var(--space-6);
   }
   .data-row {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: var(--row-height);
-    padding: var(--space-2) var(--space-6);
+    padding-block: var(--space-2);
     font-size: var(--text-small);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-  .data-row:hover {
-    background: var(--muted);
   }
   .row-id,
   .row-meta,
@@ -439,14 +487,17 @@
     gap: var(--space-2);
     padding: var(--space-1);
   }
+  /* Fills the free space of its flex parent and centres its content both ways. */
   .empty-state,
   .product-empty {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 360px;
-    padding: var(--space-12) var(--space-6);
+    min-height: 280px;
+    width: 100%;
+    padding: var(--space-12) var(--page-gutter);
     text-align: center;
     color: var(--muted-foreground);
   }
@@ -455,7 +506,7 @@
     color: var(--foreground);
     font-size: var(--text-regular);
     font-weight: var(--weight-medium);
-    margin-bottom: var(--space-2);
+    margin-bottom: var(--space-1);
   }
   .empty-state p,
   .product-empty p {
@@ -463,17 +514,32 @@
     line-height: var(--line-body);
     font-size: var(--text-small);
   }
-  .empty-state-icon {
+  .empty-state-icon,
+  .empty-resource-icon {
     display: grid;
     place-items: center;
-    margin-bottom: var(--space-5);
-    width: var(--space-12);
-    height: var(--space-12);
+    margin-bottom: var(--space-3);
+    width: var(--space-10);
+    height: var(--space-10);
     color: var(--text-tertiary);
   }
   .empty-state-action,
   .product-empty > button {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
     margin-top: var(--space-5);
+  }
+  .page-loading {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-4);
+    width: min(100%, 720px);
+    margin-inline: auto;
+    padding: var(--space-8) var(--page-gutter);
   }
   kbd {
     display: inline-flex;
@@ -482,7 +548,7 @@
     min-width: var(--space-4);
     height: var(--space-4);
     padding: 0 var(--space-1);
-    border: var(--border-width) solid var(--input);
+    border: 0;
     border-radius: var(--radius-xs);
     color: var(--muted-foreground);
     background: var(--muted);
@@ -520,58 +586,6 @@
   .auth-panel label {
     display: block;
     margin-bottom: var(--space-2);
-  }
-  .settings-layout {
-    display: grid;
-    grid-template-columns: var(--settings-nav-width) minmax(0, 1fr);
-  }
-  .settings-layout > nav {
-    padding: var(--space-5) var(--space-3);
-  }
-  .settings-content {
-    width: 100%;
-    max-width: var(--content-width);
-    padding: var(--space-12) var(--space-10);
-    margin-inline: auto;
-  }
-  .settings-content h2 {
-    font-size: var(--text-title);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-title);
-    margin-bottom: var(--space-2);
-  }
-  .settings-content > p {
-    color: var(--muted-foreground);
-    margin-bottom: var(--space-8);
-  }
-  .settings-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-height: var(--space-16);
-    padding: var(--space-4) 0;
-    border-bottom: var(--border-width) solid var(--border);
-  }
-  .settings-row p {
-    color: var(--muted-foreground);
-    font-size: var(--text-mini);
-    margin-top: var(--space-1);
-  }
-  .theme-previews {
-    display: flex;
-    gap: var(--space-3);
-    margin-block: var(--space-5);
-  }
-  .theme-previews .ui-toggle {
-    border: var(--border-width) solid var(--input);
-    border-radius: var(--radius);
-    width: 140px;
-    height: var(--space-16);
-  }
-  .theme-previews .ui-toggle[data-pressed] {
-    border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 5%, transparent);
   }
   @media (max-width: 760px) {
     .app-shell {
@@ -615,6 +629,9 @@
       padding: var(--space-2) var(--space-3);
       flex-wrap: wrap;
     }
+    .view-breadcrumb {
+      display: none;
+    }
     .view-header-subtitle {
       display: none;
     }
@@ -638,21 +655,6 @@
     }
     .settings-shell .app-content {
       overflow: auto;
-    }
-    .settings-layout {
-      grid-template-columns: 1fr;
-    }
-    .settings-layout > nav {
-      display: flex;
-      overflow: auto;
-      border-bottom: var(--border-width) solid var(--border);
-      padding: var(--space-2);
-    }
-    .settings-layout > nav .menu-label {
-      display: none;
-    }
-    .settings-content {
-      padding: var(--space-6) var(--space-4);
     }
     .foundation-preview {
       padding: var(--space-5);

@@ -202,13 +202,13 @@ test("template initialisation persists one commit and a replayable receipt acros
     await storage.readRepository(repoId, {
       kind: "file",
       commitId: result.outcome.commitId,
-      path: "src/greet.ts",
+      path: "src/app.ts",
     }),
   ).toMatchObject({
     kind: "file",
     content: {
       kind: "text",
-      text: expect.stringContaining("export function greet"),
+      text: expect.stringContaining("export function handleRequest"),
     },
   });
   await expect(
@@ -300,3 +300,119 @@ for (const point of ["before", "after"] as const) {
     expect(await restarted.initializeRepository(input)).toEqual(recovered);
   });
 }
+
+test("integration atomically advances only the admitted base and durably replays its receipt", async () => {
+  const { root, nodeId, storage } = await fixture(),
+    repoId = RepositoryIdSchema.parse(crypto.randomUUID());
+  await storage.ensureRepository(repoId);
+  const initialized = await storage.initializeRepository({
+    repoId,
+    nodeId,
+    operationId: GitOperationIdSchema.parse(crypto.randomUUID()),
+    template: "bun-typescript-v1",
+    requestedAt: new Date().toISOString(),
+  });
+  if (initialized.outcome.status !== "applied")
+    throw new Error("Template initialization failed");
+  const baseRevision = initialized.outcome.commitId,
+    directory = join(root, repoId.slice(0, 2), `${repoId}.git`);
+  const tree = (
+    await exec("git", [
+      "--git-dir",
+      directory,
+      "rev-parse",
+      `${baseRevision}^{tree}`,
+    ])
+  ).stdout.trim();
+  const candidate = CommitIdSchema.parse(
+    (
+      await exec("git", [
+        "--git-dir",
+        directory,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.com",
+        "commit-tree",
+        tree,
+        "-p",
+        baseRevision,
+        "-m",
+        "Candidate",
+      ])
+    ).stdout.trim(),
+  );
+  const input = {
+    repoId,
+    nodeId,
+    operationId: crypto.randomUUID(),
+    baseRevision,
+    revision: candidate,
+  };
+  const first = await storage.integrateRepository(input);
+  expect(first.outcome.status).toBe("applied");
+  expect(await storage.integrateRepository(input)).toEqual(first);
+  expect(
+    (
+      await storage.integrateRepository({
+        ...input,
+        operationId: crypto.randomUUID(),
+      })
+    ).outcome,
+  ).toMatchObject({ status: "conflict", reason: "base_changed" });
+  await expect(
+    storage.integrateRepository({ ...input, revision: baseRevision }),
+  ).rejects.toThrow("reused");
+  const secondCandidate = CommitIdSchema.parse(
+    (
+      await exec("git", [
+        "--git-dir",
+        directory,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.com",
+        "commit-tree",
+        tree,
+        "-p",
+        candidate,
+        "-m",
+        "Next candidate",
+      ])
+    ).stdout.trim(),
+  );
+  await storage.integrateRepository({
+    ...input,
+    operationId: crypto.randomUUID(),
+    baseRevision: candidate,
+    revision: secondCandidate,
+  });
+  // A replay remains valid after a subsequent integration has advanced main.
+  expect(await storage.integrateRepository(input)).toEqual(first);
+  const unrelated = CommitIdSchema.parse(
+    (
+      await exec("git", [
+        "--git-dir",
+        directory,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.com",
+        "commit-tree",
+        tree,
+        "-m",
+        "Unrelated",
+      ])
+    ).stdout.trim(),
+  );
+  expect(
+    (
+      await storage.integrateRepository({
+        ...input,
+        operationId: crypto.randomUUID(),
+        baseRevision: secondCandidate,
+        revision: unrelated,
+      })
+    ).outcome,
+  ).toMatchObject({ status: "conflict", reason: "not_fast_forward" });
+});
