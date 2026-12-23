@@ -23,6 +23,14 @@ import {
   validateWorkflow,
   validateWorkflowPolicies,
   nodeOutcomes,
+  isLoop,
+  loopRegions,
+  parallelRegions,
+  nodeInputs,
+  hasOpenInputs,
+  bindNodeInput,
+  unbindRemovedSources,
+  inputBindingProblem,
   findOutput,
   sameWorkflowType,
   startNode,
@@ -60,6 +68,8 @@ const addableKinds: AddableKind[] = [
   "action",
   "wait",
   "parallel",
+  "for_each",
+  "loop",
   "end",
 ];
 // New steps in a hand-arranged graph go below everything already placed.
@@ -229,6 +239,126 @@ function WorkflowEditor({
     });
     setSelected(created[0]!.id);
   }
+  function addCollectionWorker() {
+    if (!node || !isLoop(node)) return;
+    const end = graph.nodes.find(
+      (n) => n.id === node.endId && n.kind === "loop_end",
+    );
+    if (!end || end.kind !== "loop_end") return;
+    const worker = newNode("agent", items)[0]!;
+    if (worker.kind !== "agent") return;
+    worker.name = node.kind === "loop" ? "Refine the result" : "Work on item";
+    worker.instructions =
+      "Own the supplied work through investigation, implementation, verification, and correction. Return the result when the work is complete.";
+    worker.inputs = [
+      {
+        name: node.kind === "loop" ? "previous" : "item",
+        from: {
+          nodeId: node.id,
+          output: node.kind === "loop" ? "previous" : "item",
+        },
+      },
+    ];
+    worker.outputs = [
+      { name: "result", type: "string" },
+      ...(node.kind === "loop"
+        ? [{ name: "done", type: "boolean" as const }]
+        : []),
+    ];
+    if (node.position)
+      worker.position = {
+        x: node.position.x + PLACEMENT_COLUMN,
+        y: node.position.y,
+      };
+    const names = new Set(end.inputs.map((input) => input.name));
+    let name = "result";
+    for (let i = 2; names.has(name); i++) name = `result${i}`;
+    setGraph({
+      ...graph,
+      nodes: [
+        ...graph.nodes.map((n) =>
+          n.id === end.id
+            ? {
+                ...end,
+                inputs: [
+                  ...end.inputs,
+                  { name, from: { nodeId: worker.id, output: "result" } },
+                ],
+                until:
+                  node.kind === "loop"
+                    ? { nodeId: worker.id, output: "done" }
+                    : null,
+              }
+            : n,
+        ),
+        worker,
+      ],
+      edges: [
+        ...graph.edges,
+        {
+          id: crypto.randomUUID(),
+          from: node.id,
+          to: worker.id,
+          outcome: "item",
+        },
+        {
+          id: crypto.randomUUID(),
+          from: worker.id,
+          to: end.id,
+          outcome: "success",
+        },
+        {
+          id: crypto.randomUUID(),
+          from: worker.id,
+          to: end.id,
+          outcome: "failure",
+        },
+      ],
+    });
+  }
+  function addParallelWorker() {
+    if (node?.kind !== "parallel") return;
+    const branches = graph.edges.filter(
+      (e) => e.from === node.id && e.outcome === "branch",
+    );
+    if (branches.length >= MAX_PARALLEL_BRANCHES) return;
+    const worker = newNode("agent", items)[0]!;
+    if (worker.kind !== "agent") return;
+    worker.name = `Branch ${branches.length + 1}`;
+    worker.instructions =
+      "Complete this branch’s assigned outcome. Investigate, implement, verify, and correct your work within the admitted resources.";
+    worker.outputs = [{ name: "result", type: "string" }];
+    if (node.position)
+      worker.position = {
+        x: node.position.x + PLACEMENT_COLUMN,
+        y: node.position.y + branches.length * PLACEMENT_ROW,
+      };
+    setGraph({
+      ...graph,
+      nodes: [...graph.nodes, worker],
+      edges: [
+        ...graph.edges,
+        {
+          id: crypto.randomUUID(),
+          from: node.id,
+          to: worker.id,
+          outcome: "branch",
+        },
+        {
+          id: crypto.randomUUID(),
+          from: worker.id,
+          to: node.joinId,
+          outcome: "success",
+        },
+        {
+          id: crypto.randomUUID(),
+          from: worker.id,
+          to: node.joinId,
+          outcome: "failure",
+        },
+      ],
+    });
+  }
   function moveSteps(positions: Map<string, Point>) {
     setGraph({
       ...graph,
@@ -238,50 +368,24 @@ function WorkflowEditor({
       })),
     });
   }
-  /** Dropping an output on an agent adds an input that reads it. */
+  /**
+   * Dropping an output on a data input binds it. Agents and checkpoints also
+   * accept drops on their "add input" row, which appends a named input.
+   */
   function bindInput(from: OutputRef, to: string, index: number | null) {
     const target = graph.nodes.find((n) => n.id === to);
-    if (target?.kind === "condition" && target.condition.kind === "output") {
-      const output = findOutput(graph, from);
-      if (output?.type === typeof target.condition.equals)
-        setNode({ ...target, condition: { ...target.condition, ...from } });
+    if (!target) return;
+    const slot =
+      index ?? (hasOpenInputs(target) ? nodeInputs(target).length : null);
+    const problem =
+      slot === null
+        ? "Choose a data input"
+        : inputBindingProblem(graph, target, index, from);
+    if (problem || slot === null) {
+      toast(problem ?? "Choose a data input");
       return;
     }
-    if (
-      target?.kind === "end" &&
-      target.outcome === "succeeded" &&
-      index !== null
-    ) {
-      const input = target.inputs[index],
-        contract = graph.outputs.find((o) => o.name === input?.name),
-        source = findOutput(graph, from);
-      if (contract && source && sameWorkflowType(contract.type, source.type))
-        setNode({
-          ...target,
-          inputs: target.inputs.map((v, i) =>
-            i === index ? { ...v, from } : v,
-          ),
-        });
-      return;
-    }
-    if (target?.kind !== "agent") {
-      toast("Only agent steps read inputs");
-      return;
-    }
-    if (index !== null && target.inputs[index]) {
-      setNode({
-        ...target,
-        inputs: target.inputs.map((input, i) =>
-          i === index ? { ...input, from } : input,
-        ),
-      });
-      setSelected(to);
-      return;
-    }
-    const taken = new Set(target.inputs.map((i) => i.name));
-    let name = from.output;
-    for (let n = 2; taken.has(name); n++) name = `${from.output}${n}`;
-    setNode({ ...target, inputs: [...target.inputs, { name, from }] });
+    setNode(bindNodeInput(target, slot, from));
     setSelected(to);
   }
   function addBranch(from: string, to: string) {
@@ -328,54 +432,19 @@ function WorkflowEditor({
         ...replacements,
       ],
       nodes: graph.nodes.map((n) => {
-        if (
-          n.kind === "agent" ||
-          (n.kind === "end" && n.outcome === "succeeded")
-        ) {
-          const inputs = n.inputs.map((input, index) =>
-            dataEdits.some(
-              ({ connection: c }) =>
-                c.kind === "data" && c.to === n.id && c.index === index,
-            )
-              ? { ...input, from: null }
-              : input,
-          );
-          for (const { replacement: next } of dataEdits) {
-            if (next?.kind !== "data" || next.to !== n.id || !next.input.from)
-              continue;
-            if (next.index >= 0 && inputs[next.index])
-              inputs[next.index] = {
-                ...inputs[next.index]!,
-                from: next.input.from,
-              };
-            else {
-              const taken = new Set(inputs.map((i) => i.name));
-              let name = next.input.name;
-              for (let suffix = 2; taken.has(name); suffix++)
-                name = `${next.input.name}${suffix}`;
-              inputs.push({ name, from: next.input.from });
-            }
-          }
-          return { ...n, inputs };
+        let next = n;
+        for (const { connection: c } of dataEdits)
+          if (c.kind === "data" && c.to === n.id)
+            next = bindNodeInput(next, c.index, null);
+        for (const { replacement: r } of dataEdits) {
+          if (r?.kind !== "data" || r.to !== n.id || !r.input.from) continue;
+          const slot =
+            r.index >= 0 && nodeInputs(next)[r.index]
+              ? r.index
+              : nodeInputs(next).length;
+          next = bindNodeInput(next, slot, r.input.from);
         }
-        if (n.kind === "condition" && n.condition.kind === "output") {
-          const detached = dataEdits.some(
-            ({ connection: c }) => c.kind === "data" && c.to === n.id,
-          );
-          const attached = dataEdits.find(
-            ({ replacement: r }) => r?.kind === "data" && r.to === n.id,
-          )?.replacement;
-          const from = attached?.kind === "data" ? attached.input.from : null;
-          if (detached || from)
-            return {
-              ...n,
-              condition: {
-                ...n.condition,
-                ...(from ?? { nodeId: "", output: "" }),
-              },
-            };
-        }
-        return n;
+        return next;
       }),
     });
   }
@@ -395,49 +464,35 @@ function WorkflowEditor({
     return (
       !!n &&
       n.kind !== "start" &&
+      n.kind !== "loop_end" &&
+      n.kind !== "join" &&
       !(n.kind === "checkpoint" && n.policyIds.length)
     );
   }
   function removeStep(id: string) {
     const target = graph.nodes.find((n) => n.id === id);
     if (!target || !canRemoveStep(id)) return;
+    const region = loopRegions(graph).find((r) => r.owner.id === id);
+    const parallel = parallelRegions(graph).find((r) => r.parallel.id === id);
     const removed = new Set([
       id,
-      ...graph.nodes
-        .filter(
-          (n) =>
-            (target.kind === "parallel" && n.id === target.joinId) ||
-            (target.kind === "join" &&
-              n.kind === "parallel" &&
-              n.joinId === target.id),
-        )
-        .map((n) => n.id),
+      ...(region ? [region.owner.endId, ...region.body] : []),
+      ...(parallel
+        ? [
+            parallel.parallel.joinId,
+            ...parallel.branches.flatMap((b) =>
+              [...b.nodes].filter(
+                (id) => graph.nodes.find((n) => n.id === id)?.kind !== "end",
+              ),
+            ),
+          ]
+        : []),
     ]);
     setGraph({
       ...graph,
       nodes: graph.nodes
         .filter((n) => !removed.has(n.id))
-        .map((n) => {
-          if (n.kind === "agent" || n.kind === "end")
-            return {
-              ...n,
-              inputs: n.inputs.map((input) =>
-                input.from && removed.has(input.from.nodeId)
-                  ? { ...input, from: null }
-                  : input,
-              ),
-            };
-          if (
-            n.kind === "condition" &&
-            n.condition.kind === "output" &&
-            removed.has(n.condition.nodeId)
-          )
-            return {
-              ...n,
-              condition: { ...n.condition, nodeId: "", output: "" },
-            };
-          return n;
-        }),
+        .map((n) => unbindRemovedSources(n, removed)),
       edges: graph.edges.filter(
         (e) => !removed.has(e.from) && !removed.has(e.to),
       ),
@@ -665,7 +720,9 @@ function WorkflowEditor({
             <>
               {canWrite && (
                 <Menu.Root>
-                  <Menu.Trigger render={<Button variant="secondary" size="sm" />}>
+                  <Menu.Trigger
+                    render={<Button variant="secondary" size="sm" />}
+                  >
                     <PlusIcon size={14} />
                     Add step
                   </Menu.Trigger>
@@ -839,11 +896,22 @@ function WorkflowEditor({
                   <NodeFields
                     value={node}
                     onChange={setNode}
+                    onAddWorker={addCollectionWorker}
                     items={items}
                     graph={graph}
                     members={members.data ?? []}
                     repositories={overview.data?.repositories ?? []}
                   />
+                  {(isLoop(node) || node.kind === "parallel") && (
+                    <Button
+                      variant="ghost"
+                      onClick={() =>
+                        setSelected(isLoop(node) ? node.endId : node.joinId)
+                      }
+                    >
+                      Edit completion and results
+                    </Button>
+                  )}
                   {node.kind === "parallel" && (
                     <div
                       className="wf-form wf-outcomes"
@@ -851,6 +919,17 @@ function WorkflowEditor({
                       aria-label="Branches"
                     >
                       <h3>Branches</h3>
+                      <Button
+                        variant="secondary"
+                        disabled={
+                          graph.edges.filter(
+                            (e) => e.from === node.id && e.outcome === "branch",
+                          ).length >= MAX_PARALLEL_BRANCHES
+                        }
+                        onClick={addParallelWorker}
+                      >
+                        Add branch step
+                      </Button>
                       {graph.edges
                         .filter(
                           (e) => e.from === node.id && e.outcome === "branch",
@@ -933,7 +1012,13 @@ function WorkflowEditor({
                       {nodeOutcomes(node).map((outcome) => (
                         <Field
                           key={outcome}
-                          label={outcome.replaceAll("_", " ")}
+                          label={
+                            outcome === "item"
+                              ? "Body starts at"
+                              : outcome === "done"
+                                ? "After completion"
+                                : outcome.replaceAll("_", " ")
+                          }
                         >
                           <Select
                             aria-label={`Route ${outcome}`}
@@ -968,8 +1053,10 @@ function WorkflowEditor({
                     >
                       <TrashIcon size={14} />
                       {node.kind === "parallel" || node.kind === "join"
-                        ? "Remove parallel and join"
-                        : "Remove step"}
+                        ? "Remove block"
+                        : isLoop(node)
+                          ? "Remove block"
+                          : "Remove step"}
                     </Button>
                   )}
                 </fieldset>

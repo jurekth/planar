@@ -4,6 +4,8 @@ import { and, eq, like, sql } from "drizzle-orm";
 import type { Transaction } from "@newfront/db";
 import { configuration } from "@newfront/db/schema/automation";
 import {
+  defaultAgentModel,
+  parallelAgentGraph,
   defaultLimits,
   WorkflowDefinitionSchema,
   validateWorkflow,
@@ -103,6 +105,8 @@ export async function seedMultiAgentWorkflows(
       description: `${MARK} Multi-agent workflow example.`,
       instructions,
       repositoryIds: [],
+      model: defaultAgentModel,
+      mcpServers: [],
     });
 
   await save("project.examples", {
@@ -188,6 +192,7 @@ export async function seedMultiAgentWorkflows(
           agentId: id(`agent.${role}`),
           instructions: `${MARK} ${name}. Use the named inputs and return your findings in result.`,
           repositoryIds: [],
+          tools: { allowLatestContext: false },
           inputs,
           outputs: [{ name: "result", type: analysis }],
         },
@@ -342,6 +347,7 @@ export async function seedMultiAgentWorkflows(
       policyIds: [],
       prompt:
         "Review the specialist findings and candidate. Request changes, reject, or approve.",
+      inputs: [g.input("candidate", build)],
     });
     g.edge(g.start, research, "next");
     g.edge(research, design, "success");
@@ -362,11 +368,67 @@ export async function seedMultiAgentWorkflows(
       graph: g,
     });
   }
+  workflows.push({
+    key: "parallel-items",
+    name: "Divide, work in parallel, integrate",
+    description:
+      "A coordinator returns work items; up to eight workers run concurrently and an integration agent combines their ordered results. Edit the item limit and concurrency to scale to hundreds of items.",
+    graph: parallelAgentGraph(id("agent.implementation")),
+  });
+  {
+    const g = graph();
+    const complete = g.node({
+      kind: "loop_end",
+      name: "Refinement complete",
+      inputs: [],
+      until: null,
+    });
+    const repeat = g.node(
+      { kind: "loop", name: "Refine until complete", endId: complete },
+      3,
+    );
+    const worker = g.agent("Own and refine the solution", "implementation", [
+      ...g.brief(),
+      g.input("previous", repeat, "previous"),
+    ]);
+    const agent = g.nodes.find((n) => n.id === worker)!;
+    if (agent.kind === "agent") {
+      agent.outputs.push({ name: "done", type: "boolean" });
+      agent.instructions =
+        "Own the brief through investigation, implementation, verification, and correction. Read prior iteration results and return done only when the acceptance criteria are met.";
+    }
+    const boundary = g.nodes.find((n) => n.id === complete)!;
+    if (boundary.kind === "loop_end") {
+      boundary.inputs = [g.input("result", worker)];
+      boundary.until = { nodeId: worker, output: "done" };
+    }
+    g.edge(g.start, repeat, "next");
+    g.edge(repeat, worker, "item");
+    g.edge(worker, complete, "success");
+    g.edge(complete, g.done, "done");
+    g.edge(complete, g.failed, "failure");
+    g.returns(
+      "iterations",
+      {
+        kind: "array",
+        items: { kind: "object", fields: [{ name: "result", type: analysis }] },
+      },
+      complete,
+      "results",
+    );
+    workflows.push({
+      key: "repeat",
+      name: "Refine until complete",
+      description:
+        "One agent owns the problem, with an explicit stopping condition and a three-iteration limit. The body finishes at the right boundary; no return wire is needed.",
+      graph: g,
+    });
+  }
   for (const workflow of workflows) {
     const definition = WorkflowDefinitionSchema.parse({
       kind: "workflow",
       name: `${MARK} ${workflow.name}`,
-      description: `${MARK} ${workflow.description} Configuration example; execution has not occurred.`,
+      description: `${MARK} ${workflow.description} Fabricated run history is labelled; real runs use the configured agent runtime.`,
       limits: defaultLimits,
       graph: {
         outputs: workflow.graph.outputs,

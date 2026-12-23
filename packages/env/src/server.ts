@@ -27,6 +27,8 @@ export function readServerEnv(runtimeEnv: NodeJS.ProcessEnv) {
       GIT_STORAGE_TOKEN: z.string().min(32),
       BETTER_AUTH_SECRET: z.string().min(32),
       BETTER_AUTH_URL: origin,
+      /** `disabled` answers execution commands with typed unavailable results. */
+      EXECUTION_ENGINE: z.enum(["disabled", "temporal"]).default("disabled"),
       CORS_ORIGIN: z
         .string()
         .min(1)

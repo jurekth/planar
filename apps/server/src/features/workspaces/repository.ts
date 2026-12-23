@@ -62,11 +62,12 @@ function writableScope(tx: Transaction, actorId: UserId) {
       await tx
         .insert(membership)
         .values({ userId: actorId, organisationId, role: "owner" });
-      await tx
-        .insert(configuration)
-        .values(
-          defaultConfiguration().map((entry) => ({ ...entry, organisationId })),
-        );
+      await tx.insert(configuration).values(
+        defaultConfiguration(actorId).map((entry) => ({
+          ...entry,
+          organisationId,
+        })),
+      );
       await publishDefaultVersions(
         tx,
         actorId,

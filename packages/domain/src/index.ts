@@ -11,3 +11,5 @@ export * from "./automation";
 export * from "./workflow-values";
 
 export * from "./cicd";
+
+export * from "./workflow-patterns";

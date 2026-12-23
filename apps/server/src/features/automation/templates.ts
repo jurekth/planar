@@ -1,13 +1,20 @@
 import {
+  defaultAgentModel,
+  runIssueTarget,
   defaultLimits,
   emptyIssueFilter,
   type ConfigurationDefinition,
+  type UserId,
   type WorkflowGraph,
   type WorkflowNode,
 } from "@newfront/domain";
 
 // Keys identify editable template records, never executable names or tag semantics.
-export function defaultConfiguration(existing = new Map<string, string>()) {
+// `ownerId` is the member installing the defaults; template triggers act for them.
+export function defaultConfiguration(
+  ownerId: UserId,
+  existing = new Map<string, string>(),
+) {
   const records: {
     id: string;
     templateKey: string;
@@ -69,6 +76,8 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
       description: "",
       instructions: `Perform ${key} using admitted workspace context. Report uncertainty and failures explicitly.`,
       repositoryIds: [],
+      model: defaultAgentModel,
+      mcpServers: [],
     });
   add("policy.high-risk", {
     kind: "policy",
@@ -125,7 +134,11 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
     const mark = g.node("mark", {
       kind: "action",
       name: "Mark for triage",
-      action: { kind: "add_tags", tagIds: [id("tag.needs-triage")] },
+      action: {
+        kind: "add_tags",
+        issue: runIssueTarget,
+        tagIds: { kind: "literal", value: [id("tag.needs-triage")] },
+      },
     });
     const classify = g.node("classify", {
       kind: "agent",
@@ -134,6 +147,7 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
       instructions:
         "Classify intent and detect possible duplicates. Report low confidence and possible duplicates separately.",
       repositoryIds: [],
+      tools: { allowLatestContext: false },
       inputs: [],
       outputs: [
         { name: "lowConfidence", type: "boolean" },
@@ -158,6 +172,7 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
         checkpointKind: "input",
         policyIds: [],
         prompt: "Clarify the issue before classification continues.",
+        inputs: [],
       },
       3,
     );
@@ -183,18 +198,27 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
         checkpointKind: "decision",
         policyIds: [],
         prompt: "Keep this issue, request clarification, or stop triage.",
+        inputs: [],
       },
       3,
     );
     const triaged = g.node("triaged", {
       kind: "action",
       name: "Mark triaged",
-      action: { kind: "add_tags", tagIds: [id("tag.triaged")] },
+      action: {
+        kind: "add_tags",
+        issue: runIssueTarget,
+        tagIds: { kind: "literal", value: [id("tag.triaged")] },
+      },
     });
     const clear = g.node("clear", {
       kind: "action",
       name: "Clear needs triage",
-      action: { kind: "remove_tags", tagIds: [id("tag.needs-triage")] },
+      action: {
+        kind: "remove_tags",
+        issue: runIssueTarget,
+        tagIds: { kind: "literal", value: [id("tag.needs-triage")] },
+      },
     });
     const end = g.node("end", {
       kind: "end",
@@ -248,6 +272,7 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
         agentId: id("agent.planning"),
         instructions: "Propose a plan for the issue.",
         repositoryIds: [],
+        tools: { allowLatestContext: false },
         inputs: [],
         outputs: [{ name: "plan", type: "string" }],
       },
@@ -261,6 +286,7 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
         checkpointKind: "plan_approval",
         policyIds: [id("policy.high-risk")],
         prompt: "Approve the plan or request changes.",
+        inputs: [{ name: "plan", from: { nodeId: plan, output: "plan" } }],
       },
       3,
     );
@@ -273,6 +299,7 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
         instructions:
           "Work on an isolated branch. Never edit a protected branch. Verify the candidate before requesting review.",
         repositoryIds: [],
+        tools: { allowLatestContext: false },
         inputs: [{ name: "plan", from: { nodeId: plan, output: "plan" } }],
         outputs: [{ name: "checksPassed", type: "boolean" }],
       },
@@ -295,6 +322,7 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
         checkpointKind: "review",
         policyIds: [id("policy.security")],
         prompt: "Review the exact candidate and immutable revisions.",
+        inputs: [],
       },
       3,
     );
@@ -373,7 +401,7 @@ export function defaultConfiguration(existing = new Map<string, string>()) {
       repositoryId: null,
       eventTagId,
       limits: defaultLimits,
-      ownerId: null,
+      ownerId,
       notifyUserIds: [],
     });
   return records;

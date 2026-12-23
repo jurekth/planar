@@ -19,7 +19,10 @@ const storage = new GitStorageClient(
   env.GIT_STORAGE_TOKEN,
   env.GIT_STORAGE_NODE_ID,
 );
-const services = createServices(database.db, storage);
+const services = createServices(database.db, storage, {
+  engine: env.EXECUTION_ENGINE,
+  production: env.NODE_ENV === "production",
+});
 const app = createApp({ auth, services, allowedOrigins: env.CORS_ORIGIN });
 
 const server = serve({

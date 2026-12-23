@@ -58,14 +58,41 @@ export async function recordCommand(
     .insert(commandReceipt)
     .values({ userId: actorId, operation, key, request, result });
 }
+/**
+ * Where an event sits in a causal chain. Events committed by a run's Actions
+ * carry the run's chain, so triggers they fire can be bounded by depth and by
+ * the chain's run budget. Events people cause start no chain.
+ */
+export type EventCause = {
+  correlationId: string;
+  /** The run whose effect produced the event. */
+  causationId: string;
+  causalDepth: number;
+};
+/**
+ * Records an audit event and its outbox row in the caller's transaction.
+ * `actorId` is a member, `workflow:{runId}` for workflow Actions, or
+ * `trigger:{triggerId}` for trigger deliveries and schedules.
+ */
 export async function recordEvent(
   tx: Transaction,
-  actorId: UserId,
+  actorId: string,
   organisationId: OrganisationId,
   kind: string,
   payload: JsonObject,
+  options: { cause?: EventCause | null; id?: string } = {},
 ) {
-  const event = { id: crypto.randomUUID(), organisationId, kind, payload };
+  const event = {
+    id: options.id ?? crypto.randomUUID(),
+    organisationId,
+    kind,
+    payload,
+  };
   await tx.insert(auditEvent).values({ ...event, actorId });
-  await tx.insert(outboxEvent).values(event);
+  await tx.insert(outboxEvent).values({
+    ...event,
+    correlationId: options.cause?.correlationId ?? null,
+    causationId: options.cause?.causationId ?? null,
+    causalDepth: options.cause?.causalDepth ?? 0,
+  });
 }

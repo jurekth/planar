@@ -59,11 +59,19 @@ export const CiCdConfigurationSchema = z.object({
 export type CiCdConfiguration = z.infer<typeof CiCdConfigurationSchema>;
 
 // Availability describes capabilities, never an execution or provisioning state.
-export const CiCdCapabilitiesSchema = z.object({
-  execution: z.object({
+/** CI/CD runs arrive with the CI runner (execution plan stage 5). */
+export const CiCdExecutionUnavailableSchema = z
+  .object({
     kind: z.literal("unavailable"),
     reason: z.literal("execution_not_implemented"),
-  }),
+  })
+  .strict();
+export const ciCdExecutionUnavailable = {
+  kind: "unavailable",
+  reason: "execution_not_implemented",
+} as const;
+export const CiCdCapabilitiesSchema = z.object({
+  execution: CiCdExecutionUnavailableSchema,
   artifacts: z.object({
     kind: z.literal("unavailable"),
     reason: z.literal("artifact_storage_not_implemented"),

@@ -93,6 +93,47 @@ export default tseslint.config(
     },
   },
   {
+    // The interpreter core runs inside the Temporal workflow sandbox: no IO,
+    // clock, randomness or platform modules.
+    files: ["packages/runtime/**/*.ts"],
+    rules: {
+      "no-restricted-imports": restrict([
+        ["@newfront/*", "!@newfront/domain"],
+        [
+          "hono",
+          "hono/**",
+          "drizzle-orm",
+          "drizzle-orm/**",
+          "pg",
+          "@temporalio/*",
+          "react",
+          "react/**",
+          "node:*",
+          "bun",
+        ],
+        ["**/apps/**", "**/packages/*/src/**"],
+      ]),
+      "no-restricted-globals": [
+        "error",
+        { name: "Date", message: "The core has no clock." },
+        { name: "crypto", message: "The core is deterministic." },
+        { name: "setTimeout", message: "Timers are Temporal commands." },
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "Math",
+          property: "random",
+          message: "The core is deterministic.",
+        },
+      ],
+    },
+  },
+  {
+    files: ["packages/runtime/tests/**/*.ts"],
+    rules: { "no-restricted-imports": "off" },
+  },
+  {
     files: ["packages/db/**/*.ts"],
     rules: {
       "no-restricted-imports": restrict([

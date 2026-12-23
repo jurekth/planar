@@ -6,6 +6,7 @@ import {
   timestamp,
   primaryKey,
   check,
+  integer,
   jsonb,
 } from "drizzle-orm/pg-core";
 import type { MembershipRole } from "@newfront/domain";
@@ -65,4 +66,9 @@ export const outboxEvent = pgTable("outbox_event", {
     .defaultNow()
     .notNull(),
   deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+  /** A dispatcher holds the row until then; expired claims are retried. */
+  claimedUntil: timestamp("claimed_until", { withTimezone: true }),
+  correlationId: uuid("correlation_id"),
+  causationId: uuid("causation_id"),
+  causalDepth: integer("causal_depth").notNull().default(0),
 });

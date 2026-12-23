@@ -87,7 +87,7 @@ A fully automatic workflow can apply the proposals when it reaches that action. 
 
 ## Questions still to decide
 
-- How collections are processed: one agent receives the collection, a workflow iterates over items, or both are supported.
+- Both collection patterns are supported: an agent may receive a whole list, or For each runs its body per item with bounded concurrency and typed result collection. A coordinator can generate hundreds of work items for workers; an integration agent consumes the ordered results.
 - Batch mutation semantics: atomic application versus explicit per-item results, partial failure, and retry.
 - How proposal schemas and Action inputs are presented and connected in the editor.
 - How nested field selection, optional values, and schema changes affect bindings.

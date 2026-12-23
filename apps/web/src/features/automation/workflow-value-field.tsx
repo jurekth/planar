@@ -1,10 +1,11 @@
 import { Input } from "@newfront/ui/components/input";
 import { Select } from "@newfront/ui/components/select";
 import { Button } from "@newfront/ui/components/button";
-import type {
-  WorkflowValue,
-  WorkflowValueType,
-  WorkflowResourceKind,
+import {
+  MAX_WORKFLOW_LIST_ITEMS,
+  type WorkflowValue,
+  type WorkflowValueType,
+  type WorkflowResourceKind,
 } from "@newfront/domain";
 import { Field } from "./fields";
 
@@ -133,7 +134,7 @@ export function WorkflowValueField({
       ))}
       <Button
         variant="ghost"
-        disabled={disabled || items.length >= 200}
+        disabled={disabled || items.length >= MAX_WORKFLOW_LIST_ITEMS}
         onClick={() => onChange([...items, emptyWorkflowValue(type.items)])}
       >
         Add item

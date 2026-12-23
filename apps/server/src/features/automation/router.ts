@@ -23,9 +23,6 @@ export const automationRouter = {
   restore: protectedProcedure.automation.restore.handler(({ context, input }) =>
     productHandler(() => context.automation.restore(context.actor, input)),
   ),
-  invoke: protectedProcedure.automation.invoke.handler(({ context, input }) =>
-    productHandler(() => context.automation.invoke(context.actor, input)),
-  ),
   dryRun: protectedProcedure.automation.dryRun.handler(({ context, input }) =>
     productHandler(() => context.automation.dryRun(context.actor, input)),
   ),

@@ -1,8 +1,11 @@
 import { z } from "zod";
 import {
   WorkflowFieldSchema,
+  MAX_WORKFLOW_LIST_ITEMS,
   matchesWorkflowValue,
   sameWorkflowType,
+  typeAtPath,
+  type WorkflowValueType,
 } from "./workflow-values";
 import { OrganisationIdSchema, UserIdSchema, RepositoryIdSchema } from "./ids";
 
@@ -27,16 +30,37 @@ export const CheckpointKindSchema = z.enum([
   "review",
   "input",
 ]);
+/** Whether this deployment can execute workflows. Not a run or job state. */
 export const ExecutionUnavailableSchema = z
   .object({
     kind: z.literal("unavailable"),
-    reason: z.literal("execution_not_implemented"),
+    reason: z.enum(["execution_disabled", "worker_unreachable"]),
   })
   .strict();
-export const executionUnavailable = {
-  kind: "unavailable",
-  reason: "execution_not_implemented",
-} as const;
+export type ExecutionUnavailable = z.infer<typeof ExecutionUnavailableSchema>;
+export const ExecutionCapabilitySchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("available"),
+      agentRuntime: z.string().min(1),
+      /** True when agents or effects are simulated adapters. */
+      simulated: z.boolean(),
+    })
+    .strict(),
+  ExecutionUnavailableSchema,
+]);
+export type ExecutionCapability = z.infer<typeof ExecutionCapabilitySchema>;
+/** Result of a start command: admitted only after the run row is committed. */
+export const RunAdmissionSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("admitted"), runId: z.uuid() }).strict(),
+  ExecutionUnavailableSchema,
+]);
+export type RunAdmission = z.infer<typeof RunAdmissionSchema>;
+/** Result of a cancel or checkpoint command. */
+export const ExecutionCommandResultSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("accepted") }).strict(),
+  ExecutionUnavailableSchema,
+]);
 const name = z.string().trim().min(1).max(200);
 const description = z.string().trim().max(20000);
 const ids = z
@@ -76,6 +100,24 @@ export const TagDefinitionSchema = z
     presentation: PresentationSchema,
   })
   .strict();
+/** Provider and model an agent runs on; credentials resolve per deployment. */
+export const AgentModelSchema = z
+  .object({
+    provider: z.string().trim().min(1).max(64),
+    model: z.string().trim().min(1).max(200),
+  })
+  .strict();
+export const defaultAgentModel: z.infer<typeof AgentModelSchema> = {
+  provider: "anthropic",
+  model: "claude-sonnet-5-5",
+};
+/** An external MCP server attached to the agent's sessions alongside the product tools. */
+export const ExternalMcpServerSchema = z
+  .object({
+    name: z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/),
+    url: z.url().refine((v) => new URL(v).protocol === "https:", "Use HTTPS"),
+  })
+  .strict();
 export const AgentDefinitionSchema = z
   .object({
     kind: z.literal("agent"),
@@ -83,6 +125,8 @@ export const AgentDefinitionSchema = z
     description,
     instructions: description,
     repositoryIds: z.array(RepositoryIdSchema).max(100),
+    model: AgentModelSchema,
+    mcpServers: z.array(ExternalMcpServerSchema).max(20),
   })
   .strict();
 export const ProjectDefinitionSchema = z
@@ -253,30 +297,121 @@ export const TriggerDefinitionSchema = z
         message: "Choose an issue or configure issue creation",
       });
   });
+const outputName = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/);
+export const OutputSchema = WorkflowFieldSchema;
+export type Output = z.infer<typeof OutputSchema>;
+const uniqueOutputs = z
+  .array(OutputSchema)
+  .max(50)
+  .refine(
+    (values) => new Set(values.map((v) => v.name)).size === values.length,
+    "Names must be unique",
+  );
+/**
+ * A value produced by a step: a Start parameter, an Agent or Action output,
+ * or a For each item. `path` selects a nested object or reference field.
+ */
+export const OutputRefSchema = z
+  .object({
+    nodeId: z.uuid(),
+    output: z.string().min(1).max(64),
+    path: z.array(outputName).max(8).optional(),
+  })
+  .strict();
+export type OutputRef = z.infer<typeof OutputRefSchema>;
+export const InputSchema = z
+  .object({ name: outputName, from: OutputRefSchema.nullable() })
+  .strict();
+export type Input = z.infer<typeof InputSchema>;
+
+/**
+ * An Action parameter holds a fixed value by default; connecting a data wire
+ * binds it to an earlier step's output instead.
+ */
+const bindable = <T extends z.ZodType>(value: T) =>
+  z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("literal"), value }).strict(),
+    z.object({ kind: z.literal("bound"), from: OutputRefSchema }).strict(),
+  ]);
+/** Proposal-shaped parameters accept wires only; `from` is null while drafting. */
+const boundOnly = z
+  .object({ kind: z.literal("bound"), from: OutputRefSchema.nullable() })
+  .strict();
+/** The issue an issue Action changes: the run's issue, or a bound issue reference. */
+const issueTarget = bindable(z.literal("run_issue"));
+export const runIssueTarget = {
+  kind: "literal",
+  value: "run_issue",
+} as const satisfies z.infer<typeof issueTarget>;
+export type BindableParam =
+  | { kind: "literal"; value: unknown }
+  | z.infer<typeof boundOnly>
+  | { kind: "bound"; from: OutputRef };
 export const ActionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("add_tags"), tagIds: ids }).strict(),
-  z.object({ kind: z.literal("remove_tags"), tagIds: ids }).strict(),
   z
-    .object({ kind: z.literal("set_status"), status: IssueStatusSchema })
+    .object({
+      kind: z.literal("add_tags"),
+      issue: issueTarget,
+      tagIds: bindable(ids),
+    })
     .strict(),
   z
-    .object({ kind: z.literal("assign"), userId: UserIdSchema.nullable() })
+    .object({
+      kind: z.literal("remove_tags"),
+      issue: issueTarget,
+      tagIds: bindable(ids),
+    })
     .strict(),
   z
-    .object({ kind: z.literal("delegate"), agentId: z.uuid().nullable() })
+    .object({
+      kind: z.literal("set_status"),
+      issue: issueTarget,
+      status: bindable(IssueStatusSchema),
+    })
     .strict(),
-  z.object({ kind: z.literal("comment"), body: name }).strict(),
+  z
+    .object({
+      kind: z.literal("assign"),
+      issue: issueTarget,
+      userId: UserIdSchema.nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("delegate"),
+      issue: issueTarget,
+      agentId: z.uuid().nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("comment"),
+      issue: issueTarget,
+      body: bindable(description.min(1)),
+    })
+    .strict(),
+  z.object({ kind: z.literal("create_issues"), proposals: boundOnly }).strict(),
+  z
+    .object({
+      kind: z.literal("update_issue"),
+      issue: issueTarget,
+      proposal: boundOnly,
+    })
+    .strict(),
   z
     .object({
       kind: z.literal("open_pr"),
       repositoryId: RepositoryIdSchema.nullable(),
       title: name,
+      candidate: boundOnly.default({ kind: "bound", from: null }),
     })
     .strict(),
   z
     .object({
       kind: z.literal("update_pr"),
       repositoryId: RepositoryIdSchema.nullable(),
+      codeChange: boundOnly.default({ kind: "bound", from: null }),
+      candidate: boundOnly.default({ kind: "bound", from: null }),
     })
     .strict(),
   z
@@ -295,7 +430,7 @@ export const ActionSchema = z.discriminatedUnion("kind", [
     .object({
       kind: z.literal("notify"),
       userIds: z.array(UserIdSchema).min(1).max(100),
-      message: description,
+      message: bindable(description),
     })
     .strict(),
   z
@@ -305,33 +440,215 @@ export const ActionSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
 ]);
-const outputName = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/);
-export const OutputSchema = WorkflowFieldSchema;
-export type Output = z.infer<typeof OutputSchema>;
-const uniqueOutputs = z
-  .array(OutputSchema)
-  .max(50)
-  .refine(
-    (values) => new Set(values.map((v) => v.name)).size === values.length,
-    "Names must be unique",
-  );
-/** A named value produced by a step: a Start parameter or an agent output. */
-export const OutputRefSchema = z
-  .object({ nodeId: z.uuid(), output: z.string().min(1).max(64) })
-  .strict();
-export type OutputRef = z.infer<typeof OutputRefSchema>;
-export const InputSchema = z
-  .object({ name: outputName, from: OutputRefSchema.nullable() })
-  .strict();
-export type Input = z.infer<typeof InputSchema>;
+export type Action = z.infer<typeof ActionSchema>;
+export type ActionKind = Action["kind"];
+
+/** Editor presets for proposal shapes; ordinary object schemas, not runtime types. */
+export const IssueCreateProposalType: WorkflowValueType = {
+  kind: "object",
+  fields: [
+    { name: "title", type: "string" },
+    { name: "description", type: "string" },
+    { name: "tagIds", type: { kind: "array", items: "string" } },
+  ],
+};
+export const IssueUpdateProposalType: WorkflowValueType = {
+  kind: "object",
+  fields: [
+    { name: "title", type: "string" },
+    { name: "description", type: "string" },
+  ],
+};
+/** Isolated revisions prepared by an agent; opening a PR creates a code-change reference. */
+export const CodeCandidatesType: WorkflowValueType = {
+  kind: "array",
+  items: {
+    kind: "object",
+    fields: [
+      { name: "repositoryId", type: "string" },
+      { name: "baseRevision", type: "string" },
+      { name: "revision", type: "string" },
+    ],
+  },
+};
+export type ActionParam = {
+  /** Field name in the Action definition. */
+  name: string;
+  label: string;
+  type: WorkflowValueType;
+  param: BindableParam;
+  /** Proposal-shaped parameters accept data wires only. */
+  wireOnly: boolean;
+};
+/**
+ * The bindable parameters of an Action, in pin order. The single description
+ * shared by validation, the editor's data pins and the interpreter.
+ */
+export function actionParams(action: Action): ActionParam[] {
+  const issue = (a: { issue: z.infer<typeof issueTarget> }): ActionParam => ({
+    name: "issue",
+    label: "Issue",
+    type: "issue",
+    param: a.issue,
+    wireOnly: false,
+  });
+  const tags = { kind: "array", items: "string" } as const;
+  switch (action.kind) {
+    case "add_tags":
+    case "remove_tags":
+      return [
+        issue(action),
+        {
+          name: "tagIds",
+          label: "Tags",
+          type: tags,
+          param: action.tagIds,
+          wireOnly: false,
+        },
+      ];
+    case "set_status":
+      return [
+        issue(action),
+        {
+          name: "status",
+          label: "Status",
+          type: "string",
+          param: action.status,
+          wireOnly: false,
+        },
+      ];
+    case "assign":
+    case "delegate":
+      return [issue(action)];
+    case "comment":
+      return [
+        issue(action),
+        {
+          name: "body",
+          label: "Comment",
+          type: "string",
+          param: action.body,
+          wireOnly: false,
+        },
+      ];
+    case "create_issues":
+      return [
+        {
+          name: "proposals",
+          label: "Proposals",
+          type: { kind: "array", items: IssueCreateProposalType },
+          param: action.proposals,
+          wireOnly: true,
+        },
+      ];
+    case "update_issue":
+      return [
+        issue(action),
+        {
+          name: "proposal",
+          label: "Proposal",
+          type: IssueUpdateProposalType,
+          param: action.proposal,
+          wireOnly: true,
+        },
+      ];
+    case "open_pr":
+      return [
+        {
+          name: "candidate",
+          label: "Code candidates",
+          type: CodeCandidatesType,
+          param: action.candidate,
+          wireOnly: true,
+        },
+      ];
+    case "update_pr":
+      return [
+        {
+          name: "codeChange",
+          label: "Pull request",
+          type: "code_change",
+          param: action.codeChange,
+          wireOnly: true,
+        },
+        {
+          name: "candidate",
+          label: "Code candidates",
+          type: CodeCandidatesType,
+          param: action.candidate,
+          wireOnly: true,
+        },
+      ];
+    case "notify":
+      return [
+        {
+          name: "message",
+          label: "Message",
+          type: "string",
+          param: action.message,
+          wireOnly: false,
+        },
+      ];
+    default:
+      return [];
+  }
+}
+/** Committed results an Action returns as new versioned references. */
+export function actionOutputs(action: Action): Output[] {
+  switch (action.kind) {
+    case "add_tags":
+    case "remove_tags":
+    case "set_status":
+    case "assign":
+    case "delegate":
+    case "comment":
+    case "update_issue":
+      return [{ name: "issue", type: "issue" }];
+    case "create_issues":
+      return [{ name: "issues", type: { kind: "array", items: "issue" } }];
+    case "open_pr":
+    case "update_pr":
+      return [{ name: "codeChange", type: "code_change" }];
+    default:
+      return [];
+  }
+}
+/** Sets or clears the binding of one Action parameter. Clearing restores the default fixed value. */
+export function bindActionParam(
+  action: Action,
+  name: string,
+  from: OutputRef | null,
+): Action {
+  const param = actionParams(action).find((p) => p.name === name);
+  if (!param) return action;
+  const next: BindableParam = from
+    ? { kind: "bound", from }
+    : param.wireOnly
+      ? { kind: "bound", from: null }
+      : { kind: "literal", value: defaultActionLiteral(action.kind, name) };
+  return ActionSchema.parse({ ...action, [name]: next });
+}
+function defaultActionLiteral(kind: ActionKind, name: string): unknown {
+  if (name === "issue") return "run_issue";
+  if (name === "tagIds") return [];
+  if (name === "status") return "active";
+  if (name === "body") return kind === "comment" ? "Workflow update" : "";
+  return "";
+}
 const coordinate = z.number().finite().min(0).max(100000);
 const node = {
   id: z.uuid(),
   name,
-  maxIterations: z.number().int().min(1).max(100).nullable(),
+  maxIterations: z.number().int().min(1).max(1000).nullable(),
   /** Graph placement; null means the editor lays the step out automatically. */
   position: z.object({ x: coordinate, y: coordinate }).strict().nullable(),
 };
+export const AgentToolsSchema = z
+  .object({
+    /** Grants the `read_*_latest` tools; fresh versions return as new references. */
+    allowLatestContext: z.boolean(),
+  })
+  .strict();
 export const WorkflowNodeSchema = z.discriminatedUnion("kind", [
   z
     .object({ ...node, kind: z.literal("start"), parameters: uniqueOutputs })
@@ -343,6 +660,7 @@ export const WorkflowNodeSchema = z.discriminatedUnion("kind", [
       agentId: z.uuid(),
       instructions: description,
       repositoryIds: z.array(RepositoryIdSchema).max(100),
+      tools: AgentToolsSchema,
       inputs: z.array(InputSchema).max(50),
       outputs: z.array(OutputSchema).max(50),
     })
@@ -354,6 +672,8 @@ export const WorkflowNodeSchema = z.discriminatedUnion("kind", [
       checkpointKind: CheckpointKindSchema,
       policyIds: ids,
       prompt: description,
+      /** Values shown to reviewers; the decision is bound to their exact content. */
+      inputs: z.array(InputSchema).max(20),
     })
     .strict(),
   z
@@ -371,6 +691,7 @@ export const WorkflowNodeSchema = z.discriminatedUnion("kind", [
             // Publication validation still requires a declared output source.
             nodeId: z.union([z.uuid(), z.literal("")]),
             output: z.string().max(64),
+            path: z.array(outputName).max(8).optional(),
             equals: z.union([
               z.string().max(2000),
               z.number().finite(),
@@ -420,6 +741,27 @@ export const WorkflowNodeSchema = z.discriminatedUnion("kind", [
       require: z.enum(["all", "any"]),
     })
     .strict(),
+  /** A collection block owns iteration; its paired boundary collects each item. */
+  z
+    .object({
+      ...node,
+      kind: z.literal("for_each"),
+      endId: z.uuid(),
+      items: OutputRefSchema.nullable(),
+      concurrency: z.number().int().min(1).max(256).default(1),
+    })
+    .strict(),
+  /** A sequential repeat block stops at its condition or finite iteration limit. */
+  z.object({ ...node, kind: z.literal("loop"), endId: z.uuid() }).strict(),
+  /** The right boundary of a loop. No route returns to the entry. */
+  z
+    .object({
+      ...node,
+      kind: z.literal("loop_end"),
+      inputs: z.array(InputSchema).max(50),
+      until: OutputRefSchema.nullable(),
+    })
+    .strict(),
   z
     .object({
       ...node,
@@ -431,6 +773,10 @@ export const WorkflowNodeSchema = z.discriminatedUnion("kind", [
 ]);
 export type WorkflowNode = z.infer<typeof WorkflowNodeSchema>;
 export type WorkflowNodeKind = WorkflowNode["kind"];
+export type NodeOf<K extends WorkflowNodeKind> = Extract<
+  WorkflowNode,
+  { kind: K }
+>;
 export const WorkflowOutcomeSchema = z.enum([
   "next",
   "branch",
@@ -442,6 +788,8 @@ export const WorkflowOutcomeSchema = z.enum([
   "timeout",
   "true",
   "false",
+  "item",
+  "done",
 ]);
 export type WorkflowOutcome = z.infer<typeof WorkflowOutcomeSchema>;
 /** Outcomes through which a parallel branch counts as succeeded at its join. */
@@ -450,7 +798,11 @@ export const successfulOutcomes: ReadonlySet<WorkflowOutcome> = new Set([
   "success",
   "approved",
   "true",
+  "done",
 ]);
+/** Most items a For each accepts; collections never exceed it. */
+export const MAX_FOR_EACH_ITEMS = MAX_WORKFLOW_LIST_ITEMS;
+export const MAX_FOR_EACH_CONCURRENCY = 256;
 export const MAX_PARALLEL_BRANCHES = 16;
 export const WorkflowGraphSchema = z
   .object({
@@ -535,6 +887,11 @@ export function nodeOutcomes(node: WorkflowNode): WorkflowOutcome[] {
       return ["branch"];
     case "condition":
       return ["true", "false"];
+    case "for_each":
+    case "loop":
+      return ["item"];
+    case "loop_end":
+      return ["done", "failure"];
     case "checkpoint":
       return node.checkpointKind === "input"
         ? ["success", "timeout"]
@@ -547,86 +904,382 @@ export function nodeOutcomes(node: WorkflowNode): WorkflowOutcome[] {
 }
 /** The single Start step, if the graph has one. */
 export function startNode(graph: WorkflowGraph) {
-  return graph.nodes.find(
-    (n): n is Extract<WorkflowNode, { kind: "start" }> => n.kind === "start",
-  );
+  return graph.nodes.find((n): n is NodeOf<"start"> => n.kind === "start");
 }
 /** Run parameters are declared by the Start step and read by later steps as its outputs. */
 export function workflowParameters(graph: WorkflowGraph): Output[] {
   return startNode(graph)?.parameters ?? [];
 }
-/** Named values a step makes available to later steps. */
-export function nodeDataOutputs(node: WorkflowNode): Output[] {
-  return node.kind === "start"
-    ? node.parameters
-    : node.kind === "agent"
-      ? node.outputs
-      : [];
-}
-/** Values a step reads from earlier steps. */
-export function nodeInputs(node: WorkflowNode): Input[] {
-  if (
-    node.kind === "agent" ||
-    (node.kind === "end" && node.outcome === "succeeded")
-  )
-    return node.inputs;
-  if (node.kind === "condition" && node.condition.kind === "output")
-    return [
-      {
-        name: node.condition.output,
-        from: { nodeId: node.condition.nodeId, output: node.condition.output },
-      },
-    ];
-  return [];
-}
-export function findOutput(graph: WorkflowGraph, ref: OutputRef) {
-  const producer = graph.nodes.find((n) => n.id === ref.nodeId);
-  return producer
-    ? nodeDataOutputs(producer).find((o) => o.name === ref.output)
+/** Element type of the collection a For each iterates, when it is bound to a list. */
+export function forEachItemType(
+  graph: WorkflowGraph,
+  node: NodeOf<"for_each">,
+): WorkflowValueType | undefined {
+  if (!node.items || node.items.nodeId === node.id) return undefined;
+  const source = findOutput(graph, node.items);
+  return source &&
+    typeof source.type === "object" &&
+    source.type.kind === "array"
+    ? source.type.items
     : undefined;
+}
+/** Named values a step makes available to later steps. */
+export function nodeDataOutputs(
+  graph: WorkflowGraph,
+  node: WorkflowNode,
+  resolving: ReadonlySet<string> = new Set(),
+): Output[] {
+  if (resolving.has(node.id)) return [];
+  const seen = new Set([...resolving, node.id]);
+  switch (node.kind) {
+    case "start":
+      return node.parameters;
+    case "agent":
+      return node.outputs;
+    case "action":
+      return actionOutputs(node.action);
+    case "checkpoint":
+      return node.checkpointKind === "input"
+        ? [{ name: "answer", type: "string" }]
+        : [];
+    case "for_each": {
+      const source = node.items
+        ? findOutput(graph, node.items, seen)
+        : undefined;
+      const item =
+        source &&
+        typeof source.type === "object" &&
+        source.type.kind === "array"
+          ? source.type.items
+          : undefined;
+      return [
+        ...(item ? [{ name: "item", type: item }] : []),
+        { name: "index", type: "number" },
+      ];
+    }
+    case "loop": {
+      const end = graph.nodes.find(
+        (n) => n.id === node.endId && n.kind === "loop_end",
+      );
+      const results = end
+        ? nodeDataOutputs(graph, end, seen)[0]?.type
+        : undefined;
+      return [
+        { name: "index", type: "number" },
+        ...(results ? [{ name: "previous", type: results }] : []),
+      ];
+    }
+    case "loop_end": {
+      const fields = node.inputs.flatMap((input) => {
+        const output = input.from
+          ? findOutput(graph, input.from, seen)
+          : undefined;
+        return output ? [{ name: input.name, type: output.type }] : [];
+      });
+      return [
+        {
+          name: "results",
+          type: { kind: "array", items: { kind: "object", fields } },
+        },
+      ];
+    }
+    default:
+      return [];
+  }
+}
+/** The outcome through which a producer publishes its values. */
+export function producingOutcome(node: WorkflowNode): WorkflowOutcome | null {
+  switch (node.kind) {
+    case "start":
+      return "next";
+    case "agent":
+    case "action":
+      return "success";
+    case "checkpoint":
+      return node.checkpointKind === "input" ? "success" : null;
+    case "for_each":
+    case "loop":
+      return "item";
+    case "loop_end":
+      return "done";
+    default:
+      return null;
+  }
+}
+/** Values a step reads from earlier steps, in data pin order. */
+export function nodeInputs(node: WorkflowNode): Input[] {
+  switch (node.kind) {
+    case "agent":
+    case "checkpoint":
+      return node.inputs;
+    case "loop_end":
+      return [
+        ...node.inputs,
+        ...(node.until ? [{ name: "until", from: node.until }] : []),
+      ];
+    case "end":
+      return node.outcome === "succeeded" ? node.inputs : [];
+    case "condition":
+      return node.condition.kind === "output"
+        ? [
+            {
+              name: node.condition.output,
+              from: node.condition.nodeId
+                ? {
+                    nodeId: node.condition.nodeId,
+                    output: node.condition.output,
+                    ...(node.condition.path?.length
+                      ? { path: node.condition.path }
+                      : {}),
+                  }
+                : null,
+            },
+          ]
+        : [];
+    case "action":
+      return actionParams(node.action).map((p) => ({
+        name: p.name,
+        from: p.param.kind === "bound" ? p.param.from : null,
+      }));
+    case "for_each":
+      return [{ name: "items", from: node.items }];
+    default:
+      return [];
+  }
+}
+/** Steps whose inputs are a list the author extends, rather than fixed slots. */
+export function hasOpenInputs(node: WorkflowNode): boolean {
+  return (
+    node.kind === "agent" ||
+    node.kind === "checkpoint" ||
+    node.kind === "loop_end"
+  );
+}
+/**
+ * Sets or clears the binding of input `index`. Fixed slots (Actions, For each,
+ * Conditions, End) keep their names; open inputs (Agent, Checkpoint) append a
+ * uniquely named input when `index` is past the end.
+ */
+export function bindNodeInput(
+  node: WorkflowNode,
+  index: number,
+  from: OutputRef | null,
+): WorkflowNode {
+  switch (node.kind) {
+    case "agent":
+    case "checkpoint":
+    case "end":
+    case "loop_end": {
+      if (
+        node.kind === "loop_end" &&
+        node.until &&
+        index === node.inputs.length
+      )
+        return { ...node, until: from };
+      if (node.inputs[index])
+        return {
+          ...node,
+          inputs: node.inputs.map((input, i) =>
+            i === index ? { ...input, from } : input,
+          ),
+        };
+      if (!from || node.kind === "end") return node;
+      const taken = new Set(node.inputs.map((i) => i.name));
+      const base = from.path?.at(-1) ?? from.output;
+      let name = base;
+      for (let n = 2; taken.has(name); n++) name = `${base}${n}`;
+      return { ...node, inputs: [...node.inputs, { name, from }] };
+    }
+    case "condition":
+      return node.condition.kind === "output"
+        ? {
+            ...node,
+            condition: {
+              ...node.condition,
+              nodeId: from?.nodeId ?? "",
+              output: from?.output ?? "",
+              path: from?.path,
+            },
+          }
+        : node;
+    case "action": {
+      const param = actionParams(node.action)[index];
+      return param
+        ? { ...node, action: bindActionParam(node.action, param.name, from) }
+        : node;
+    }
+    case "for_each":
+      return index === 0 ? { ...node, items: from } : node;
+    default:
+      return node;
+  }
+}
+/** Clears every binding that reads from one of `removed`. */
+export function unbindRemovedSources(
+  node: WorkflowNode,
+  removed: ReadonlySet<string>,
+): WorkflowNode {
+  return nodeInputs(node).reduceRight(
+    (current, input, index) =>
+      input.from && removed.has(input.from.nodeId)
+        ? bindNodeInput(current, index, null)
+        : current,
+    node,
+  );
+}
+/** The declared output a reference names, with its type resolved through `path`. */
+export function findOutput(
+  graph: WorkflowGraph,
+  ref: OutputRef,
+  resolving: ReadonlySet<string> = new Set(),
+): Output | undefined {
+  const producer = graph.nodes.find((n) => n.id === ref.nodeId);
+  const output = producer
+    ? nodeDataOutputs(graph, producer, resolving).find(
+        (o) => o.name === ref.output,
+      )
+    : undefined;
+  if (!output || !ref.path?.length) return output;
+  const type = typeAtPath(output.type, ref.path);
+  return type ? { name: ref.path.at(-1)!, type } : undefined;
+}
+/**
+ * Why `from` cannot feed input `index` of `node`, or null when it can. The one
+ * rule shared by publication, source pickers and graph drop feedback.
+ */
+export function inputBindingProblem(
+  graph: WorkflowGraph,
+  node: WorkflowNode,
+  index: number | null,
+  from: OutputRef,
+): string | null {
+  const output = findOutput(graph, from);
+  if (!output || from.nodeId === node.id)
+    return "Choose another step’s data pin";
+  if (node.kind === "loop_end") {
+    if (index === node.inputs.length && node.until)
+      return output.type === "boolean" &&
+        !collectionBindingProblem(graph, node, from)
+        ? null
+        : "Choose a boolean from this block’s body";
+    return collectionBindingProblem(graph, node, from);
+  }
+  if (!isOutputAvailable(graph, node.id, from))
+    return "The source must succeed before this step on every path";
+  const input = index === null ? undefined : nodeInputs(node)[index];
+  switch (node.kind) {
+    case "condition":
+      return node.condition.kind === "output" &&
+        typeof node.condition.equals === output.type
+        ? null
+        : "Connect a value of the same type";
+    case "end": {
+      const contract = graph.outputs.find((o) => o.name === input?.name);
+      return node.outcome === "succeeded" &&
+        contract &&
+        sameWorkflowType(contract.type, output.type)
+        ? null
+        : "Connect a matching workflow return value";
+    }
+    case "action": {
+      const param =
+        index === null ? undefined : actionParams(node.action)[index];
+      if (!param) return "Choose a data input";
+      return sameWorkflowType(param.type, output.type)
+        ? null
+        : `${param.label} needs ${workflowTypeName(param.type)}`;
+    }
+    case "for_each":
+      return typeof output.type === "object" && output.type.kind === "array"
+        ? null
+        : "For each needs a list";
+    case "agent":
+    case "checkpoint":
+      return null;
+    default:
+      return "Choose a data input";
+  }
+}
+function workflowTypeName(type: WorkflowValueType): string {
+  if (typeof type === "string") return `a ${type.replaceAll("_", " ")}`;
+  return type.kind === "array" ? "a list" : "an object with matching fields";
 }
 
 export type ParallelRegion = {
-  parallel: Extract<WorkflowNode, { kind: "parallel" }>;
-  join: Extract<WorkflowNode, { kind: "join" }> | undefined;
+  parallel: NodeOf<"parallel">;
+  join: NodeOf<"join"> | undefined;
   /** Steps each branch runs before arriving at the join. */
   branches: { edge: WorkflowEdge; nodes: Set<string> }[];
 };
+/** Steps reachable from `entry` without passing `stop`. */
+function regionFrom(graph: WorkflowGraph, entry: string, stop: string) {
+  const nodes = new Set<string>(),
+    pending = [entry];
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (id === stop || nodes.has(id)) continue;
+    nodes.add(id);
+    for (const e of graph.edges) if (e.from === id) pending.push(e.to);
+  }
+  return nodes;
+}
 /** Each parallel step with the steps its branches cover, stopping at its join. */
 export function parallelRegions(graph: WorkflowGraph): ParallelRegion[] {
   return graph.nodes.flatMap((parallel) => {
     if (parallel.kind !== "parallel") return [];
     const join = graph.nodes.find(
-      (n): n is Extract<WorkflowNode, { kind: "join" }> =>
-        n.id === parallel.joinId && n.kind === "join",
+      (n): n is NodeOf<"join"> => n.id === parallel.joinId && n.kind === "join",
     );
     const branches = graph.edges
       .filter((e) => e.from === parallel.id && e.outcome === "branch")
-      .map((edge) => {
-        const nodes = new Set<string>(),
-          pending = [edge.to];
-        while (pending.length) {
-          const id = pending.pop()!;
-          if (id === parallel.joinId || nodes.has(id)) continue;
-          nodes.add(id);
-          for (const e of graph.edges) if (e.from === id) pending.push(e.to);
-        }
-        return { edge, nodes };
-      });
+      .map((edge) => ({
+        edge,
+        nodes: regionFrom(graph, edge.to, parallel.joinId),
+      }));
     return [{ parallel, join, branches }];
+  });
+}
+export type LoopNode = NodeOf<"for_each"> | NodeOf<"loop">;
+export const isLoop = (node: WorkflowNode): node is LoopNode =>
+  node.kind === "for_each" || node.kind === "loop";
+export type LoopRegion = {
+  owner: LoopNode;
+  entry: WorkflowEdge | undefined;
+  end: NodeOf<"loop_end"> | undefined;
+  body: Set<string>;
+};
+/** Structured body membership stops at the completion boundary, never at the entry. */
+export function loopRegions(graph: WorkflowGraph): LoopRegion[] {
+  return graph.nodes.filter(isLoop).map((owner) => {
+    const entry = graph.edges.find(
+      (e) => e.from === owner.id && e.outcome === "item",
+    );
+    const end = graph.nodes.find(
+      (n): n is NodeOf<"loop_end"> =>
+        n.id === owner.endId && n.kind === "loop_end",
+    );
+    const body = entry
+      ? regionFrom(graph, entry.to, owner.endId)
+      : new Set<string>();
+    for (const id of body)
+      if (graph.nodes.find((n) => n.id === id)?.kind === "end") body.delete(id);
+    return { owner, entry, end, body };
   });
 }
 
 /**
  * Producers whose values are guaranteed at each execution input. Data wires
- * never schedule work. An agent contributes values only on its success edge;
- * every new attempt kills its previous values before choosing an outcome.
+ * never schedule work. A producer contributes values only on its producing
+ * outcome (Start next, Agent/Action success, For each item); every new attempt
+ * clears its previous values before choosing an outcome.
  *
  * Ordinary merges intersect facts. A structured Join unions the guarantees of
  * its branches, since every branch arrives. Only an `all` Join's success route
  * may assume successful arrivals from every branch; `any` cannot identify a
  * particular successful branch. Starting a Parallel region clears its prior
- * branch values so a repeated region cannot expose an earlier activation.
+ * branch values so a repeated region cannot expose an earlier activation. A
+ * For each clears its body on every iteration and on `done`, so body values
+ * never outlive their iteration.
  */
 const availabilityCache = new WeakMap<
   WorkflowGraph,
@@ -638,6 +1291,7 @@ export function availableDataSources(
   const cached = availabilityCache.get(graph);
   if (cached) return cached;
   const regions = parallelRegions(graph);
+  const loops = new Map(loopRegions(graph).map((r) => [r.owner.id, r]));
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   const joins = new Map(
     regions.flatMap((r) => (r.join ? [[r.join.id, r] as const] : [])),
@@ -653,7 +1307,9 @@ export function availableDataSources(
     for (const edge of graph.edges) if (edge.from === id) pending.push(edge.to);
   }
   const producers = new Set(
-    graph.nodes.filter((n) => nodeDataOutputs(n).length > 0).map((n) => n.id),
+    graph.nodes
+      .filter((n) => nodeDataOutputs(graph, n).length > 0)
+      .map((n) => n.id),
   );
   const incoming = new Map(
     graph.nodes.map((n) => [
@@ -671,6 +1327,12 @@ export function availableDataSources(
   const before = (id: string, outcome?: WorkflowOutcome): Set<string> => {
     if (!reached.has(id) || id === start?.id) return new Set();
     const region = joins.get(id);
+    if (nodes.get(id)?.kind === "loop_end")
+      return intersection(
+        (incoming.get(id) ?? []).filter((e) =>
+          successfulOutcomes.has(e.outcome),
+        ),
+      );
     if (!region) return intersection(incoming.get(id) ?? []);
     const result = new Set<string>();
     for (const branch of region.branches) {
@@ -695,16 +1357,23 @@ export function availableDataSources(
       const n = nodes.get(edge.from);
       const next = before(edge.from, edge.outcome);
       next.delete(edge.from);
-      if (n?.kind === "parallel") {
-        const region = parallels.get(n.id);
-        for (const branch of region?.branches ?? [])
+      if (n?.kind === "parallel")
+        for (const branch of parallels.get(n.id)?.branches ?? [])
           for (const id of branch.nodes) next.delete(id);
+      if (n && isLoop(n))
+        for (const id of loops.get(n.id)?.body ?? []) next.delete(id);
+      if (n?.kind === "loop_end") {
+        const loop = [...loops.values()].find((r) => r.end?.id === n.id);
+        if (loop) {
+          next.delete(loop.owner.id);
+          for (const id of loop.body) next.delete(id);
+        }
       }
       if (
+        n &&
         producers.has(edge.from) &&
         reached.has(edge.from) &&
-        ((n?.kind === "agent" && edge.outcome === "success") ||
-          (n?.kind === "start" && edge.outcome === "next"))
+        producingOutcome(n) === edge.outcome
       )
         next.add(edge.from);
       const previous = facts.get(edge)!;
@@ -724,6 +1393,39 @@ export function availableDataSources(
   return result;
 }
 
+/** A loop’s per-iteration values stay inside its body. */
+export function isOutputAvailable(
+  graph: WorkflowGraph,
+  consumerId: string,
+  ref: OutputRef,
+): boolean {
+  if (
+    !findOutput(graph, ref) ||
+    !availableDataSources(graph).get(consumerId)?.has(ref.nodeId)
+  )
+    return false;
+  const region = loopRegions(graph).find((r) => r.owner.id === ref.nodeId);
+  return (
+    !region || region.body.has(consumerId) || region.end?.id === consumerId
+  );
+}
+/** Collected fields must be guaranteed on every successful arrival at the boundary. */
+export function collectionBindingProblem(
+  graph: WorkflowGraph,
+  node: NodeOf<"loop_end">,
+  ref: OutputRef,
+): string | null {
+  const region = loopRegions(graph).find((r) => r.end?.id === node.id);
+  if (!region?.body.has(ref.nodeId) || !findOutput(graph, ref))
+    return "Choose an output from this block’s body";
+  if (!isOutputAvailable(graph, node.id, ref))
+    return "The collected output must succeed on every successful completion path";
+  return null;
+}
+
+/** A step bounds every cycle through it when it has an iteration limit or iterates a collection. */
+const bounded = (n: WorkflowNode | undefined) =>
+  !!n && !isLoop(n) && n.kind !== "loop_end" && !!n.maxIterations;
 // Every cycle must pass a bounded node: removing bounded nodes leaves an acyclic graph.
 export function validateWorkflow(graph: WorkflowGraph): DefinitionProblem[] {
   const problems: DefinitionProblem[] = [];
@@ -780,17 +1482,35 @@ export function validateWorkflow(graph: WorkflowGraph): DefinitionProblem[] {
       new Set(n.outputs.map((o) => o.name)).size !== n.outputs.length
     )
       add("Output names must be unique", n.id);
-    if (n.kind === "agent") {
-      if (new Set(n.inputs.map((i) => i.name)).size !== n.inputs.length)
+    if (
+      n.kind === "loop_end" &&
+      new Set(n.inputs.map((i) => i.name)).size !== n.inputs.length
+    )
+      add("Collected field names must be unique", n.id);
+    if (hasOpenInputs(n)) {
+      const inputs = nodeInputs(n);
+      if (new Set(inputs.map((i) => i.name)).size !== inputs.length)
         add("Input names must be unique", n.id);
-      for (const input of n.inputs)
-        if (
-          !input.from ||
-          input.from.nodeId === n.id ||
-          !findOutput(graph, input.from)
-        )
-          add(`Choose a source for input ${input.name}`, n.id);
     }
+    // A fixed Action value needs no wire; every other input slot must be bound.
+    const fixed =
+      n.kind === "action"
+        ? actionParams(n.action).map((p) => p.param.kind === "literal")
+        : [];
+    if (n.kind !== "end" && n.kind !== "condition")
+      for (const [index, input] of nodeInputs(n).entries())
+        if (
+          !fixed[index] &&
+          (!input.from ||
+            input.from.nodeId === n.id ||
+            !findOutput(graph, input.from))
+        )
+          add(
+            n.kind === "for_each" && index === 0
+              ? "Choose the list to iterate"
+              : `Choose a source for ${input.name}`,
+            n.id,
+          );
     if (n.kind === "end") {
       if (n.outcome !== "succeeded" && n.inputs.length)
         add("Only successful End steps can return values", n.id);
@@ -814,10 +1534,24 @@ export function validateWorkflow(graph: WorkflowGraph): DefinitionProblem[] {
     }
     if (n.kind === "condition" && n.condition.kind === "output") {
       const c = n.condition,
-        output = findOutput(graph, c);
+        output = c.nodeId
+          ? findOutput(graph, {
+              nodeId: c.nodeId,
+              output: c.output,
+              path: c.path,
+            })
+          : undefined;
       if (!output || !matchesWorkflowValue(output.type, c.equals))
         add("Choose a declared output with a matching value type", n.id);
     }
+    // Typed fixed slots: action parameters and the For each collection.
+    if (n.kind === "action" || n.kind === "for_each" || n.kind === "loop_end")
+      nodeInputs(n).forEach((input, index) => {
+        if (!input.from || !findOutput(graph, input.from)) return;
+        const problem = inputBindingProblem(graph, n, index, input.from);
+        if (problem && !problem.startsWith("The source must succeed"))
+          add(problem, n.id);
+      });
   }
   // Parallel branches are structured: each one stays separate, cannot end the
   // run or re-enter its parallel step, and arrives only at its own join.
@@ -859,7 +1593,73 @@ export function validateWorkflow(graph: WorkflowGraph): DefinitionProblem[] {
       add("Pair this join with a parallel step", n.id);
     else if (n.kind === "join" && joinOwners.get(n.id)! > 1)
       add("A join belongs to exactly one parallel step", n.id);
+  const loopOwners = new Map<string, number>();
+  for (const { owner, entry, end, body } of loopRegions(graph)) {
+    if (!end) {
+      add("This block needs its completion boundary", owner.id);
+      continue;
+    }
+    loopOwners.set(end.id, (loopOwners.get(end.id) ?? 0) + 1);
+    if (owner.kind === "loop" && !owner.maxIterations)
+      add("Set a finite repeat limit", owner.id);
+    if (owner.kind === "for_each" && end.until)
+      add("Only Repeat blocks have a stopping condition", end.id);
+    if (end.until && findOutput(graph, end.until)?.type !== "boolean")
+      add("Choose a boolean stopping condition", end.id);
+    if (!entry) continue;
+    if (!graph.edges.some((e) => e.to === end.id && body.has(e.from)))
+      add("Connect the body to its completion boundary", owner.id);
+    if (body.has(owner.id))
+      add("The body cannot return to the block entry", owner.id);
+    for (const id of body) {
+      const member = nodes.get(id);
+      if (member?.kind === "end") continue;
+      if (
+        member?.kind === "loop_end" &&
+        !graph.nodes.some((n) => isLoop(n) && n.endId === id && body.has(n.id))
+      )
+        add("A body cannot leave through another block’s completion", id);
+      if (
+        member?.kind === "join" &&
+        !regions.some((r) => r.join?.id === id && body.has(r.parallel.id))
+      )
+        add("A body cannot leave through another parallel block’s join", id);
+      if (
+        graph.edges.some(
+          (e) => e.to === id && e.id !== entry.id && !body.has(e.from),
+        )
+      )
+        add(`Only ${owner.name} can enter this body`, id);
+    }
+    for (const e of graph.edges) {
+      if (e.to === end.id && !body.has(e.from))
+        add("Only this block’s body can reach its completion boundary", end.id);
+      if (e.from === end.id && (body.has(e.to) || e.to === owner.id))
+        add("Completion must continue outside the block", end.id);
+    }
+  }
+  for (const n of graph.nodes)
+    if (n.kind === "loop_end" && loopOwners.get(n.id) !== 1)
+      add("A completion boundary belongs to exactly one block", n.id);
 
+  // Item limits bound a block’s internal iteration, never an external graph cycle.
+  for (const owner of graph.nodes.filter(isLoop)) {
+    const seen = new Set<string>();
+    const pending = (adjacency.get(owner.id) ?? []).map((e) => e.to);
+    while (pending.length) {
+      const id = pending.pop()!;
+      if (id === owner.id) {
+        add(
+          "Use a Repeat enclosure instead of wiring back into a block",
+          owner.id,
+        );
+        break;
+      }
+      if (seen.has(id)) continue;
+      seen.add(id);
+      for (const edge of adjacency.get(id) ?? []) pending.push(edge.to);
+    }
+  }
   const reachable = new Set<string>();
   function visit(id: string) {
     if (reachable.has(id)) return;
@@ -872,14 +1672,14 @@ export function validateWorkflow(graph: WorkflowGraph): DefinitionProblem[] {
       add("Node is unreachable", n.id);
     const seen = new Set<string>();
     function reaches(id: string, target: string): boolean {
-      if (nodes.get(id)?.maxIterations) return false;
+      if (bounded(nodes.get(id))) return false;
       if (id === target) return true;
       if (seen.has(id)) return false;
       seen.add(id);
       return (adjacency.get(id) ?? []).some((e) => reaches(e.to, target));
     }
     if (
-      !n.maxIterations &&
+      !bounded(n) &&
       (adjacency.get(n.id) ?? []).some((e) => reaches(e.to, n.id))
     )
       add("Set a finite iteration bound on a step in this cycle", n.id);
@@ -901,7 +1701,6 @@ export function validateWorkflow(graph: WorkflowGraph): DefinitionProblem[] {
   }
   for (const n of graph.nodes)
     if (!terminating.has(n.id)) add("No path reaches an End node", n.id);
-  const availability = availableDataSources(graph);
   for (const n of graph.nodes)
     for (const input of nodeInputs(n)) {
       if (
@@ -910,7 +1709,7 @@ export function validateWorkflow(graph: WorkflowGraph): DefinitionProblem[] {
         input.from.nodeId === n.id
       )
         continue;
-      if (!availability.get(n.id)?.has(input.from.nodeId))
+      if (!isOutputAvailable(graph, n.id, input.from))
         add(
           `${nodes.get(input.from.nodeId)!.name} must succeed before this step on every path`,
           n.id,
@@ -991,8 +1790,11 @@ export function configurationReferences(
           filter(n.condition.filter);
         if (n.kind === "action") {
           const a = n.action;
-          if (a.kind === "add_tags" || a.kind === "remove_tags")
-            a.tagIds.forEach((id) => add("tag", id));
+          if (
+            (a.kind === "add_tags" || a.kind === "remove_tags") &&
+            a.tagIds.kind === "literal"
+          )
+            a.tagIds.value.forEach((id) => add("tag", id));
           if ("repositoryId" in a) add("repository", a.repositoryId);
           if (a.kind === "assign") add("member", a.userId);
           if (a.kind === "delegate") add("agent", a.agentId);
@@ -1101,3 +1903,5 @@ export const issueStatusLabels: Record<IssueStatus, string> = {
   done: "Done",
   canceled: "Canceled",
 };
+export type AgentDefinition = z.infer<typeof AgentDefinitionSchema>;
+export type EventKind = z.infer<typeof EventKindSchema>;

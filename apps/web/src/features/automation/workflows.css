@@ -89,6 +89,7 @@
   }
 
   .workflow-page {
+    container-type: inline-size;
     height: 100%;
     overflow: hidden;
   }
@@ -106,7 +107,7 @@
     z-index: 4;
     top: var(--space-4);
     right: var(--space-4);
-    width: 320px;
+    width: 360px;
     max-width: calc(100% - 32px);
     max-height: calc(100% - 32px);
     display: flex;
@@ -147,28 +148,96 @@
   .output-fields {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-3);
     min-width: 0;
+    margin-top: var(--space-2);
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--border);
   }
   .output-fields legend {
-    margin-bottom: var(--space-2);
-    color: var(--muted-foreground);
-    font-size: var(--text-mini);
+    float: left;
+    width: 100%;
+    margin-bottom: var(--space-1);
+    color: var(--foreground);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
   }
-  .output-fields .inline-controls {
-    flex-wrap: nowrap;
+  .output-fields[data-nested] {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
     gap: var(--space-2);
   }
-  .output-fields .inline-controls > .ui-input {
-    flex: 1;
+  .output-fields[data-nested] legend,
+  .wf-field-caption,
+  .wf-schema-columns {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-normal);
+  }
+  .wf-schema-columns,
+  .wf-schema-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(84px, 0.85fr) 24px;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
   }
-  .output-fields .inline-controls > .ui-select-trigger {
-    flex: 1;
+  .wf-schema-columns {
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+  .wf-schema-row > * {
     min-width: 0;
+    width: 100%;
+  }
+  .wf-schema-row > .icon-button {
+    width: 24px;
+    height: 28px;
+  }
+  .wf-type-details {
+    margin: var(--space-3) 0 var(--space-2) var(--space-2);
+    padding-left: var(--space-3);
+    border-left: var(--border-width) solid var(--border);
+  }
+  .wf-type-details > .product-field {
+    margin-bottom: var(--space-2);
+  }
+  .wf-field-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .wf-field-actions > .ui-select-trigger {
+    width: auto;
+    max-width: 100%;
   }
   .output-fields > button {
     align-self: flex-start;
+  }
+  .wf-input-definition {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .wf-input-definition + .wf-input-definition {
+    padding-top: var(--space-3);
+    border-top: var(--border-width) solid var(--border);
+  }
+  .wf-input-name,
+  .wf-input-source {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .wf-input-name > .ui-input,
+  .wf-input-source > .ui-select-trigger {
+    min-width: 0;
+    width: 100%;
+  }
+  .wf-input-source > .ui-select-trigger {
+    grid-column: 2 / -1;
   }
   .wf-outcomes {
     padding-top: var(--space-4);
@@ -481,6 +550,38 @@
     --wf-tone: var(--indicator-running);
   }
 
+  .wf-block {
+    position: absolute;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--foreground) 2%, transparent);
+    pointer-events: none;
+  }
+  .wf-block[data-selected] {
+    outline: 2px solid color-mix(in srgb, var(--primary) 48%, white);
+    outline-offset: 3px;
+  }
+  .wf-block-heading {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    width: 100%;
+    height: 36px;
+    padding: 0 var(--space-4);
+    pointer-events: auto;
+    cursor: grab;
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+  .wf-block-heading strong {
+    color: var(--foreground);
+    font-weight: var(--weight-medium);
+  }
+  .wf-block-heading > span:last-child {
+    margin-left: auto;
+    font-size: var(--text-mini);
+  }
   .wf-node {
     --muted-foreground: var(--text-secondary);
     position: absolute;
@@ -520,9 +621,13 @@
       var(--secondary)
     );
   }
-  .wf-node[data-selected],
+  .wf-node[data-selected] {
+    outline: 2px solid color-mix(in srgb, var(--primary) 48%, white);
+    outline-offset: 3px;
+  }
   .wf-node[data-drop] {
-    background: color-mix(in srgb, var(--primary) 18%, var(--secondary));
+    outline: 2px solid color-mix(in srgb, var(--primary) 48%, white);
+    outline-offset: 3px;
   }
   .wf-node[data-state="pending"],
   .wf-node[data-state="skipped"],
@@ -709,6 +814,15 @@
   .wf-data-edge .wf-edge-line {
     stroke-dasharray: 4 3;
   }
+  /* While a step or wire has focus, unrelated wires recede. */
+  svg[data-focus]
+    :is(.wf-edge, .wf-data-edge):not([data-active], [data-selected]) {
+    opacity: 0.3;
+  }
+  .wf-edge,
+  .wf-data-edge {
+    transition: opacity 120ms ease;
+  }
   .wf-edge[data-selected],
   .wf-data-edge[data-selected],
   .wf-edge:focus-visible,
@@ -827,6 +941,9 @@
   }
   .run-callout-body p {
     color: var(--muted-foreground);
+  }
+  .run-callout-body .form-error {
+    color: var(--status-failed);
   }
 
   .run-timeline {
@@ -967,6 +1084,66 @@
     background: var(--hover-bg);
   }
 
+  /* Checkpoint decisions, inline on the run page and in Attention. */
+  .checkpoint-review {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+  .checkpoint-review .preserve-lines {
+    color: var(--muted-foreground);
+  }
+  .checkpoint-values {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    font-size: var(--text-small);
+  }
+  .checkpoint-values > div {
+    display: contents;
+  }
+  .checkpoint-values dt {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    overflow-wrap: anywhere;
+  }
+  .checkpoint-values dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .checkpoint-response {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .value-ref {
+    font-size: var(--text-mini);
+  }
+  .scripted-task .run-callout-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .scripted-task-json {
+    font-family: var(--font-mono);
+    font-size: var(--text-mini);
+  }
+  /* Action parameters: source choice, then the fixed value when not wired. */
+  .wf-param {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .wf-check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-small);
+  }
+
   /* Run and dry-run dialog. */
   .wf-sim {
     display: flex;
@@ -1006,6 +1183,25 @@
     margin-top: var(--space-2);
   }
 
+  @container (max-width: 760px) {
+    .workflow-page > .view-header {
+      height: auto;
+      min-height: var(--header-height);
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      padding-block: var(--space-2);
+    }
+    .workflow-page .view-header > h1 {
+      flex: 1;
+    }
+    .workflow-page .view-header > div:not(.view-breadcrumb) {
+      flex-basis: 100%;
+      flex-shrink: 1;
+      min-width: 0;
+      overflow-x: auto;
+      padding-bottom: var(--space-1);
+    }
+  }
   @media (max-width: 1100px) {
     .run-layout {
       grid-template-columns: minmax(0, 1fr);

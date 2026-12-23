@@ -10,7 +10,7 @@ import {
   CiCdConfigurationSchema,
   CiCdRunSchema,
   cicdCapabilities,
-  executionUnavailable,
+  ciCdExecutionUnavailable,
   type OrganisationId,
   type CiCdConfiguration,
   type CiCdDefinition,
@@ -327,7 +327,7 @@ export class CiCdService {
           throw new ProductError("CONFLICT");
       }
       // No run, deployment, approval, artifact, log or infrastructure receipt exists until execution is implemented.
-      return executionUnavailable;
+      return ciCdExecutionUnavailable;
     });
   }
   start(actor: Actor | null, input: CiCdStartInput) {

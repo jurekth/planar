@@ -5,10 +5,8 @@ import {
   WorkflowVersionSchema,
   DefinitionProblemSchema,
   OrganisationIdSchema,
-  ExecutionUnavailableSchema,
   IssueStatusSchema,
   EventKindSchema,
-  WorkflowValuesSchema,
 } from "@newfront/domain";
 import { authorizedContractBase } from "./base";
 const base = authorizedContractBase.errors({
@@ -23,12 +21,9 @@ const revision = mutation
   .strict();
 export const configurationProblemSchema = DefinitionProblemSchema;
 export const automationContract = {
-  list: base.input(workspace).output(
-    z.object({
-      items: z.array(ConfigurationSchema),
-      execution: ExecutionUnavailableSchema,
-    }),
-  ),
+  list: base
+    .input(workspace)
+    .output(z.object({ items: z.array(ConfigurationSchema) })),
   save: base
     .input(
       mutation
@@ -76,17 +71,6 @@ export const automationContract = {
   restore: base
     .input(revision.extend({ versionId: z.uuid() }).strict())
     .output(ConfigurationSchema),
-  invoke: base
-    .input(
-      ref
-        .extend({
-          issueId: z.uuid().nullable(),
-          expectedVersionId: z.uuid().nullable(),
-          parameters: WorkflowValuesSchema,
-        })
-        .strict(),
-    )
-    .output(ExecutionUnavailableSchema),
   dryRun: base
     .input(
       ref
@@ -108,7 +92,6 @@ export const automationContract = {
         matches: z.boolean(),
         problems: z.array(DefinitionProblemSchema),
         effects: z.array(z.string()),
-        execution: ExecutionUnavailableSchema,
       }),
     ),
   tagFlow: base.input(workspace).output(

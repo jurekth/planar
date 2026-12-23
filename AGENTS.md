@@ -6,7 +6,7 @@ The user's tags, triggers, and workflows addendum supersedes earlier conflicting
 
 The authorized implementation includes frontend, backend APIs, shared domain/API contracts, and database schema changes for the tags/triggers/workflows model. Replace obsolete task lifecycle models and endpoints throughout their callers. Existing application data does not need to be preserved; the local development database may be recreated. Backwards compatibility, legacy migrations, adapters, and historical data mapping are not requirements. This does not authorize modifying unrelated databases or services.
 
-Workflow execution is in scope. Follow [docs/execution-plan.md](docs/execution-plan.md): one generic Temporal interpreter workflow drives a pure interpreter core (`packages/runtime`); the Temporal CLI dev server runs locally; agents run through opencode via `@opencode-ai/sdk` behind the swappable `AgentRuntime` port; other effects use env-selected adapters behind narrow ports. Agents propose and Action nodes commit shared changes ([workflow-ideas.md](workflow-ideas.md)). Do not build a second orchestrator. Until a capability is implemented, its commands return typed `unavailable` or `unsupported_action` results. Never fabricate successful runs, node outputs, agent work, or external effects. Simulated adapters (scripted agent, log notifier) and fixtures must be typed, opt-in, marked `simulated` in persisted data, labelled in the UI, and refused in production. The no-testing instruction below supersedes earlier requests for tests. Browser-based visual verification remains mandatory for UI changes.
+Workflow execution is in scope. Follow [docs/execution-plan.md](docs/execution-plan.md): one generic Temporal interpreter workflow drives a pure interpreter core (`packages/runtime`); the Temporal CLI dev server runs locally; agents run through opencode via `@opencode-ai/sdk` behind the swappable `AgentRuntime` port; other effects use env-selected adapters behind narrow ports. Agents propose and Action nodes commit shared changes ([workflow-ideas.md](workflow-ideas.md)). Do not build a second orchestrator. Until a capability is implemented, its commands return typed `unavailable` or `unsupported_action` results. Never fabricate successful runs, node outputs, agent work, or external effects. Simulated adapters (scripted agent, log notifier) and fixtures must be typed, opt-in, marked `simulated` in persisted data, labelled in the UI, and refused in production. Testing follows the minimal-testing policy below. Browser-based visual verification remains mandatory for UI changes.
 
 ## Build the right design
 
@@ -53,7 +53,7 @@ Scale from measured needs. Start with the simplest architecture that supports th
 
 Solve the underlying problem rather than patching its symptom. Carry a change through its callers, types, configuration and documentation. Leave one clear way to do the work.
 
-Preserve important invariants, especially permissions, state transitions, concurrency and recovery. Verify affected user flows in the browser and report material limitations honestly. Follow the no-testing policy below.
+Preserve important invariants, especially permissions, state transitions, concurrency and recovery. Verify affected user flows in the browser and report material limitations honestly. Follow the minimal-testing policy below.
 
 ## Prioritize the main product experience
 
@@ -63,9 +63,9 @@ Prioritize completing the main product features, especially workspace tasks, fee
 
 Never consider backwards compatibility when making design or implementation decisions. Do not preserve obsolete interfaces, schemas, fixtures, or data models. The development database may be dropped and recreated when necessary; prefer a clean schema over legacy migrations, compatibility shims, or historical data mapping. This authorization does not extend to unrelated databases or services.
 
-## Do not run tests
+## Test minimally
 
-Do not run automated tests or add or expand test suites. This applies to future implementation, including the tags/triggers/workflows work, and supersedes earlier requests to run tests. Only a later explicit user request can authorize testing again. Prioritize implementation and browser-based visual verification. Build, lint, and type checks may be used for code changes; they do not replace visual verification. Documentation-only changes need none of these runs. Report unverified behavior honestly.
+Add automated tests only where they are necessary and browser verification cannot reach: the pure workflow interpreter core (`packages/runtime`) and Temporal replay of recorded histories, as described in [docs/execution-plan.md](docs/execution-plan.md) §13. Keep them small and targeted. Do not build UI test suites or broad integration suites. Build, lint, and type checks may be used for code changes; none of these replace visual verification. Documentation-only changes need no runs. Report unverified behavior honestly.
 
 ## Use Linear as the sole UI reference
 
@@ -115,7 +115,7 @@ Restart the Codex session after changing its MCP configuration. If connection fa
 
 Before implementing UI changes, open the affected screens and capture the existing state. After implementing them, use the browser feature to capture screenshots and inspect the result before handing the work back. Compare before and after for layout, readability, overflow, information density, and fidelity to the selected Linear reference. Exercise affected interactions and check task completion steps, action discoverability, keyboard access, and the visible states affected by the change. Explain any added step or removed capability in terms of the requested outcome. Fix visible and interaction problems and capture another screenshot after corrections. Do not treat source inspection or successful compilation as visual verification.
 
-Browser-based visual verification is required even while automated tests are prohibited. If browser access is unavailable, report that limitation explicitly; never claim visual verification without inspecting screenshots.
+Browser-based visual verification is required regardless of automated tests. If browser access is unavailable, report that limitation explicitly; never claim visual verification without inspecting screenshots.
 
 ## Workspace-first organization
 
@@ -129,4 +129,4 @@ Everything belongs directly to the workspace. Do not impose a fixed App, Project
 2. Sign in once in the browser. The workspace is created on first sign-in, and seeding requires it.
 3. Seed: `bun run --cwd apps/server seed:dev dev@mail.com`.
 
-The seed ([apps/server/scripts/seed-dev.ts](apps/server/scripts/seed-dev.ts)) is opt-in and adds example issues, tags and **fabricated** workflow runs, all labelled "[dev fixture]". The runs never executed; they exist only so the UI can be reviewed with data. Re-running replaces the previous fixtures. It refuses to run when `NODE_ENV=production`. These credentials are for the local development database only; never use them elsewhere.
+The seed ([apps/server/scripts/seed-dev.ts](apps/server/scripts/seed-dev.ts)) is opt-in and adds example issues, tags and **fabricated** workflow runs, all labelled "[dev fixture]". The fabricated runs never executed; they exist only so the UI can be reviewed with data. Runs started from the app execute for real through the worker (scripted agents are simulated and labelled). Re-running replaces the previous fixtures. It refuses to run when `NODE_ENV=production`. These credentials are for the local development database only; never use them elsewhere.

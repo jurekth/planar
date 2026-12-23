@@ -11,7 +11,11 @@ import {
   RepositoryService,
 } from "./features/repositories";
 
-export function createServices(db: Db, storage: GitStorage) {
+export function createServices(
+  db: Db,
+  storage: GitStorage,
+  execution: { engine: "disabled" | "temporal"; production: boolean },
+) {
   const repositories = new RepositoryService(
     new RepositoryRepository(db),
     storage,
@@ -19,7 +23,7 @@ export function createServices(db: Db, storage: GitStorage) {
   return {
     cicd: new CiCdService(db),
     automation: new AutomationService(db),
-    execution: new ExecutionService(db, repositories),
+    execution: new ExecutionService(db, repositories, execution),
     issues: new IssueService(new IssueRepository(db)),
     workspaces: new WorkspaceService(new WorkspaceRepository(db)),
     repositories,

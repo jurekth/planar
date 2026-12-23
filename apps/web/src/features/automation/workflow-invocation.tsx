@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@newfront/ui/components/button";
 import {
   workflowParameters,
@@ -122,7 +122,15 @@ function InvocationForm({
         ]),
       ),
   );
-  const [unavailable, setUnavailable] = useState(false);
+  const [unavailable, setUnavailable] = useState<
+    "execution_disabled" | "worker_unreachable" | null
+  >(null);
+  const navigate = useNavigate(),
+    cache = useQueryClient(),
+    invalidate = () =>
+      cache.invalidateQueries({
+        predicate: (q) => q.queryKey.includes("overview"),
+      });
   const resources: WorkflowResources = {
     issue: (issues.data?.items ?? []).map((i) => ({
       value: i.id,
@@ -138,8 +146,10 @@ function InvocationForm({
       value: i.id,
       label: i.name,
     })),
+    // Code changes arrive with the PR stage; none can be chosen yet.
+    code_change: [],
   };
-  const problems = workflowValuesProblems(fields, parameters);
+  const problems = workflowValuesProblems(fields, parameters, "identity");
   return (
     <div className="wf-sim-invoke">
       {fields.map((parameter) => (
@@ -188,14 +198,20 @@ function InvocationForm({
             void command.run(
               `invoke:${version.id}:${issueId}:${JSON.stringify(parameters)}`,
               async () => {
-                const response = await client.automation.invoke({
+                const response = await client.execution.start({
                   organisationId: workspace.organisation.id,
                   id: item.id,
                   expectedVersionId: version.id,
                   issueId,
                   parameters,
                 });
-                setUnavailable(response.kind === "unavailable");
+                if (response.kind === "admitted") {
+                  await invalidate();
+                  void navigate({
+                    to: "/runs/$runId",
+                    params: { runId: response.runId },
+                  });
+                } else setUnavailable(response.reason);
                 return response;
               },
             )
@@ -205,7 +221,9 @@ function InvocationForm({
         </Button>
         {unavailable && (
           <p className="wf-muted" role="status">
-            Not started: execution is unavailable.
+            {unavailable === "worker_unreachable"
+              ? "Not started: no execution worker is running."
+              : "Not started: execution is turned off."}
           </p>
         )}
       </div>

@@ -7,6 +7,7 @@ import type { IssueId } from "@newfront/domain";
 export function useProductQuery<T>(
   key: unknown[],
   load: (signal: AbortSignal) => Promise<T>,
+  options: { refetchInterval?: (data: T | undefined) => number | false } = {},
 ) {
   const { identity, workspace } = useProductWorkspace(),
     cache = useQueryClient();
@@ -32,6 +33,9 @@ export function useProductQuery<T>(
       return value;
     },
     retry: false,
+    refetchInterval: options.refetchInterval
+      ? (query) => options.refetchInterval!(query.state.data)
+      : undefined,
   });
 }
 export function useOverview() {

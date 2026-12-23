@@ -44,7 +44,9 @@ export function RunsPage() {
     .map((run) => ({
       run,
       workflow: resources.get(run.workflowId) ?? "Deleted workflow",
-      issue: issueNames.get(run.issueId) ?? "Deleted issue",
+      issue: run.issueId
+        ? (issueNames.get(run.issueId) ?? "Deleted issue")
+        : "No issue",
       origin:
         run.origin.kind === "manual"
           ? "Manual"

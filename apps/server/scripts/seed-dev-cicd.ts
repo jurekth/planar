@@ -11,7 +11,11 @@ import {
   cicdStepRun,
 } from "@newfront/db/schema/cicd";
 import { repository } from "@newfront/db/schema/repository";
-import type { CiCdDefinition, RunState } from "@newfront/domain";
+import {
+  RepositoryIdSchema,
+  type CiCdDefinition,
+  type RunState,
+} from "@newfront/domain";
 
 const MARK = "[dev fixture]";
 type Pipeline = Extract<CiCdDefinition, { kind: "pipeline" }>;
@@ -79,7 +83,7 @@ export async function seedCicd(
         kind: "pipeline",
         name: `Build and deploy ${MARK}`,
         description: "Typecheck, build and ship to staging",
-        repositoryId: repositories[0]!.id,
+        repositoryId: RepositoryIdSchema.parse(repositories[0]!.id),
         steps: [
           command("Typecheck", "check", "bun run check-types"),
           command("Build", "build", "bun run build"),
@@ -94,7 +98,9 @@ export async function seedCicd(
         kind: "pipeline",
         name: `Release ${MARK}`,
         description: "Lint, test and publish to production",
-        repositoryId: (repositories[1] ?? repositories[0]!).id,
+        repositoryId: RepositoryIdSchema.parse(
+          (repositories[1] ?? repositories[0]!).id,
+        ),
         steps: [
           command("Lint", "check", "bun run lint"),
           command("Test", "check", "bun run test"),

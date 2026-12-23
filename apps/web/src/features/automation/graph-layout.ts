@@ -1,4 +1,7 @@
 import {
+  hasOpenInputs,
+  loopRegions,
+  parallelRegions,
   nodeDataOutputs,
   nodeInputs,
   nodeOutcomes,
@@ -9,9 +12,11 @@ import {
 } from "@newfront/domain";
 
 /* Automatic placement and manual positions share one port model and one
- * Bézier router. Moving a node changes its coordinates, never its wire style.
- * Virtual lanes help order nodes in the layered arrangement; they are not a
- * second routing mode. Execution rows precede the separate data pin section. */
+ * orthogonal router. Every wire leaves and enters its pins horizontally and
+ * turns only inside the gaps between steps, so it never runs behind a card.
+ * In the layered arrangement, a wire that skips columns follows the lane the
+ * layout reserved for it; a wire into an earlier column loops below the steps
+ * it spans. Execution rows precede the separate data pin section. */
 
 export const NODE_WIDTH = 224;
 export const HEADER_HEIGHT = 52;
@@ -19,12 +24,21 @@ export const PORT_HEIGHT = 26;
 const PORTS_PADDING = 6;
 const NODE_GAP = 32;
 const LANE_GAP = 20;
-const COLUMN_GAP = 80;
+const COLUMN_GAP = 96;
 const MARGIN = 24;
 const PRIMARY_WEIGHT = 3;
 const LANE_WEIGHT = 6;
+/** Data wires follow the execution order; they barely move steps. */
+const DATA_WEIGHT = 0.1;
 const PLACEMENT_PASSES = 6;
 const STEP_PRIORITY = 1000;
+/** Distance between parallel vertical wire segments in one gap. */
+const TRACK_SPACING = 10;
+/** Minimum horizontal run out of and into a pin before a wire turns. */
+const TRACK_PADDING = 16;
+/** Clearance between the lowest spanned step and a loop's return run. */
+const LOOP_CLEARANCE = 28;
+const CORNER_RADIUS = 8;
 
 const FREE_SLACK = 320;
 
@@ -36,16 +50,29 @@ export type NodeRow =
   | { kind: "outcome"; outcome: WorkflowOutcome; connected: boolean }
   | { kind: "output"; name: string; type: string; connected: boolean };
 export type NodeBox = { x: number; y: number; height: number; rows: NodeRow[] };
+export type BlockBox = {
+  id: string;
+  endId: string;
+  kind: "for_each" | "loop" | "parallel";
+  name: string;
+  nodeIds: string[];
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
 export type Route = { id: string; d: string; start: Point; end: Point };
 export type GraphLayout = {
   width: number;
   height: number;
-  /** Width of the steps themselves, excluding room left for dragging. */
+  /** Extent of the steps and wires themselves, excluding room left for dragging. */
   contentWidth: number;
+  contentHeight: number;
   /** True when at least one step has a saved position. */
   placed: boolean;
   nodes: Map<string, NodeBox>;
-  edges: (Route & { from: string; outcome: WorkflowOutcome })[];
+  blocks: BlockBox[];
+  edges: (Route & { from: string; to: string; outcome: WorkflowOutcome })[];
   /** One route per input reading another step's output. */
   data: (Route & { from: string; to: string; input: Input; index: number })[];
 };
@@ -77,8 +104,8 @@ function nodeRows(graph: WorkflowGraph, id: string): NodeRow[] {
       index,
       connected: !!input.from && known.has(input.from.nodeId),
     })),
-    ...(n.kind === "agent" ? [{ kind: "add-input" as const }] : []),
-    ...nodeDataOutputs(n).map((output) => ({
+    ...(hasOpenInputs(n) ? [{ kind: "add-input" as const }] : []),
+    ...nodeDataOutputs(graph, n).map((output) => ({
       kind: "output" as const,
       name: output.name,
       type: workflowTypeLabel(output.type),
@@ -93,6 +120,38 @@ function nodeRows(graph: WorkflowGraph, id: string): NodeRow[] {
 const boxHeight = (rows: number) =>
   HEADER_HEIGHT + (rows ? rows * PORT_HEIGHT + PORTS_PADDING : 0);
 
+/** Semantic enclosures are owned by their entry and paired completion boundary. */
+function blockMembers(graph: WorkflowGraph) {
+  return [
+    ...loopRegions(graph).map((r) => ({
+      id: r.owner.id,
+      endId: r.owner.endId,
+      kind: r.owner.kind,
+      name: r.owner.name,
+      nodeIds: [r.owner.id, r.owner.endId, ...r.body].filter((id) =>
+        graph.nodes.some((n) => n.id === id),
+      ),
+    })),
+    ...parallelRegions(graph).map((r) => ({
+      id: r.parallel.id,
+      endId: r.parallel.joinId,
+      kind: "parallel" as const,
+      name: r.parallel.name,
+      nodeIds: [
+        ...new Set([
+          r.parallel.id,
+          r.parallel.joinId,
+          ...r.branches.flatMap((b) => [...b.nodes]),
+        ]),
+      ].filter((id) =>
+        graph.nodes.some((n) => n.id === id && n.kind !== "end"),
+      ),
+    })),
+  ];
+}
+const BLOCK_INSET = 24;
+const BLOCK_HEADER = 48;
+
 /**
  * Geometry for a graph. `moving` overrides one step's position while it is
  * being dragged so the view can follow the pointer without saving.
@@ -102,6 +161,23 @@ export function layoutGraph(
   moving?: { id: string; position: Point },
 ): GraphLayout {
   const auto = layeredLayout(graph);
+  const members = blockMembers(graph);
+  const depth = members.length
+    ? Math.max(
+        ...members.map(
+          (block) =>
+            1 +
+            members.filter(
+              (parent) =>
+                parent.id !== block.id && parent.nodeIds.includes(block.id),
+            ).length,
+        ),
+      )
+    : 0;
+  for (const box of auto.nodes.values()) {
+    box.x += depth * BLOCK_INSET;
+    box.y += depth * BLOCK_HEADER;
+  }
   const placed =
     !!moving ||
     graph.nodes.some((n) => n.position !== null && auto.nodes.has(n.id));
@@ -111,9 +187,58 @@ export function layoutGraph(
         moving && moving.id === id
           ? moving.position
           : graph.nodes.find((n) => n.id === id)?.position;
-      return [id, placed && saved ? { ...box, ...saved } : box];
+      return [id, placed && saved ? { ...box, ...saved } : { ...box }];
     }),
   );
+  if (moving) {
+    const group = members.find((b) => b.id === moving.id);
+    if (group) {
+      const owner = graph.nodes.find((n) => n.id === moving.id)!;
+      const origin = owner.position ?? auto.nodes.get(owner.id)!;
+      const delta = {
+        x: moving.position.x - origin.x,
+        y: moving.position.y - origin.y,
+      };
+      for (const id of group.nodeIds)
+        if (id !== moving.id) {
+          const box = nodes.get(id)!;
+          nodes.set(id, { ...box, x: box.x + delta.x, y: box.y + delta.y });
+        }
+    }
+  }
+  const blocks: BlockBox[] = [];
+  // Inner blocks reserve their own header space before their parent is measured.
+  for (const block of members.sort(
+    (a, b) => a.nodeIds.length - b.nodeIds.length,
+  )) {
+    const children = block.nodeIds.map((id) => {
+      const b = nodes.get(id)!;
+      return { ...b, width: NODE_WIDTH };
+    });
+    const nested = blocks.filter((b) => block.nodeIds.includes(b.id));
+    const bounds = [...children, ...nested];
+    const x = Math.min(...bounds.map((b) => b.x)) - BLOCK_INSET;
+    const y = Math.min(...bounds.map((b) => b.y)) - BLOCK_HEADER;
+    blocks.push({
+      ...block,
+      x,
+      y,
+      width: Math.max(...bounds.map((b) => b.x + b.width)) - x + BLOCK_INSET,
+      height: Math.max(...bounds.map((b) => b.y + b.height)) - y + BLOCK_INSET,
+    });
+  }
+  if (blocks.length) {
+    const dx = Math.max(0, MARGIN - Math.min(...blocks.map((b) => b.x)));
+    const dy = Math.max(0, MARGIN - Math.min(...blocks.map((b) => b.y)));
+    for (const box of nodes.values()) {
+      box.x += dx;
+      box.y += dy;
+    }
+    for (const box of blocks) {
+      box.x += dx;
+      box.y += dy;
+    }
+  }
   const rowPoint = (
     id: string,
     match: (row: NodeRow) => boolean,
@@ -126,11 +251,36 @@ export function layoutGraph(
       y: box.y + (index < 0 ? portOffset(0) : portOffset(index)),
     };
   };
+  // Reserved lanes stay valid while their endpoints keep their layered
+  // position and no moved step sits across them.
+  const moved = [...nodes.keys()].filter((id) => {
+    const a = auto.nodes.get(id)!,
+      b = nodes.get(id)!;
+    return a.x !== b.x || a.y !== b.y;
+  });
+  const lanesFor = (key: string, from: string, to: string) => {
+    const lanes = auto.lanes.get(key) ?? [];
+    if (moved.includes(from) || moved.includes(to)) return [];
+    const blocked = lanes.some((lane) =>
+      moved.some((id) => {
+        const b = nodes.get(id)!;
+        return (
+          b.x < lane.x + NODE_WIDTH + COLUMN_GAP &&
+          b.x + NODE_WIDTH > lane.x - COLUMN_GAP &&
+          b.y <= lane.y &&
+          b.y + b.height >= lane.y
+        );
+      }),
+    );
+    return blocked ? [] : lanes;
+  };
   const known = new Set(nodes.keys());
+  const plans: Plan[] = [];
   const data = graph.nodes.flatMap((n) =>
     nodeInputs(n).flatMap((input, index) => {
       if (!input.from || !known.has(input.from.nodeId)) return [];
       const from = input.from;
+      const id = `${n.id}:${index}`;
       const start = rowPoint(
         from.nodeId,
         (r) => r.kind === "output" && r.name === from.output,
@@ -141,18 +291,15 @@ export function layoutGraph(
         y: rowPoint(n.id, (r) => r.kind === "input" && r.index === index, "in")
           .y,
       };
-      return [
-        {
-          id: `${n.id}:${index}`,
-          from: input.from.nodeId,
-          to: n.id,
-          input,
-          index,
-          start,
-          d: curve(start, end),
-          end,
-        },
-      ];
+      const plan = planRoute(
+        id,
+        start,
+        end,
+        lanesFor(id, from.nodeId, n.id),
+        `${n.id}:data:${index}`,
+      );
+      plans.push(plan);
+      return [{ id, from: from.nodeId, to: n.id, input, index, plan }];
     }),
   );
   const edges = graph.edges
@@ -164,32 +311,252 @@ export function layoutGraph(
         "out",
       );
       const end = rowPoint(e.to, () => false, "in");
-      return {
-        id: e.id,
-        from: e.from,
-        outcome: e.outcome,
+      const plan = planRoute(
+        e.id,
         start,
-        d: curve(start, end),
         end,
-      };
+        lanesFor(e.id, e.from, e.to),
+        `${e.to}:in`,
+      );
+      plans.push(plan);
+      return { id: e.id, from: e.from, to: e.to, outcome: e.outcome, plan };
     });
-  // Free placement leaves room past the furthest step so it can be dragged outwards.
   const boxes = [...nodes.values()];
+  placeLoops(plans, boxes);
+  assignTracks(plans);
+  const route = ({ plan }: { plan: Plan }) => ({
+    start: plan.start,
+    end: plan.end,
+    d: roundedPath(planPoints(plan)),
+  });
+  // Free placement leaves room past the furthest step so it can be dragged outwards.
+  const right = Math.max(
+      ...boxes.map((b) => b.x + NODE_WIDTH),
+      ...blocks.map((b) => b.x + b.width),
+    ),
+    bottom = Math.max(
+      ...boxes.map((b) => b.y + b.height),
+      ...plans.flatMap((p) => p.ys),
+      ...blocks.map((b) => b.y + b.height),
+    );
   return {
     placed,
     nodes,
-    edges,
-    data,
-    contentWidth: Math.max(...boxes.map((b) => b.x + NODE_WIDTH)) + MARGIN,
-    width: Math.max(...boxes.map((b) => b.x + NODE_WIDTH)) + FREE_SLACK,
-    height: Math.max(...boxes.map((b) => b.y + b.height)) + FREE_SLACK,
+    blocks,
+    edges: edges.map(({ plan, ...e }) => ({ ...e, ...route({ plan }) })),
+    data: data.map(({ plan, ...r }) => ({ ...r, ...route({ plan }) })),
+    contentWidth: right + MARGIN,
+    contentHeight: bottom + MARGIN,
+    width: right + FREE_SLACK,
+    height: bottom + FREE_SLACK,
   };
 }
 
-/** Horizontal-tangent curve between two ports; loops back around when the target sits left of the source. */
-function curve(from: Point, to: Point) {
-  const reach = Math.max(48, Math.abs(to.x - from.x) / 2);
-  return `M ${from.x} ${from.y} C ${from.x + reach} ${from.y}, ${to.x - reach} ${to.y}, ${to.x} ${to.y}`;
+/* A route is a sequence of horizontal runs at `ys`, joined by vertical
+ * segments placed somewhere inside the matching `gaps`. Segments sharing a
+ * gap get distinct tracks; segments of one `group` (wires into the same pin)
+ * share a track so they merge instead of running side by side. */
+type Side = "left" | "right";
+type Plan = {
+  id: string;
+  start: Point;
+  end: Point;
+  ys: number[];
+  gaps: [number, number][];
+  /** Which side each vertical segment's two horizontal runs attach from. */
+  sides: [Side, Side][];
+  groups: string[];
+  xs: number[];
+  loop: boolean;
+};
+
+function planRoute(
+  id: string,
+  start: Point,
+  end: Point,
+  lanes: Point[],
+  pin: string,
+): Plan {
+  if (end.x < start.x + 2 * TRACK_PADDING) {
+    // Descend clear of both ends, so a target placed below its source is
+    // wrapped rather than crossed.
+    const right = Math.max(start.x, end.x + NODE_WIDTH);
+    return {
+      id,
+      start,
+      end,
+      ys: [start.y, NaN, end.y],
+      gaps: [
+        [right, right + COLUMN_GAP],
+        [end.x - COLUMN_GAP, end.x],
+      ],
+      sides: [
+        ["left", "left"],
+        ["right", "right"],
+      ],
+      groups: [`loop:${id}`, pin],
+      xs: [],
+      loop: true,
+    };
+  }
+  const gaps = [...lanes, end].map((lane, i): [number, number] => [
+    i === 0 ? start.x : lanes[i - 1]!.x + NODE_WIDTH,
+    lane.x,
+  ]);
+  return {
+    id,
+    start,
+    end,
+    ys: [start.y, ...lanes.map((l) => l.y), end.y],
+    gaps,
+    sides: gaps.map(() => ["left", "right"]),
+    groups: gaps.map(() => pin),
+    xs: [],
+    loop: false,
+  };
+}
+
+/** Return runs pass below everything between a loop's ends; nested loops stack outwards. */
+function placeLoops(plans: Plan[], boxes: NodeBox[]) {
+  const runs = plans
+    .filter((p) => !p.loop)
+    .flatMap((p) =>
+      p.ys
+        .slice(1, -1)
+        .map((y, i) => ({ y, from: p.gaps[i]![1], to: p.gaps[i + 1]![0] })),
+    );
+  const placed: { from: number; to: number; y: number }[] = [];
+  for (const plan of plans
+    .filter((p) => p.loop)
+    .sort((a, b) => a.start.x - a.end.x - (b.start.x - b.end.x))) {
+    const from = plan.gaps[1]![0],
+      to = plan.gaps[0]![1];
+    const overlaps = (a: number, b: number) => a < to && b > from;
+    let y =
+      Math.max(
+        ...boxes
+          .filter((b) => overlaps(b.x, b.x + NODE_WIDTH))
+          .map((b) => b.y + b.height),
+        ...runs.filter((r) => overlaps(r.from, r.to)).map((r) => r.y),
+      ) + LOOP_CLEARANCE;
+    for (const other of placed)
+      if (overlaps(other.from, other.to))
+        y = Math.max(y, other.y + TRACK_SPACING);
+    plan.ys[1] = y;
+    placed.push({ from, to, y });
+  }
+}
+
+/** Gives every vertical segment an x inside its gap, ordered to cross least. */
+function assignTracks(plans: Plan[]) {
+  type Group = {
+    attach: [number, Side][];
+    lo: number;
+    hi: number;
+    members: [Plan, number][];
+  };
+  const gaps = new Map<
+    string,
+    { span: [number, number]; groups: Map<string, Group> }
+  >();
+  for (const plan of plans)
+    plan.gaps.forEach((span, i) => {
+      const key = `${Math.round(span[0])}:${Math.round(span[1])}`;
+      const gap = gaps.get(key) ?? { span, groups: new Map() };
+      gaps.set(key, gap);
+      const a = plan.ys[i]!,
+        b = plan.ys[i + 1]!;
+      const group = gap.groups.get(plan.groups[i]!) ?? {
+        attach: [],
+        lo: Infinity,
+        hi: -Infinity,
+        members: [],
+      };
+      gap.groups.set(plan.groups[i]!, group);
+      group.attach.push([a, plan.sides[i]![0]], [b, plan.sides[i]![1]]);
+      group.lo = Math.min(group.lo, a, b);
+      group.hi = Math.max(group.hi, a, b);
+      group.members.push([plan, i]);
+    });
+  // Horizontal runs of `t` that cross `s`'s vertical when `s` sits left of `t`.
+  const inside = (y: number, g: Group) => y > g.lo && y < g.hi;
+  const cost = (s: Group, t: Group) =>
+    t.attach.filter(([y, side]) => side === "left" && inside(y, s)).length +
+    s.attach.filter(([y, side]) => side === "right" && inside(y, t)).length;
+  for (const { span, groups } of gaps.values()) {
+    const mid = (span[0] + span[1]) / 2;
+    const vertical = [...groups.values()].filter((g) => g.hi > g.lo);
+    const order: Group[] = [];
+    for (const group of vertical) {
+      let best = 0,
+        bestCost = Infinity;
+      for (let at = 0; at <= order.length; at++) {
+        const total =
+          order.slice(0, at).reduce((sum, g) => sum + cost(g, group), 0) +
+          order.slice(at).reduce((sum, g) => sum + cost(group, g), 0);
+        if (total < bestCost) [best, bestCost] = [at, total];
+      }
+      order.splice(best, 0, group);
+    }
+    const room = span[1] - span[0] - 2 * TRACK_PADDING;
+    const spacing =
+      order.length > 1
+        ? Math.max(0, Math.min(TRACK_SPACING, room / (order.length - 1)))
+        : 0;
+    for (const group of groups.values()) {
+      const index = order.indexOf(group);
+      const x =
+        index < 0 ? mid : mid + (index - (order.length - 1) / 2) * spacing;
+      for (const [plan, i] of group.members) plan.xs[i] = x;
+    }
+  }
+}
+
+function planPoints(plan: Plan): Point[] {
+  const points = [plan.start];
+  plan.xs.forEach((x, i) =>
+    points.push({ x, y: plan.ys[i]! }, { x, y: plan.ys[i + 1]! }),
+  );
+  points.push(plan.end);
+  return points;
+}
+
+/** Orthogonal polyline with softened corners. */
+function roundedPath(raw: Point[]) {
+  const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
+  const distinct = raw.filter((p, i) => i === 0 || !same(p, raw[i - 1]!));
+  const points = distinct.filter((p, i) => {
+    const prev = distinct[i - 1],
+      next = distinct[i + 1];
+    if (!prev || !next) return true;
+    return !(
+      (prev.x === p.x && p.x === next.x) ||
+      (prev.y === p.y && p.y === next.y)
+    );
+  });
+  const toward = (from: Point, to: Point, length: number) => {
+    const d = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    return {
+      x: from.x + ((to.x - from.x) / d) * length,
+      y: from.y + ((to.y - from.y) / d) * length,
+    };
+  };
+  let d = `M ${points[0]!.x} ${points[0]!.y}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const prev = points[i - 1]!,
+      corner = points[i]!,
+      next = points[i + 1]!;
+    const radius = Math.min(
+      CORNER_RADIUS,
+      Math.hypot(corner.x - prev.x, corner.y - prev.y) / 2,
+      Math.hypot(next.x - corner.x, next.y - corner.y) / 2,
+    );
+    const a = toward(corner, prev, radius),
+      b = toward(corner, next, radius);
+    d += ` L ${a.x} ${a.y} Q ${corner.x} ${corner.y} ${b.x} ${b.y}`;
+  }
+  const last = points[points.length - 1]!;
+  return `${d} L ${last.x} ${last.y}`;
 }
 
 // A step, or a lane a long route occupies in a column it passes through.
@@ -212,7 +579,11 @@ type Link = {
   to: string;
   weight: number;
 };
-type Layered = { nodes: Map<string, NodeBox> };
+type Layered = {
+  nodes: Map<string, NodeBox>;
+  /** Lane points a route crosses, keyed like the route, in column order. */
+  lanes: Map<string, Point[]>;
+};
 const layered = new WeakMap<WorkflowGraph, Layered>();
 function layeredLayout(graph: WorkflowGraph): Layered {
   const cached = layered.get(graph);
@@ -298,41 +669,81 @@ function computeLayered(graph: WorkflowGraph): Layered {
       y: 0,
     });
   }
-  // Lanes are keyed by target, so every route skipping a column towards the
-  // same step shares that column's lane.
+  // Lanes are keyed by target pin kind, so every route skipping a column
+  // towards the same step shares that column's lane.
   const links = new Map<string, Link>();
-  for (const e of forward) {
+  const lanePaths = new Map<string, string[]>();
+  function chain(
+    key: string,
+    source: string,
+    target: string,
+    bus: string,
+    first: Omit<Link, "from" | "to">,
+    laneWeight: number,
+  ) {
     const path: string[] = [];
-    for (let rank = rankOf(e.from) + 1; rank < rankOf(e.to); rank++) {
-      const id = `${e.to}@${rank}`;
+    for (let rank = rankOf(source) + 1; rank < rankOf(target); rank++) {
+      const id = `${bus}@${rank}`;
       if (!items.has(id))
         items.set(id, {
           id,
           rank,
           real: false,
-          bus: e.to,
+          bus,
           height: 0,
           inputOffset: 0,
           y: 0,
         });
       path.push(id);
     }
-    path.push(e.to);
-    const count = ports.get(e.from)!.length;
-    let from = e.from,
-      offset = portOffset(outcomeRow(e)),
-      order = (portIndex(e) + 1) / (count + 1),
-      // Straight lines go to a step's first outcome and to lanes, so the main
-      // path and long buses stay level.
-      weight = portIndex(e) === 0 ? PRIMARY_WEIGHT : 1;
-    for (const to of path) {
-      links.set(`${from}:${offset}:${to}`, { from, offset, order, to, weight });
+    lanePaths.set(key, [...path]);
+    let from = source,
+      hop = first;
+    for (const to of [...path, target]) {
+      links.set(`${from}:${hop.offset}:${to}`, { from, to, ...hop });
       from = to;
-      offset = 0;
-      order = 0.5;
-      weight = LANE_WEIGHT;
+      hop = { offset: 0, order: 0.5, weight: laneWeight };
     }
   }
+  for (const e of forward) {
+    const count = ports.get(e.from)!.length;
+    chain(
+      e.id,
+      e.from,
+      e.to,
+      e.to,
+      {
+        offset: portOffset(outcomeRow(e)),
+        order: (portIndex(e) + 1) / (count + 1),
+        // Straight lines go to a step's first outcome and to lanes, so the
+        // main path and long buses stay level.
+        weight: portIndex(e) === 0 ? PRIMARY_WEIGHT : 1,
+      },
+      LANE_WEIGHT,
+    );
+  }
+  for (const n of nodes)
+    nodeInputs(n).forEach((input, index) => {
+      const from = input.from;
+      if (!from || !known.has(from.nodeId)) return;
+      if (rankOf(n.id) <= rankOf(from.nodeId)) return;
+      const sourceRows = rows.get(from.nodeId)!;
+      const row = sourceRows.findIndex(
+        (r) => r.kind === "output" && r.name === from.output,
+      );
+      chain(
+        `${n.id}:${index}`,
+        from.nodeId,
+        n.id,
+        `${n.id}#data`,
+        {
+          offset: portOffset(Math.max(0, row)),
+          order: (row + 1) / (sourceRows.length + 1),
+          weight: DATA_WEIGHT,
+        },
+        DATA_WEIGHT,
+      );
+    });
   const linksFrom = new Map<string, Link[]>(),
     linksTo = new Map<string, Link[]>();
   for (const link of links.values()) {
@@ -492,14 +903,24 @@ function computeLayered(graph: WorkflowGraph): Layered {
   }
   const top = Math.min(...[...items.values()].map((item) => item.y));
   for (const item of items.values()) item.y += MARGIN - top;
+  const columnX = (rank: number) => MARGIN + rank * (NODE_WIDTH + COLUMN_GAP);
   return {
+    lanes: new Map(
+      [...lanePaths].map(([key, path]) => [
+        key,
+        path.map((id) => {
+          const lane = items.get(id)!;
+          return { x: columnX(lane.rank), y: lane.y };
+        }),
+      ]),
+    ),
     nodes: new Map(
       nodes.map((n) => {
         const item = items.get(n.id)!;
         return [
           n.id,
           {
-            x: MARGIN + item.rank * (NODE_WIDTH + COLUMN_GAP),
+            x: columnX(item.rank),
             y: item.y,
             height: item.height,
             rows: rows.get(n.id)!,

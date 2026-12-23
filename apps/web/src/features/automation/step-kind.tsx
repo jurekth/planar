@@ -3,6 +3,7 @@ import {
   CheckIcon,
   ClockIcon,
   JoinIcon,
+  ListIcon,
   ParallelIcon,
   PlayIcon,
   ShieldCheckIcon,
@@ -25,7 +26,10 @@ export const stepKinds: Record<
   action: { label: "Action", icon: TriggerIcon },
   wait: { label: "Wait", icon: ClockIcon },
   parallel: { label: "Parallel", icon: ParallelIcon },
-  join: { label: "Join", icon: JoinIcon },
+  join: { label: "Join branches", icon: JoinIcon },
+  loop: { label: "Repeat", icon: ListIcon },
+  loop_end: { label: "Complete", icon: CheckIcon },
+  for_each: { label: "For each", icon: ListIcon },
   end: { label: "End", icon: CheckIcon },
 };
 
@@ -53,6 +57,10 @@ export function stepSummary(node: WorkflowNode) {
         : "Entry";
     case "checkpoint":
       return `Checkpoint · ${node.checkpointKind.replaceAll("_", " ")}`;
+    case "for_each":
+      return node.concurrency > 1
+        ? `For each · ${node.concurrency} at a time`
+        : "For each · one at a time";
     case "join":
       return node.require === "all"
         ? "Join · all must succeed"

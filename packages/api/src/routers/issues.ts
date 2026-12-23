@@ -30,6 +30,7 @@ export const issueCommentSchema = z.object({
   authorName: z.string(),
   body: z.string(),
   kind: z.enum(["comment", "feedback"]),
+  runId: z.uuid().nullable(),
   createdAt: z.date(),
 });
 export const tagChangeSchema = z.object({
@@ -39,7 +40,7 @@ export const tagChangeSchema = z.object({
   tagId: z.uuid(),
   tagName: z.string(),
   effect: z.enum(["added", "removed"]),
-  source: z.enum(["human", "trigger", "agent"]),
+  source: z.enum(["human", "workflow"]),
   actorId: z.string(),
   triggerId: z.uuid().nullable(),
   runId: z.uuid().nullable(),

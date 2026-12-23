@@ -1,10 +1,13 @@
 import { z } from "zod";
 
+export const MAX_WORKFLOW_LIST_ITEMS = 1000;
+
 export const WorkflowResourceKindSchema = z.enum([
   "issue",
   "project",
   "repository",
   "agent",
+  "code_change",
 ]);
 export type WorkflowResourceKind = z.infer<typeof WorkflowResourceKindSchema>;
 export type WorkflowValueType =
@@ -54,9 +57,113 @@ export const WorkflowValuesSchema = z.record(
   WorkflowFieldNameSchema,
   WorkflowValueSchema,
 );
+export type WorkflowValues = z.infer<typeof WorkflowValuesSchema>;
 
+const commit = z.string().regex(/^[a-f0-9]{40}$/);
+const positive = z.number().int().positive();
+/**
+ * Reference values name the exact version they were supplied at. Admission
+ * pins manual and trigger inputs; Actions return new references for the
+ * versions they commit. Nothing downstream ever reads "latest" implicitly.
+ */
+export const PinnedReferenceSchemas = {
+  issue: z
+    .object({ kind: z.literal("issue"), id: z.uuid(), version: positive })
+    .strict(),
+  project: z
+    .object({ kind: z.literal("project"), id: z.uuid(), revision: positive })
+    .strict(),
+  repository: z
+    .object({ kind: z.literal("repository"), id: z.uuid() })
+    .strict(),
+  agent: z.object({ kind: z.literal("agent"), id: z.uuid() }).strict(),
+  code_change: z
+    .object({
+      kind: z.literal("code_change"),
+      id: z.uuid(),
+      repositoryId: z.uuid(),
+      baseRevision: commit,
+      headRevision: commit,
+    })
+    .strict(),
+} satisfies Record<WorkflowResourceKind, z.ZodType>;
+export const PinnedReferenceSchema = z.discriminatedUnion("kind", [
+  PinnedReferenceSchemas.issue,
+  PinnedReferenceSchemas.project,
+  PinnedReferenceSchemas.repository,
+  PinnedReferenceSchemas.agent,
+  PinnedReferenceSchemas.code_change,
+]);
+export type PinnedReference = z.infer<typeof PinnedReferenceSchema>;
+/** What a person picks before admission pins it: identity only. */
+const identityReference = (kind: WorkflowResourceKind) =>
+  z.object({ kind: z.literal(kind), id: z.uuid() }).strict();
+
+/** Stable key for one version of one referenced entity. */
+export function referenceKey(ref: PinnedReference): string {
+  switch (ref.kind) {
+    case "issue":
+      return `issue:${ref.id}@${ref.version}`;
+    case "project":
+      return `project:${ref.id}@${ref.revision}`;
+    case "code_change":
+      return `code_change:${ref.id}@${ref.headRevision}`;
+    default:
+      return `${ref.kind}:${ref.id}`;
+  }
+}
+
+/**
+ * Each reference kind exposes a fixed typed field set read from its pinned
+ * version. Binding paths and Conditions resolve against these; agents read
+ * full snapshots through their tools instead. Issues can belong to several
+ * projects, so they expose `projects`; an unassigned issue has assignee "".
+ */
+export const referenceFields: Record<WorkflowResourceKind, WorkflowField[]> = {
+  issue: [
+    { name: "title", type: "string" },
+    { name: "status", type: "string" },
+    { name: "tags", type: { kind: "array", items: "string" } },
+    { name: "assignee", type: "string" },
+    { name: "projects", type: { kind: "array", items: "string" } },
+    { name: "version", type: "number" },
+  ],
+  project: [
+    { name: "name", type: "string" },
+    { name: "revision", type: "number" },
+  ],
+  code_change: [
+    { name: "repository", type: "string" },
+    { name: "title", type: "string" },
+    { name: "state", type: "string" },
+    { name: "baseRevision", type: "string" },
+    { name: "headRevision", type: "string" },
+  ],
+  repository: [{ name: "name", type: "string" }],
+  agent: [{ name: "name", type: "string" }],
+};
+/** Typed field values of one pinned reference, captured when it was pinned or committed. */
+export const ReferenceSnapshotSchema = z
+  .object({
+    key: z.string().min(1),
+    fields: z.record(z.string(), WorkflowValueSchema),
+  })
+  .strict();
+export type ReferenceSnapshot = z.infer<typeof ReferenceSnapshotSchema>;
+
+export function isResourceKind(
+  type: WorkflowValueType,
+): type is WorkflowResourceKind {
+  return (
+    typeof type === "string" &&
+    WorkflowResourceKindSchema.safeParse(type).success
+  );
+}
 export function workflowTypeLabel(type: WorkflowValueType): string {
-  return typeof type === "string" ? type : type.kind;
+  if (typeof type === "string") return type.replaceAll("_", " ");
+  return type.kind === "array"
+    ? `list of ${workflowTypeLabel(type.items)}`
+    : "object";
 }
 export function sameWorkflowType(
   a: WorkflowValueType,
@@ -76,11 +183,53 @@ export function sameWorkflowType(
     );
   return false;
 }
-/** All declared fields are required. References carry identity, never a client
- * supplied entity snapshot; the server resolves ownership inside the workspace. */
+/** Type of a field path inside a value; objects and references expose fields, lists do not. */
+export function typeAtPath(
+  type: WorkflowValueType,
+  path: readonly string[],
+): WorkflowValueType | undefined {
+  let current: WorkflowValueType | undefined = type;
+  for (const name of path) {
+    if (!current) return undefined;
+    const fields: WorkflowField[] | undefined = isResourceKind(current)
+      ? referenceFields[current]
+      : typeof current === "object" && current.kind === "object"
+        ? current.fields
+        : undefined;
+    current = fields?.find((f) => f.name === name)?.type;
+  }
+  return current;
+}
+/** Every selectable field path of a type, for pickers. */
+export function fieldPaths(
+  type: WorkflowValueType,
+  prefix: string[] = [],
+  depth = 0,
+): { path: string[]; type: WorkflowValueType }[] {
+  if (depth > 4) return [];
+  const fields = isResourceKind(type)
+    ? referenceFields[type]
+    : typeof type === "object" && type.kind === "object"
+      ? type.fields
+      : [];
+  return fields.flatMap((field) => [
+    { path: [...prefix, field.name], type: field.type },
+    ...(isResourceKind(field.type)
+      ? []
+      : fieldPaths(field.type, [...prefix, field.name], depth + 1)),
+  ]);
+}
+
+/**
+ * All declared fields are required. `pinned` (the default, and the only form
+ * that ever reaches execution) requires versioned references; `identity` is
+ * what a person submits before admission pins it. References never carry a
+ * client supplied entity snapshot; the server resolves ownership.
+ */
 export function matchesWorkflowValue(
   type: WorkflowValueType,
   value: unknown,
+  mode: "pinned" | "identity" = "pinned",
 ): value is WorkflowValue {
   if (type === "string")
     return typeof value === "string" && value.length <= 20000;
@@ -88,15 +237,14 @@ export function matchesWorkflowValue(
     return typeof value === "number" && Number.isFinite(value);
   if (type === "boolean") return typeof value === "boolean";
   if (typeof type === "string")
-    return z
-      .object({ kind: z.literal(type), id: z.uuid() })
-      .strict()
-      .safeParse(value).success;
+    return (
+      mode === "pinned" ? PinnedReferenceSchemas[type] : identityReference(type)
+    ).safeParse(value).success;
   if (type.kind === "array")
     return (
       Array.isArray(value) &&
-      value.length <= 200 &&
-      value.every((v) => matchesWorkflowValue(type.items, v))
+      value.length <= MAX_WORKFLOW_LIST_ITEMS &&
+      value.every((v) => matchesWorkflowValue(type.items, v, mode))
     );
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
@@ -105,13 +253,14 @@ export function matchesWorkflowValue(
     type.fields.every(
       (field) =>
         Object.hasOwn(record, field.name) &&
-        matchesWorkflowValue(field.type, record[field.name]),
+        matchesWorkflowValue(field.type, record[field.name], mode),
     )
   );
 }
 export function workflowValuesProblems(
   fields: WorkflowField[],
   values: Record<string, unknown>,
+  mode: "pinned" | "identity" = "pinned",
 ): string[] {
   return [
     ...Object.keys(values)
@@ -120,31 +269,56 @@ export function workflowValuesProblems(
     ...fields.flatMap((field) =>
       !Object.hasOwn(values, field.name)
         ? [`${field.name} is required`]
-        : !matchesWorkflowValue(field.type, values[field.name])
+        : !matchesWorkflowValue(field.type, values[field.name], mode)
           ? [`${field.name} must be ${workflowTypeLabel(field.type)}`]
           : [],
     ),
   ];
 }
-export function workflowResourceReferences(
+/** Maps every reference inside a typed value, e.g. to pin identities at admission. */
+export async function mapReferences(
   type: WorkflowValueType,
   value: WorkflowValue,
-): { kind: WorkflowResourceKind; id: string }[] {
-  if (typeof type === "string")
-    return WorkflowResourceKindSchema.safeParse(type).success &&
-      value &&
-      typeof value === "object" &&
-      !Array.isArray(value) &&
-      typeof value.id === "string"
-      ? [{ kind: type as WorkflowResourceKind, id: value.id }]
-      : [];
+  map: (
+    kind: WorkflowResourceKind,
+    ref: { kind: string; id: string },
+  ) => Promise<WorkflowValue>,
+): Promise<WorkflowValue> {
+  if (isResourceKind(type))
+    return map(type, value as { kind: string; id: string });
+  if (typeof type === "string") return value;
+  if (type.kind === "array")
+    return Promise.all(
+      (value as WorkflowValue[]).map((item) =>
+        mapReferences(type.items, item, map),
+      ),
+    );
+  const record = value as Record<string, WorkflowValue>;
+  const entries: [string, WorkflowValue][] = [];
+  for (const field of type.fields)
+    entries.push([
+      field.name,
+      await mapReferences(field.type, record[field.name]!, map),
+    ]);
+  return Object.fromEntries(entries);
+}
+/** Every pinned reference inside a typed value. */
+export function workflowReferences(
+  type: WorkflowValueType,
+  value: WorkflowValue,
+): PinnedReference[] {
+  if (isResourceKind(type)) {
+    const parsed = PinnedReferenceSchemas[type].safeParse(value);
+    return parsed.success ? [parsed.data as PinnedReference] : [];
+  }
+  if (typeof type === "string") return [];
   if (type.kind === "array")
     return Array.isArray(value)
-      ? value.flatMap((item) => workflowResourceReferences(type.items, item))
+      ? value.flatMap((item) => workflowReferences(type.items, item))
       : [];
   return value && typeof value === "object" && !Array.isArray(value)
     ? type.fields.flatMap((field) =>
-        workflowResourceReferences(field.type, value[field.name]!),
+        workflowReferences(field.type, value[field.name]!),
       )
     : [];
 }

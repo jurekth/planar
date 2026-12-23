@@ -4,6 +4,9 @@
   "exports": {
     "./orpc": {
       "default": "./src/implement.ts"
+    },
+    "./product": {
+      "default": "./src/product.ts"
     }
   },
   "scripts": {
@@ -22,6 +25,7 @@
     "@newfront/env": "workspace:*",
     "hono": "catalog:",
     "@newfront/domain": "workspace:*",
+    "@newfront/runtime": "workspace:*",
     "drizzle-orm": "catalog:",
     "@hono/node-server": "^1.19.0",
     "dotenv": "catalog:",

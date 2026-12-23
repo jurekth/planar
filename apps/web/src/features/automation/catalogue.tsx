@@ -19,9 +19,14 @@ import {
   ConfigurationDefinitionSchema,
   defaultLimits,
   emptyIssueFilter,
+  defaultAgentModel,
+  parallelAgentGraph,
   type Configuration,
   type ConfigurationDefinition,
+  type UserId,
 } from "@newfront/domain";
+import { Select } from "@newfront/ui/components/select";
+import { Field } from "./fields";
 import { Button, IconButton } from "@newfront/ui/components/button";
 import {
   Dialog,
@@ -43,8 +48,10 @@ import { CommandError, TagLabel } from "@/features/work/shared";
 import { client } from "@/utils/orpc";
 import { DefinitionFields } from "./definition-fields";
 import { WorkflowRunSummary } from "./workflow-run-summary";
+/** `ownerId` is the member creating it; new triggers act for them. */
 export function newDefinition(
   kind: ConfigurationDefinition["kind"],
+  ownerId: UserId,
 ): ConfigurationDefinition {
   const basic = { name: "", description: "" };
   switch (kind) {
@@ -59,7 +66,14 @@ export function newDefinition(
     case "tag_group":
       return { ...basic, kind, order: 0, exclusive: false };
     case "agent":
-      return { ...basic, kind, instructions: "", repositoryIds: [] };
+      return {
+        ...basic,
+        kind,
+        instructions: "",
+        repositoryIds: [],
+        model: defaultAgentModel,
+        mcpServers: [],
+      };
     case "project":
       return { ...basic, kind };
     case "policy":
@@ -85,7 +99,7 @@ export function newDefinition(
         repositoryId: null,
         eventTagId: null,
         limits: defaultLimits,
-        ownerId: null,
+        ownerId,
         notifyUserIds: [],
       };
     case "workflow": {
@@ -161,7 +175,7 @@ export function Catalogue({
   const query = useConfiguration(),
     command = useCommand(),
     overview = useOverview(),
-    { workspace } = useProductWorkspace();
+    { workspace, identity } = useProductWorkspace();
   const [edit, setEdit] = useState<
       Configuration | ConfigurationDefinition | null
     >(null),
@@ -226,12 +240,14 @@ export function Catalogue({
               {kind === "tag" && (
                 <Button
                   variant="ghost"
-                  onClick={() => setEdit(newDefinition("tag_group"))}
+                  onClick={() =>
+                    setEdit(newDefinition("tag_group", identity.id))
+                  }
                 >
                   New group
                 </Button>
               )}
-              <Button onClick={() => setEdit(newDefinition(kind))}>
+              <Button onClick={() => setEdit(newDefinition(kind, identity.id))}>
                 <PlusIcon size={14} />
                 New {kind.replaceAll("_", " ")}
               </Button>
@@ -340,27 +356,6 @@ export function Catalogue({
                 {item.definition.kind === "trigger" && (
                   <Button variant="ghost" onClick={() => setSimulation(item)}>
                     Dry-run
-                  </Button>
-                )}
-                {item.definition.kind === "agent" && canWrite && (
-                  <Button
-                    variant="ghost"
-                    disabled={command.pending}
-                    onClick={() =>
-                      void command.run(`agent:${item.id}`, async () => {
-                        const result = await client.automation.invoke({
-                          organisationId: workspace.organisation.id,
-                          id: item.id,
-                          issueId: null,
-                          expectedVersionId: null,
-                          parameters: {},
-                        });
-                        setMessage("Agent execution is unavailable.");
-                        return result;
-                      })
-                    }
-                  >
-                    Invoke
                   </Button>
                 )}
                 {item.definition.kind === "workflow" && (
@@ -474,13 +469,14 @@ export function ConfigurationEditor({
   const [definition, setDefinition] = useState(
       existing?.definition ?? (value as ConfigurationDefinition),
     ),
+    [pattern, setPattern] = useState("blank"),
     [error, setError] = useState(""),
     [id] = useState(existing?.id ?? crypto.randomUUID());
   const query = useConfiguration(),
     members = useMembers(),
     overview = useOverview(),
     command = useCommand(),
-    { workspace } = useProductWorkspace();
+    { workspace, identity } = useProductWorkspace();
   const kindLabel = definition.kind.replaceAll("_", " ");
   return (
     <Dialog
@@ -522,6 +518,42 @@ export function ConfigurationEditor({
             });
         }}
       >
+        {definition.kind === "workflow" && !existing && (
+          <div className="dialog-sections">
+            <Field label="Start with">
+              <Select
+                aria-label="Workflow starting pattern"
+                value={pattern}
+                options={[
+                  { value: "blank", label: "Blank workflow" },
+                  {
+                    value: "parallel",
+                    label: "Parallel agent work",
+                    disabled: !query.data?.items.some(
+                      (i) => i.definition.kind === "agent",
+                    ),
+                  },
+                ]}
+                onValueChange={(choice) => {
+                  const agent = query.data?.items.find(
+                    (i) => i.definition.kind === "agent",
+                  );
+                  if (choice === "parallel" && !agent) return;
+                  setPattern(choice);
+                  const blank = newDefinition("workflow", identity.id);
+                  if (blank.kind !== "workflow") return;
+                  setDefinition({
+                    ...definition,
+                    graph:
+                      choice === "parallel"
+                        ? parallelAgentGraph(agent!.id)
+                        : blank.graph,
+                  });
+                }}
+              />
+            </Field>
+          </div>
+        )}
         <DefinitionFields
           value={definition}
           onChange={setDefinition}

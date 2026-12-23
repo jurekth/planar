@@ -239,6 +239,29 @@ export function DefinitionFields({
                 onChange={(e) => set({ ...d, instructions: e.target.value })}
               />
             </Section>
+            <Section title="Model">
+              <div className="inline-controls">
+                <Input
+                  aria-label="Model provider"
+                  placeholder="Provider"
+                  value={d.model.provider}
+                  onChange={(e) =>
+                    set({
+                      ...d,
+                      model: { ...d.model, provider: e.target.value },
+                    })
+                  }
+                />
+                <Input
+                  aria-label="Model"
+                  placeholder="Model"
+                  value={d.model.model}
+                  onChange={(e) =>
+                    set({ ...d, model: { ...d.model, model: e.target.value } })
+                  }
+                />
+              </div>
+            </Section>
           </div>
         </>
       )}

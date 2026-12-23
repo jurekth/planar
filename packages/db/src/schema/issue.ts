@@ -69,6 +69,36 @@ export const issue = pgTable(
     ),
   ],
 );
+/**
+ * Immutable history of issue content, one row per version, written in the
+ * same transaction as each mutation. Pinned references read from here.
+ */
+export const issueVersion = pgTable(
+  "issue_version",
+  {
+    issueId: uuid("issue_id").notNull(),
+    organisationId: uuid("organisation_id").notNull(),
+    version: integer("version").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    acceptanceCriteria: text("acceptance_criteria").notNull(),
+    status: text("status").$type<IssueStatus>().notNull(),
+    assigneeId: text("assignee_id"),
+    delegateAgentId: uuid("delegate_agent_id"),
+    projectIds: jsonb("project_ids").$type<string[]>().notNull(),
+    tagIds: jsonb("tag_ids").$type<string[]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.issueId, t.version] }),
+    foreignKey({
+      columns: [t.issueId, t.organisationId],
+      foreignColumns: [issue.id, issue.organisationId],
+    }).onDelete("cascade"),
+  ],
+);
 export const issueComment = pgTable(
   "issue_comment",
   {
@@ -83,7 +113,8 @@ export const issueComment = pgTable(
       .$type<"comment" | "feedback">()
       .notNull()
       .default("comment"),
-
+    /** Set when a workflow Action wrote the comment on the author's behalf. */
+    runId: uuid("run_id"),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -152,7 +183,7 @@ export const issueTagChange = pgTable(
     tagId: uuid("tag_id").notNull(),
     tagName: text("tag_name").notNull(),
     effect: text("effect").$type<"added" | "removed">().notNull(),
-    source: text("source").$type<"human" | "trigger" | "agent">().notNull(),
+    source: text("source").$type<"human" | "workflow">().notNull(),
     actorId: text("actor_id").notNull(),
     triggerId: uuid("trigger_id"),
     runId: uuid("run_id"),

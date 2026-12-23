@@ -6,7 +6,7 @@ The product is built around tags, triggers, and user-defined workflows. Tags des
 
 The application persists issues, discussion, assignments, generic tags and provenance, optional projects, agents, triggers, checkpoint policies, and workflow drafts and immutable versions. Workflows have a full-canvas graph editor with a floating inspector, separate execution/data pins, validation, publication history, comparison, restore, and side-effect-free dry-run feedback.
 
-Workflow execution (Temporal orchestration, opencode agents, trigger dispatch, scheduling, durable waits, checkpoints, and effects) is being implemented in stages; see [docs/execution-plan.md](docs/execution-plan.md). Until a stage lands, its commands validate access and references, then return an explicit unavailable result. They never create runs, queue jobs, produce outputs, or claim successful effects that did not happen.
+Workflow execution is implemented in stages; see [docs/execution-plan.md](docs/execution-plan.md). Milestone 1 is in place: manual starts and trigger "Run now" are admitted with pinned inputs, one generic Temporal workflow drives the pure interpreter (`packages/runtime`), and runs support checkpoints, waits, bounded loops, For each, cancel, and issue Actions (tags, status, assignment, comments, issue creation and updates). Agents run on the **scripted** runtime, which is simulated and labelled as such; opencode agents, trigger dispatch, code changes and CI arrive in later stages. Capabilities that are not implemented return explicit `unavailable` or `unsupported_action` results; nothing fabricates runs, outputs or effects.
 
 ## Setup
 
@@ -16,7 +16,8 @@ Local development requires Node 24, Bun 1.3.12, Docker Engine with Compose, nati
 2. Start a fresh development database with `docker compose up -d --wait postgres`. Copy `apps/server/.env.example` to `apps/server/.env`. The example database URL matches Compose; set a random auth secret of at least 32 characters and the configured auth/browser origins. The Compose credentials are for local development only; both database ports bind to loopback. The development database persists in a named Docker volume.
 3. Copy `apps/git-storage/.env.example` to `apps/git-storage/.env`. Configure a private, owned storage directory on Linux. Generate a node ID with `bun -e 'console.log(crypto.randomUUID())'` and a random token with `openssl rand -hex 32`; put the same ID/token in both application env files. Native `git` and util-linux `flock` must be on `PATH`. Keep the node ID with its persistent volume.
 4. Review the fresh baseline SQL in `packages/db/src/migrations`, then apply it with `bun run db:migrate`.
-5. Run `bun run dev`, then open `http://localhost:3001`. Create an account. Ayumi creates your personal workspace automatically, then opens My issues.
+5. Install the [Temporal CLI](https://docs.temporal.io/cli#install) and start it with `bun run dev:temporal` (UI on `http://127.0.0.1:8233`, state in `.temporal/dev.db`). Copy `apps/worker/.env.example` to `apps/worker/.env` and set `EXECUTION_ENGINE=temporal` in `apps/server/.env`.
+6. Run `bun run dev` (web, server, git storage and the execution worker), then open `http://localhost:3001`. Create an account. Ayumi creates your personal workspace automatically, then opens My issues.
 
 Vite proxies `/api/auth` and `/rpc` to port 3000. The browser defaults to same-origin API calls. For a separate same-site API origin, set `VITE_SERVER_URL` in `apps/web/.env` and include the browser origin in the server's `CORS_ORIGIN`. Origin values have no path or trailing slash. Production auth and browser origins must use HTTPS.
 
@@ -24,15 +25,15 @@ Vite proxies `/api/auth` and `/rpc` to port 3000. The browser defaults to same-o
 
 ## Development workflow examples
 
-After signing in with the local development account, run `bun run --cwd apps/server seed:dev dev@mail.com --workflows-only` to populate labelled multi-agent workflows, six specialist agents, example issues, published versions, and fabricated run history. Examples cover parallel research and synthesis, implementation with parallel reviews, and a bounded specialist handoff with human acceptance. No workflow actually executes. Use `--definitions-only` to update only the three example drafts and specialist agents without adding activity. Omit either flag to also seed CI/CD. Re-seeding replaces fixture issues and run history; seeding refuses production environments.
+After signing in with the local development account, run `bun run --cwd apps/server seed:dev dev@mail.com --workflows-only` to populate labelled multi-agent workflows, six specialist agents, example issues, published versions, and fabricated run history. Examples cover parallel research and synthesis, implementation with parallel reviews, a bounded specialist handoff with human acceptance, bounded parallel work-item blocks, and a Repeat-until-complete enclosure. Fabricated runs never executed; workflows started from the app run for real on the scripted (simulated) agent runtime. Set `SCRIPTED_AGENT_MODE=manual` in `apps/worker/.env` to submit each agent result yourself from the run page. Use `--definitions-only` to update only the example drafts and specialist agents without adding activity. Omit either flag to also seed CI/CD. Re-seeding replaces fixture issues and run history; seeding refuses production environments.
 
 ## Product configuration
 
-New workspaces receive editable tag groups, tags, agent definitions, three workflow templates, triggers, and checkpoint policies. Fully configured templates receive a published definition version; templates needing repository or approver configuration remain drafts with paused triggers. Security approvers must be configured explicitly. Configured active triggers do not dispatch events while execution is unavailable.
+New workspaces receive editable tag groups, tags, agent definitions, three workflow templates, triggers, and checkpoint policies. Fully configured templates receive a published definition version; templates needing repository or approver configuration remain drafts with paused triggers. Security approvers must be configured explicitly. Active triggers start runs from issue, tag, status, schedule and run-finished events while the worker runs; they act for their owner. Repository, PR and CI events have no producer yet, so those triggers never fire.
 
 Workspace membership controls access to all resources. Members edit issues and configuration; owners administer policies and membership. Exclusive tag assignments and their provenance commit atomically. Configuration and issue edits use optimistic revisions, idempotency receipts, and transactional audit records. Referenced deletions return dependencies. Reset to defaults previews the template definitions it replaces and requires confirmation; it retains issues, audit history, immutable versions, and user-created configuration.
 
-This repository uses a clean schema baseline. Recreate only the local development database when replacing an earlier schema; historical application data and legacy migrations are not supported. Automated tests are prohibited by [AGENTS.md](AGENTS.md). `bun run validate` performs formatting, lint, type, and build checks. UI changes also require browser verification.
+This repository uses a clean schema baseline. Recreate only the local development database when replacing an earlier schema; historical application data and legacy migrations are not supported. Automated tests are limited to the interpreter core (`bun test` in `packages/runtime`) and Temporal replay (`bun run test:replay`; record a fixture with `bun run --cwd apps/worker replay <runId> --save tests/histories/<name>.json`). See [AGENTS.md](AGENTS.md). `bun run validate` performs formatting, lint, type, and build checks. UI changes also require browser verification.
 
 ## CI/CD API
 
@@ -41,7 +42,9 @@ Open **Automation → CI/CD** to configure pipelines and deployment environments
 ## Structure
 
 - `apps/web`: protected routes, issue views, automation editors, and a typed oRPC client.
-- `apps/server`: Hono/oRPC transport, Better Auth session context and scoped product services.
+- `apps/server`: Hono/oRPC transport, Better Auth session context, scoped product services and the execution gateway (admission, cancel, checkpoint decisions).
+- `apps/worker`: Temporal worker hosting `interpretRun`, activities, effect adapters and the outbox dispatcher.
+- `packages/runtime`: the pure, deterministic workflow interpreter core.
 - `apps/git-storage` and `packages/git`: private single-writer bare Git storage and its internal transport.
 - `packages/{domain,api,db,auth,env}`: values, contracts, schema/migrations, auth and validated configuration.
 - `packages/ui`: Base UI components, theme tokens and primitive styles.

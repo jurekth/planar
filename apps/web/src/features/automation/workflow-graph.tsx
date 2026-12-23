@@ -17,11 +17,11 @@ import {
 } from "@newfront/ui/components/icons";
 import { RunStateIcon } from "@newfront/ui/components/indicators";
 import {
-  availableDataSources,
   findOutput,
+  hasOpenInputs,
+  inputBindingProblem,
   nodeInputs,
   workflowTypeLabel,
-  sameWorkflowType,
   type Input,
   type OutputRef,
   type RunState,
@@ -116,12 +116,14 @@ export function WorkflowGraphView({
 }) {
   const [moving, setMoving] = useState<{ id: string; position: Point }>();
   const layout = useMemo(() => layoutGraph(graph, moving), [graph, moving]);
-  const availability = useMemo(() => availableDataSources(graph), [graph]);
   const [zoom, setZoom] = useState(1),
     [hovered, setHovered] = useState<string | null>(null),
+    [hoveredNode, setHoveredNode] = useState<string | null>(null),
     [selectedConnection, setSelectedConnection] = useState<string | null>(null),
     [drag, setDrag] = useState<Drag | null>(null),
     [panning, setPanning] = useState(false);
+  // The step whose wires stand out: the hovered one, else the selected one.
+  const focus = drag ? null : (hoveredNode ?? (selected || null));
   const [context, setContext] = useState<ContextTarget>({
     kind: "canvas",
     at: { x: 24, y: 24 },
@@ -131,22 +133,27 @@ export function WorkflowGraphView({
     surface = useRef<HTMLDivElement>(null),
     gesture = useRef<(() => void) | null>(null),
     dragged = useRef(false);
-  const fit = (minimum: number) =>
-    Math.max(
+  const fit = (minimum: number) => {
+    const inspector = viewport.current
+      ?.closest(".wf-stage")
+      ?.querySelector(".wf-inspector");
+    // Reserve the floating panel plus its outer inset and a gap before the graph.
+    const inspectorSpace =
+      (inspector?.getBoundingClientRect().width ?? 360) + 48;
+    return Math.max(
       minimum,
       Math.min(
         1,
         ((viewport.current?.clientWidth ?? layout.contentWidth) -
-          (fullscreen ? (inspectorVisible ? 380 : 48) : 0)) /
+          (fullscreen ? (inspectorVisible ? inspectorSpace : 48) : 0)) /
           layout.contentWidth,
         ((viewport.current?.clientHeight ?? layout.height) -
           (fullscreen ? 112 : 0)) /
-          Math.max(
-            ...[...layout.nodes.values()].map((n) => n.y + n.height + 24),
-          ),
+          layout.contentHeight,
       ),
     );
-  useLayoutEffect(() => setZoom(fit(0.75)), []);
+  };
+  useLayoutEffect(() => setZoom(fit(MIN_ZOOM)), []);
   useLayoutEffect(() => () => gesture.current?.(), []);
   const connections = useMemo<Connection[]>(
     () => [
@@ -270,30 +277,10 @@ export function WorkflowGraphView({
     to: string,
     index: number | null,
   ): string | null {
-    const node = graph.nodes.find((n) => n.id === to),
-      output = findOutput(graph, from);
-    if (!node || !output || from.nodeId === to)
-      return "Choose another step’s data pin";
-    if (!availability.get(to)?.has(from.nodeId))
-      return "The source must succeed before this step on every execution path";
-    const input = index === null ? undefined : nodeInputs(node)[index];
-    if (
-      node.kind === "condition" &&
-      node.condition.kind === "output" &&
-      typeof node.condition.equals !== output.type
-    )
-      return "Connect a value of the same type";
-    if (node.kind === "end") {
-      const contract = graph.outputs.find((o) => o.name === input?.name);
-      if (
-        node.outcome !== "succeeded" ||
-        !contract ||
-        !sameWorkflowType(contract.type, output.type)
-      )
-        return "Connect a matching workflow return value";
-    }
-    if (node.kind !== "agent" && !input) return "Choose a data input";
-    return null;
+    const node = graph.nodes.find((n) => n.id === to);
+    if (!node) return "Choose another step’s data pin";
+    if (index === null && !hasOpenInputs(node)) return "Choose a data input";
+    return inputBindingProblem(graph, node, index, from);
   }
   function dropProblem(
     pin: Pin,
@@ -414,16 +401,21 @@ export function WorkflowGraphView({
     if (!onMove || event.button !== 0) return;
     setSelectedConnection(null);
     const box = layout.nodes.get(id)!;
+    const group = layout.blocks.find((block) => block.id === id);
+    const minimum = group
+      ? { x: box.x - group.x + 24, y: box.y - group.y + 24 }
+      : { x: 0, y: 0 };
     const origin = { x: event.clientX, y: event.clientY };
     dragged.current = false;
     let position = { x: box.x, y: box.y };
     track(event, {
       move: (e) => {
         dragged.current = true;
-        const snap = (v: number) => Math.max(0, Math.round(v / GRID) * GRID);
+        const snap = (v: number, min: number) =>
+          Math.max(min, Math.round(v / GRID) * GRID);
         position = {
-          x: snap(box.x + (e.clientX - origin.x) / zoom),
-          y: snap(box.y + (e.clientY - origin.y) / zoom),
+          x: snap(box.x + (e.clientX - origin.x) / zoom, minimum.x),
+          y: snap(box.y + (e.clientY - origin.y) / zoom, minimum.y),
         };
         setMoving({ id, position });
       },
@@ -436,7 +428,14 @@ export function WorkflowGraphView({
         const positions = new Map(
           [...layout.nodes].map(([key, v]) => [key, { x: v.x, y: v.y }]),
         );
-        positions.set(id, position);
+        const block = layout.blocks.find((b) => b.id === id);
+        for (const memberId of block?.nodeIds ?? [id]) {
+          const member = layout.nodes.get(memberId)!;
+          positions.set(memberId, {
+            x: member.x + position.x - box.x,
+            y: member.y + position.y - box.y,
+          });
+        }
         onMove(positions);
       },
     });
@@ -716,10 +715,55 @@ export function WorkflowGraphView({
                 transformOrigin: "top left",
               }}
             >
+              {[...layout.blocks]
+                .sort((a, b) => b.nodeIds.length - a.nodeIds.length)
+                .map((block) => (
+                  <div
+                    key={block.id}
+                    className="wf-block"
+                    data-selected={
+                      selected === block.id || selected === block.endId
+                        ? ""
+                        : undefined
+                    }
+                    style={{
+                      left: block.x,
+                      top: block.y,
+                      width: block.width,
+                      height: block.height,
+                    }}
+                  >
+                    <Button
+                      variant="plain"
+                      className="wf-block-heading"
+                      data-node-id={block.id}
+                      aria-label={`Select ${block.name} block`}
+                      aria-pressed={selected === block.id}
+                      onPointerDown={(e) => startMoving(e, block.id)}
+                      onClick={() => {
+                        if (!dragged.current) onSelect(block.id);
+                        dragged.current = false;
+                      }}
+                    >
+                      <StepKindIcon kind={block.kind} />
+                      <strong>{block.name}</strong>
+                      <span>
+                        {block.kind === "loop"
+                          ? "Repeat"
+                          : block.kind === "for_each"
+                            ? "For each"
+                            : "Parallel"}
+                      </span>
+                    </Button>
+                  </div>
+                ))}
               <svg
                 width={layout.width}
                 height={layout.height}
                 aria-label="Connections"
+                data-focus={
+                  focus || hovered || selectedConnection ? "" : undefined
+                }
               >
                 {layout.data
                   .filter((r) => !detached.has(`data:${r.id}`))
@@ -746,10 +790,14 @@ export function WorkflowGraphView({
                         }
                       }}
                       data-active={
-                        r.from === selected || r.to === selected
+                        hovered === `data:${r.id}` ||
+                        r.from === focus ||
+                        r.to === focus
                           ? ""
                           : undefined
                       }
+                      onPointerEnter={() => setHovered(`data:${r.id}`)}
+                      onPointerLeave={() => setHovered(null)}
                     >
                       <path
                         className="wf-edge-line"
@@ -784,7 +832,9 @@ export function WorkflowGraphView({
                         }
                       }}
                       data-active={
-                        r.id === hovered || r.from === selected ? "" : undefined
+                        r.id === hovered || r.from === focus || r.to === focus
+                          ? ""
+                          : undefined
                       }
                       onPointerEnter={() => setHovered(r.id)}
                       onPointerLeave={() => setHovered(null)}
@@ -823,6 +873,8 @@ export function WorkflowGraphView({
                         : undefined
                     }
                     data-moving={moving?.id === n.id ? "" : undefined}
+                    onPointerEnter={() => setHoveredNode(n.id)}
+                    onPointerLeave={() => setHoveredNode(null)}
                     style={{
                       left: box.x,
                       top: box.y,
@@ -898,7 +950,13 @@ export function WorkflowGraphView({
                             data-section="execution"
                             style={{ height: PORT_HEIGHT }}
                           >
-                            <span>{row.outcome.replaceAll("_", " ")}</span>
+                            <span>
+                              {row.outcome === "item"
+                                ? "Body"
+                                : row.outcome === "done"
+                                  ? "Done"
+                                  : row.outcome.replaceAll("_", " ")}
+                            </span>
                             {pinButton(
                               {
                                 nodeId: n.id,
@@ -948,7 +1006,9 @@ export function WorkflowGraphView({
                       const label =
                         row.kind === "input"
                           ? row.name || "Input"
-                          : "Add input";
+                          : n.kind === "loop_end"
+                            ? "Add field"
+                            : "Add input";
                       return (
                         <div
                           key={`input:${inputIndex}`}

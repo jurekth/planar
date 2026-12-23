@@ -2,6 +2,7 @@
 // executed: every run, attempt and checkpoint exists only so the UI can be reviewed
 // with data, and every failure reason carries the fixture label.
 import { createHash } from "node:crypto";
+import { CORE_VERSION } from "@newfront/runtime";
 import { and, eq, inArray, like } from "drizzle-orm";
 import type { Db } from "@newfront/db";
 import { repository } from "@newfront/db/schema/repository";
@@ -18,6 +19,7 @@ import {
   type WorkflowResourceKind,
   type IssueStatus,
   type RunState,
+  type UserId,
 } from "@newfront/domain";
 
 const MARK = "[dev fixture]";
@@ -73,8 +75,16 @@ function sampleValue(
   if (type === "string") return `${MARK} sample`;
   if (type === "number") return 3;
   if (type === "boolean") return true;
-  if (typeof type === "string")
-    return resources[type] ? { kind: type, id: resources[type]! } : undefined;
+  // Fixture references pin the first version; code changes are never fabricated.
+  if (typeof type === "string") {
+    const id = resources[type];
+    if (!id || type === "code_change") return undefined;
+    return type === "issue"
+      ? { kind: type, id, version: 1 }
+      : type === "project"
+        ? { kind: type, id, revision: 1 }
+        : { kind: type, id };
+  }
   if (type.kind === "array") {
     const value = sampleValue(type.items, resources);
     return value === undefined ? [] : [value];
@@ -257,7 +267,10 @@ export async function seedRuns(
           organisationId,
           runId,
           nodeId: node.id,
+          activationId: "fixture",
           attempt: 1,
+          idempotencyKey: `fixture:${runId}:${node.id}`,
+          simulated: true,
           state,
           inputs: {},
           outputs:
@@ -279,6 +292,7 @@ export async function seedRuns(
           finishedAt: finished,
         });
       }
+      const triggerId = triggerIds[j % triggerIds.length]!;
       await tx.insert(workflowRun).values({
         id: runId,
         organisationId,
@@ -288,13 +302,18 @@ export async function seedRuns(
         origin: fromTrigger
           ? {
               kind: "trigger",
-              triggerId: triggerIds[j % triggerIds.length]!,
+              triggerId,
               eventId: crypto.randomUUID(),
+              actorId: actorId as UserId,
             }
-          : { kind: "manual", actorId },
+          : { kind: "manual", actorId: actorId as UserId },
+        // Fabricated runs never execute, so they hold no real capacity slot.
+        capacityKey: `fixture:${runId}`,
         issueVersion: 1,
         currentNodeId: live ? nodes[stop]!.id : null,
         failureReason: final === "failed" ? `${MARK} Fabricated failure` : null,
+        coreVersion: CORE_VERSION,
+        correlationId: runId,
         snapshot: {
           input: Object.fromEntries(
             workflowParameters(version.definition.graph).flatMap((p) => {
@@ -305,12 +324,16 @@ export async function seedRuns(
               return value === undefined ? [] : [[p.name, value]];
             }),
           ),
-          tagIds: [],
+          subject: { kind: "issue", id: issueId, version: 1 },
+          references: [],
+          agents: {},
           effectivePolicies: [],
           resources: [],
           limits: {
             budgetUsd: 10,
-            deadline: ago(-60).toISOString(),
+            timeoutSeconds: 3600,
+            retryAttempts: 1,
+            concurrency: 1,
             maxCausalDepth: 5,
             maxRuns: 10,
           },
@@ -329,8 +352,7 @@ export async function seedRuns(
           kind: waiting.checkpointKind,
           requiredApproverIds: [],
           resultRevision: `fixture-${runId.slice(0, 8)}`,
-          issueVersion: 1,
-          changeSet: [],
+          guarded: {},
           prompt: `${MARK} ${waiting.prompt || "Review the result and continue."}`,
           decision: null,
           decidedBy: null,

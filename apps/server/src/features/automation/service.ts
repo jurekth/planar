@@ -9,15 +9,11 @@ import { issue, issueTag } from "@newfront/db/schema/issue";
 import {
   ConfigurationSchema,
   WorkflowVersionSchema,
+  workflowParameters,
   configurationReferences,
   validateWorkflow,
-  workflowParameters,
-  workflowValuesProblems,
-  workflowResourceReferences,
-  type WorkflowValue,
   validateWorkflowPolicies,
   matchesIssue,
-  executionUnavailable,
   type Configuration,
   type ConfigurationDefinition,
   type OrganisationId,
@@ -41,7 +37,7 @@ type Workspace = { organisationId: OrganisationId };
 type Ref = Workspace & { id: string };
 type Mutation = Workspace & { idempotencyKey: string };
 type Revision = Ref & Mutation & { expectedRevision: number };
-async function items(
+export async function items(
   db: Reader,
   organisationId: OrganisationId,
 ): Promise<Configuration[]> {
@@ -150,8 +146,12 @@ export async function configurationProblems(
       ),
     );
     for (const node of definition.graph.nodes)
-      if (node.kind === "action" && node.action.kind === "add_tags") {
-        const groups = node.action.tagIds.flatMap((id) => {
+      if (
+        node.kind === "action" &&
+        node.action.kind === "add_tags" &&
+        node.action.tagIds.kind === "literal"
+      ) {
+        const groups = node.action.tagIds.value.flatMap((id) => {
           const tag = all.find((v) => v.id === id)?.definition;
           if (tag?.kind !== "tag" || !tag.groupId) return [];
           const group = all.find((v) => v.id === tag.groupId);
@@ -187,6 +187,25 @@ export async function configurationProblems(
       problems.push({
         nodeId: null,
         message: "Publish the workflow before activating this trigger",
+      });
+    // Triggered runs act for the owner: their Actions need a writing member.
+    if (!definition.ownerId)
+      problems.push({
+        nodeId: null,
+        message: "Choose an owner before activating this trigger",
+      });
+    // Only manual invocation supplies run parameters.
+    if (
+      definition.event !== "manual" &&
+      versions[0] &&
+      workflowParameters(
+        WorkflowVersionSchema.parse(versions[0]).definition.graph,
+      ).length
+    )
+      problems.push({
+        nodeId: null,
+        message:
+          "This workflow takes parameters, so only manual triggers can start it",
       });
   }
   return problems;
@@ -231,7 +250,6 @@ export class AutomationService {
     );
     return {
       items: await items(this.db, input.organisationId),
-      execution: executionUnavailable,
     };
   }
   private mutate<T>(
@@ -544,114 +562,6 @@ export class AutomationService {
     });
     return find(this.db, input);
   }
-  async invoke(
-    actor: Actor | null,
-    input: Ref & {
-      issueId: string | null;
-      expectedVersionId: string | null;
-      parameters: Record<string, WorkflowValue>;
-    },
-  ) {
-    const actorId = requireActor(actor).id;
-    return this.db.transaction(async (tx) => {
-      await writableWorkspace(tx, actorId, input.organisationId);
-      const current = await find(tx, input),
-        d = current.definition;
-      if (d.kind !== "trigger" && d.kind !== "workflow" && d.kind !== "agent")
-        throw new ProductError("CONFLICT");
-      if (
-        !input.issueId &&
-        d.kind === "trigger" &&
-        d.target.kind === "event_issue"
-      )
-        throw new ProductError("CONFLICT");
-      if (
-        d.kind === "agent" &&
-        (input.expectedVersionId !== null ||
-          Object.keys(input.parameters).length)
-      )
-        throw new ProductError("CONFLICT");
-      if (input.issueId) {
-        const [selectedIssue] = await tx
-          .select()
-          .from(issue)
-          .where(
-            and(
-              eq(issue.id, input.issueId),
-              eq(issue.organisationId, input.organisationId),
-            ),
-          );
-        if (!selectedIssue) throw new ProductError("FORBIDDEN");
-      }
-      if (d.kind === "workflow" || d.kind === "trigger") {
-        const workflowId = d.kind === "workflow" ? current.id : d.workflowId;
-        const [version] = await tx
-          .select()
-          .from(workflowVersion)
-          .where(
-            and(
-              eq(workflowVersion.workflowId, workflowId),
-              eq(workflowVersion.organisationId, input.organisationId),
-              ...(d.kind === "trigger" && d.versionId
-                ? [eq(workflowVersion.id, d.versionId)]
-                : []),
-            ),
-          )
-          .orderBy(desc(workflowVersion.number))
-          .limit(1);
-        if (!version || version.id !== input.expectedVersionId)
-          throw new ProductError("CONFLICT");
-        const definition = WorkflowVersionSchema.parse(version).definition;
-        const parameters = workflowParameters(definition.graph);
-        if (workflowValuesProblems(parameters, input.parameters).length)
-          throw new ProductError("CONFLICT");
-        for (const parameter of parameters) {
-          for (const ref of workflowResourceReferences(
-            parameter.type,
-            input.parameters[parameter.name]!,
-          )) {
-            if (ref.kind === "issue" || ref.kind === "repository") {
-              const table = ref.kind === "issue" ? issue : repository;
-              const [resource] = await tx
-                .select({ id: table.id })
-                .from(table)
-                .where(
-                  and(
-                    eq(table.id, ref.id),
-                    eq(table.organisationId, input.organisationId),
-                  ),
-                );
-              if (!resource) throw new ProductError("FORBIDDEN");
-            } else {
-              const [resource] = await tx
-                .select()
-                .from(configuration)
-                .where(
-                  and(
-                    eq(configuration.id, ref.id),
-                    eq(configuration.organisationId, input.organisationId),
-                  ),
-                );
-              if (!resource || resource.definition.kind !== ref.kind)
-                throw new ProductError("FORBIDDEN");
-            }
-          }
-        }
-        if (
-          (
-            await configurationProblems(
-              tx,
-              input.organisationId,
-              definition,
-              await items(tx, input.organisationId),
-            )
-          ).length
-        )
-          throw new ProductError("CONFLICT");
-      }
-      return executionUnavailable;
-    });
-  }
   async dryRun(
     actor: Actor | null,
     input: Ref & {
@@ -713,7 +623,6 @@ export class AutomationService {
               `Would invoke ${all.find((v) => v.id === d.workflowId)?.definition.name ?? "workflow"}`,
             ]
           : [],
-      execution: executionUnavailable,
     };
   }
   async tagFlow(actor: Actor | null, input: Workspace) {
@@ -727,7 +636,8 @@ export class AutomationService {
                 n.kind === "action" &&
                 (n.action.kind === "add_tags" ||
                   n.action.kind === "remove_tags") &&
-                n.action.tagIds.includes(tag.id)
+                n.action.tagIds.kind === "literal" &&
+                n.action.tagIds.value.includes(tag.id)
                   ? [
                       {
                         id: v.id,
@@ -831,6 +741,7 @@ export class AutomationService {
         )
           throw new ProductError("CONFLICT");
         const definitions = defaultConfiguration(
+          requireActor(actor).id,
           new Map(templates.map((v) => [v.templateKey!, v.id])),
         );
         await reconcileExclusiveGroups(tx, input.organisationId, [

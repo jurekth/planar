@@ -11,9 +11,22 @@ import {
   UserIdSchema,
   emptyIssueFilter,
   findOutput,
-  availableDataSources,
-  workflowTypeLabel,
+  isOutputAvailable,
+  collectionBindingProblem,
+  loopRegions,
+  isLoop,
+  MAX_FOR_EACH_ITEMS,
+  MAX_FOR_EACH_CONCURRENCY,
+  fieldPaths,
   sameWorkflowType,
+  actionParams,
+  runIssueTarget,
+  IssueCreateProposalType,
+  IssueUpdateProposalType,
+  CodeCandidatesType,
+  type BindableParam,
+  type ActionParam,
+  type OutputRef,
   type WorkflowValueType,
   nodeDataOutputs,
   type Input as StepInput,
@@ -24,6 +37,8 @@ import {
   type OutputSchema,
 } from "@newfront/domain";
 import type { z } from "zod";
+import type { ReactNode } from "react";
+import { Checkbox } from "@newfront/ui/components/checkbox";
 import {
   Field,
   NumberField,
@@ -32,7 +47,10 @@ import {
   ResourceMulti,
 } from "./fields";
 /** Kinds the Add step menu creates; Start is unique and joins are created with their parallel step. */
-export type AddableKind = Exclude<WorkflowNode["kind"], "start" | "join">;
+export type AddableKind = Exclude<
+  WorkflowNode["kind"],
+  "start" | "join" | "loop_end"
+>;
 export function newNode(
   kind: AddableKind,
   items: Configuration[],
@@ -52,6 +70,7 @@ export function newNode(
           agentId: items.find((i) => i.definition.kind === "agent")?.id ?? "",
           instructions: "",
           repositoryIds: [],
+          tools: { allowLatestContext: false },
           inputs: [],
           outputs: [],
         },
@@ -77,6 +96,7 @@ export function newNode(
           checkpointKind: "decision",
           policyIds: [],
           prompt: "",
+          inputs: [],
         },
       ];
     case "condition":
@@ -88,7 +108,41 @@ export function newNode(
         },
       ];
     case "action":
-      return [{ ...base, kind, action: { kind: "add_tags", tagIds: [] } }];
+      return [
+        {
+          ...base,
+          kind,
+          action: {
+            kind: "add_tags",
+            issue: runIssueTarget,
+            tagIds: { kind: "literal", value: [] },
+          },
+        },
+      ];
+    case "for_each":
+    case "loop": {
+      const endId = crypto.randomUUID();
+      return [
+        kind === "for_each"
+          ? {
+              ...base,
+              name: "For each",
+              kind,
+              items: null,
+              concurrency: 8,
+              endId,
+            }
+          : { ...base, kind, name: "Repeat", maxIterations: 3, endId },
+        {
+          ...base,
+          id: endId,
+          kind: "loop_end",
+          name: "Complete",
+          inputs: [],
+          until: null,
+        },
+      ];
+    }
     case "wait":
       return [
         {
@@ -110,9 +164,37 @@ const valueTypeOptions = [
   "project",
   "repository",
   "agent",
+  "code_change",
   "object",
   "array",
 ] as const;
+const typeKey = (type: WorkflowValueType) =>
+  typeof type === "string" ? type : type.kind;
+const typeName = (key: string) =>
+  key === "code_change"
+    ? "Pull request"
+    : key === "array"
+      ? "List"
+      : key[0]!.toUpperCase() + key.slice(1).replaceAll("_", " ");
+/** Ready-made, editable output trees for common proposal shapes. */
+const outputPresets: { label: string; field: z.infer<typeof OutputSchema> }[] =
+  [
+    {
+      label: "Issue proposals",
+      field: {
+        name: "issues",
+        type: { kind: "array", items: IssueCreateProposalType },
+      },
+    },
+    {
+      label: "Issue update",
+      field: { name: "proposal", type: IssueUpdateProposalType },
+    },
+    {
+      label: "Code candidates",
+      field: { name: "candidate", type: CodeCandidatesType },
+    },
+  ];
 function TypeSelect({
   value,
   onChange,
@@ -127,10 +209,10 @@ function TypeSelect({
   return (
     <Select
       aria-label={label}
-      value={workflowTypeLabel(value)}
+      value={typeKey(value)}
       options={valueTypeOptions
         .filter((t) => depth < 4 || (t !== "object" && t !== "array"))
-        .map((t) => ({ value: t, label: t[0]!.toUpperCase() + t.slice(1) }))}
+        .map((t) => ({ value: t, label: typeName(t) }))}
       onValueChange={(type) =>
         onChange(
           type === "object"
@@ -196,15 +278,25 @@ export function Outputs({
   const setType = (index: number, type: WorkflowValueType) =>
     onChange(value.map((o, i) => (i === index ? { ...o, type } : o)));
   return (
-    <fieldset className="output-fields">
+    <fieldset
+      className="output-fields"
+      data-nested={depth > 0 ? "" : undefined}
+    >
       <legend>{label}</legend>
+      {value.length > 0 && (
+        <div className="wf-schema-columns" aria-hidden="true">
+          <span>Name</span>
+          <span>Type</span>
+        </div>
+      )}
       {value.map((v, index) => (
         <div key={index} className="wf-value-definition">
-          <div className="inline-controls">
+          <div className="wf-schema-row">
             <Input
               aria-label={`${label} name ${index + 1}`}
               value={v.name}
-              placeholder="Name"
+              placeholder="field_name"
+              autoFocus={!v.name}
               onChange={(e) =>
                 onChange(
                   value.map((o, i) =>
@@ -236,44 +328,101 @@ export function Outputs({
           />
         </div>
       ))}
-      <Button
-        variant="ghost"
-        onClick={() => onChange([...value, { name: "", type: "string" }])}
-      >
-        Add{" "}
-        {label === "Required inputs"
-          ? "input"
-          : label.toLowerCase().replace(/s$/, "")}
-      </Button>
+      <div className="wf-field-actions">
+        <Button
+          variant="ghost"
+          onClick={() => onChange([...value, { name: "", type: "string" }])}
+        >
+          Add{" "}
+          {label === "Required inputs"
+            ? "input"
+            : label.toLowerCase().replace(/s$/, "")}
+        </Button>
+        {depth === 0 && label === "Outputs" && (
+          <Select
+            aria-label="Insert preset"
+            variant="ghost"
+            placeholder="Insert preset"
+            value=""
+            options={outputPresets.map((p) => ({
+              value: p.label,
+              label: p.label,
+            }))}
+            onValueChange={(choice) => {
+              const preset = outputPresets.find((p) => p.label === choice);
+              if (!preset) return;
+              const taken = new Set(value.map((v) => v.name));
+              let name = preset.field.name;
+              for (let n = 2; taken.has(name); n++)
+                name = `${preset.field.name}${n}`;
+              onChange([...value, { ...preset.field, name }]);
+            }}
+          />
+        )}
+      </div>
     </fieldset>
   );
 }
-/** Output choices for a step's inputs: every value another step declares. */
+/** Encodes a binding for a Select value. */
+export const refKey = (ref: OutputRef | null | undefined) =>
+  ref ? [ref.nodeId, ref.output, ...(ref.path ?? [])].join(":") : "";
+export function parseRefKey(key: string): OutputRef | null {
+  const [nodeId, output, ...path] = key.split(":");
+  return nodeId && output
+    ? { nodeId, output, ...(path.length ? { path } : {}) }
+    : null;
+}
+const scalar = (type: WorkflowValueType) =>
+  type === "string" || type === "number" || type === "boolean";
+/**
+ * Source choices for an input: every value an earlier step declares, plus
+ * the typed fields inside objects and pinned references.
+ */
 function sourceOptions(
   graph: WorkflowGraph,
   self: string,
-  expected?: WorkflowValueType,
-  scalarsOnly = false,
+  accepts: (type: WorkflowValueType) => boolean = () => true,
 ) {
-  const available = availableDataSources(graph).get(self);
   return graph.nodes.flatMap((v) =>
     v.id === self
       ? []
-      : nodeDataOutputs(v)
-          .filter(
-            (o) =>
-              (!expected || sameWorkflowType(expected, o.type)) &&
-              (!scalarsOnly ||
-                ["string", "number", "boolean"].includes(
-                  workflowTypeLabel(o.type),
-                )),
-          )
-          .map((o) => ({
-            value: `${v.id}:${o.name}`,
-            label: `${v.name} · ${o.name}${available?.has(v.id) ? "" : " (success path required)"}`,
-            disabled: !available?.has(v.id),
-          })),
+      : nodeDataOutputs(graph, v).flatMap((o) =>
+          [{ path: [] as string[], type: o.type }, ...fieldPaths(o.type)]
+            .filter((p) => accepts(p.type))
+            .map((p) => ({
+              value: refKey({ nodeId: v.id, output: o.name, path: p.path }),
+              label: `${v.name} · ${[o.name, ...p.path].join(".")}${isOutputAvailable(graph, self, { nodeId: v.id, output: o.name, path: p.path }) ? "" : " (success path required)"}`,
+              disabled: !isOutputAvailable(graph, self, {
+                nodeId: v.id,
+                output: o.name,
+                path: p.path,
+              }),
+            })),
+        ),
   );
+}
+function collectionSourceOptions(graph: WorkflowGraph, self: string) {
+  const loop = graph.nodes.find((n) => n.id === self);
+  const region = loopRegions(graph).find((r) => r.end?.id === self);
+  if (loop?.kind !== "loop_end" || !region) return [];
+  return graph.nodes
+    .filter((n) => region.body.has(n.id))
+    .flatMap((n) =>
+      nodeDataOutputs(graph, n).flatMap((output) =>
+        [
+          { path: [] as string[], type: output.type },
+          ...fieldPaths(output.type),
+        ].map(({ path }) => {
+          const ref = { nodeId: n.id, output: output.name, path };
+          const problem = collectionBindingProblem(graph, loop, ref);
+          return {
+            value: refKey(ref),
+            label: `${n.name} · ${[output.name, ...path].join(".")}${problem ? " (success path required)" : ""}`,
+            disabled: !!problem,
+          };
+        }),
+      ),
+    );
 }
 /** Values this step receives from earlier steps; each one is drawn as a data route in the graph. */
 function Inputs({
@@ -282,67 +431,86 @@ function Inputs({
   graph,
   self,
   contracts,
+  label,
+  collect = false,
 }: {
   value: StepInput[];
   onChange: (v: StepInput[]) => void;
   graph: WorkflowGraph;
   self: string;
   contracts?: z.infer<typeof OutputSchema>[];
+  label?: string;
+  collect?: boolean;
 }) {
+  const title = label ?? (contracts ? "Return values" : "Inputs");
   return (
     <fieldset className="output-fields">
-      <legend>{contracts ? "Return values" : "Inputs"}</legend>
+      <legend>{title}</legend>
+      {collect && (
+        <p className="wf-muted">One result per item, in input order.</p>
+      )}
       {value.map((v, index) => (
-        <div className="inline-controls wf-binding" key={index}>
-          <Input
-            aria-label={`Input name ${index + 1}`}
-            value={v.name}
-            placeholder="Name"
-            readOnly={!!contracts}
-            onChange={(e) =>
-              onChange(
-                value.map((o, i) =>
-                  i === index ? { ...o, name: e.target.value } : o,
-                ),
-              )
-            }
-          />
-          <Select
-            aria-label={`Input source ${index + 1}`}
-            value={v.from ? `${v.from.nodeId}:${v.from.output}` : ":"}
-            options={[
-              { value: ":", label: "Choose output" },
-              ...sourceOptions(
-                graph,
-                self,
-                contracts?.find((o) => o.name === v.name)?.type,
-              ),
-            ]}
-            onValueChange={(source) => {
-              const [nodeId = "", output = ""] = source.split(":");
-              onChange(
-                value.map((o, i) =>
-                  i === index
-                    ? {
-                        name: o.name || output,
-                        from: nodeId && output ? { nodeId, output } : null,
-                      }
-                    : o,
-                ),
-              );
-            }}
-          />
-          {!contracts && (
-            <Button
-              variant="plain"
-              type="button"
-              aria-label={`Remove input ${index + 1}`}
-              className="icon-button"
-              onClick={() => onChange(value.filter((_, i) => i !== index))}
-            >
-              ×
-            </Button>
-          )}
+        <div className="wf-input-definition" key={index}>
+          <div className="wf-input-name">
+            <span className="wf-field-caption">Name</span>
+            <Input
+              aria-label={`${collect ? "Collected field" : "Input"} name ${index + 1}`}
+              autoFocus={!v.name}
+              value={v.name}
+              placeholder="Name"
+              readOnly={!!contracts}
+              onChange={(e) =>
+                onChange(
+                  value.map((o, i) =>
+                    i === index ? { ...o, name: e.target.value } : o,
+                  ),
+                )
+              }
+            />
+            {!contracts && (
+              <Button
+                variant="plain"
+                type="button"
+                aria-label={`Remove input ${index + 1}`}
+                className="icon-button"
+                onClick={() => onChange(value.filter((_, i) => i !== index))}
+              >
+                ×
+              </Button>
+            )}
+          </div>
+          <div className="wf-input-source">
+            <span className="wf-field-caption">From</span>
+            <Select
+              aria-label={`${collect ? "Collected field" : "Input"} source ${index + 1}`}
+              value={refKey(v.from)}
+              options={[
+                { value: "", label: "Choose output" },
+                ...(collect
+                  ? collectionSourceOptions(graph, self)
+                  : sourceOptions(graph, self, (type) => {
+                      const contract = contracts?.find(
+                        (o) => o.name === v.name,
+                      );
+                      return !contract || sameWorkflowType(contract.type, type);
+                    })),
+              ]}
+              onValueChange={(source) => {
+                const from = parseRefKey(source);
+                onChange(
+                  value.map((o, i) =>
+                    i === index
+                      ? {
+                          name:
+                            o.name || from?.path?.at(-1) || from?.output || "",
+                          from,
+                        }
+                      : o,
+                  ),
+                );
+              }}
+            />
+          </div>
         </div>
       ))}
       {!contracts && (
@@ -350,10 +518,63 @@ function Inputs({
           variant="ghost"
           onClick={() => onChange([...value, { name: "", from: null }])}
         >
-          Add input
+          {collect ? "Add collected field" : "Add input"}
         </Button>
       )}
     </fieldset>
+  );
+}
+/**
+ * One Action parameter: a fixed value edited in place, or the step output a
+ * data wire binds it to. Choosing "Fixed value" (or removing the wire)
+ * restores the default fixed value; proposal parameters accept wires only.
+ */
+function ParamField({
+  param,
+  graph,
+  self,
+  onChange,
+  children,
+}: {
+  param: ActionParam;
+  graph: WorkflowGraph;
+  self: string;
+  onChange: (next: BindableParam) => void;
+  children?: ReactNode;
+}) {
+  const bound = param.param.kind === "bound";
+  const from = param.param.kind === "bound" ? param.param.from : null;
+  return (
+    <Field label={param.label}>
+      <div className="wf-param">
+        <Select
+          aria-label={`${param.label} source`}
+          value={bound ? refKey(from) : "literal"}
+          options={[
+            param.wireOnly
+              ? { value: "", label: "Connect a step output" }
+              : {
+                  value: "literal",
+                  label: param.name === "issue" ? "Run issue" : "Fixed value",
+                },
+            ...sourceOptions(graph, self, (type) =>
+              sameWorkflowType(param.type, type),
+            ),
+          ]}
+          onValueChange={(key) => {
+            const ref = parseRefKey(key);
+            onChange(
+              ref
+                ? { kind: "bound", from: ref }
+                : param.wireOnly
+                  ? { kind: "bound", from: null }
+                  : { kind: "literal", value: null },
+            );
+          }}
+        />
+        {!bound && children}
+      </div>
+    </Field>
   );
 }
 function ActionFields({
@@ -362,12 +583,16 @@ function ActionFields({
   items,
   members,
   repositories,
+  graph,
+  self,
 }: {
   value: z.infer<typeof ActionSchema>;
   onChange: (v: z.infer<typeof ActionSchema>) => void;
   items: Configuration[];
   members: { userId: string; name: string }[];
   repositories: { id: string; name: string }[];
+  graph: WorkflowGraph;
+  self: string;
 }) {
   const kinds = [
     "add_tags",
@@ -376,6 +601,8 @@ function ActionFields({
     "assign",
     "delegate",
     "comment",
+    "create_issues",
+    "update_issue",
     "open_pr",
     "update_pr",
     "merge",
@@ -383,35 +610,45 @@ function ActionFields({
     "notify",
     "webhook",
   ];
+  const issue = runIssueTarget;
   function change(kind: string) {
     switch (kind) {
       case "add_tags":
       case "remove_tags":
-        set({ kind, tagIds: [] });
+        set({ kind, issue, tagIds: { kind: "literal", value: [] } });
         break;
       case "set_status":
-        set({ kind, status: "active" });
+        set({ kind, issue, status: { kind: "literal", value: "active" } });
         break;
       case "assign":
-        set({ kind, userId: null });
+        set({ kind, issue, userId: null });
         break;
       case "delegate":
-        set({ kind, agentId: null });
+        set({ kind, issue, agentId: null });
         break;
       case "comment":
-        set({ kind, body: "" });
+        set({ kind, issue, body: { kind: "literal", value: "" } });
+        break;
+      case "create_issues":
+        set({ kind, proposals: { kind: "bound", from: null } });
+        break;
+      case "update_issue":
+        set({ kind, issue, proposal: { kind: "bound", from: null } });
         break;
       case "open_pr":
         set({
           kind,
           repositoryId: null,
           title: "",
+          candidate: { kind: "bound", from: null },
         });
         break;
       case "update_pr":
         set({
           kind,
           repositoryId: null,
+          codeChange: { kind: "bound", from: null },
+          candidate: { kind: "bound", from: null },
         });
         break;
       case "merge":
@@ -419,12 +656,32 @@ function ActionFields({
         set({ kind, repositoryId: null });
         break;
       case "notify":
-        set({ kind, userIds: [], message: "" });
+        set({ kind, userIds: [], message: { kind: "literal", value: "" } });
         break;
       case "webhook":
         set({ kind, url: "" });
     }
   }
+  /** Writes one parameter; a cleared binding falls back to the parameter's default. */
+  const setParam = (name: string, next: BindableParam) => {
+    if (next.kind === "literal" && next.value === null) {
+      const defaults: Record<string, unknown> = {
+        issue: "run_issue",
+        tagIds: [],
+        status: "active",
+        body: "",
+        message: "",
+      };
+      next = { kind: "literal", value: defaults[name] };
+    }
+    set({ ...a, [name]: next } as typeof a);
+  };
+  const literal = <T,>(name: string, fallback: T): T => {
+    const p = actionParams(a).find((v) => v.name === name)?.param;
+    return p?.kind === "literal" ? (p.value as T) : fallback;
+  };
+  const params = actionParams(a);
+  const param = (name: string) => params.find((p) => p.name === name)!;
   return (
     <>
       <Field label="Action">
@@ -433,36 +690,65 @@ function ActionFields({
           value={a.kind}
           options={kinds.map((v) => ({
             value: v,
-            label: v.replaceAll("_", " "),
+            label:
+              (
+                { open_pr: "Create PR", update_pr: "Update PR" } as Record<
+                  string,
+                  string
+                >
+              )[v] ?? v.replaceAll("_", " "),
           }))}
           onValueChange={change}
         />
       </Field>
+      {params.some((p) => p.name === "issue") && (
+        <ParamField
+          param={param("issue")}
+          graph={graph}
+          self={self}
+          onChange={(next) => setParam("issue", next)}
+        />
+      )}
       {(a.kind === "add_tags" || a.kind === "remove_tags") && (
-        <Field label="Tags">
+        <ParamField
+          param={param("tagIds")}
+          graph={graph}
+          self={self}
+          onChange={(next) => setParam("tagIds", next)}
+        >
           <ResourceMulti
             label="Action tags"
             kind="tag"
             items={items}
-            value={a.tagIds}
-            onChange={(tagIds) => set({ ...a, tagIds })}
+            value={literal<string[]>("tagIds", [])}
+            onChange={(tagIds) =>
+              setParam("tagIds", { kind: "literal", value: tagIds })
+            }
           />
-        </Field>
+        </ParamField>
       )}
       {a.kind === "set_status" && (
-        <Field label="Status">
+        <ParamField
+          param={param("status")}
+          graph={graph}
+          self={self}
+          onChange={(next) => setParam("status", next)}
+        >
           <Select
             aria-label="Action status"
-            value={a.status}
+            value={literal("status", "active")}
             options={IssueStatusSchema.options.map((v) => ({
               value: v,
               label: v,
             }))}
             onValueChange={(v) =>
-              set({ ...a, status: IssueStatusSchema.parse(v) })
+              setParam("status", {
+                kind: "literal",
+                value: IssueStatusSchema.parse(v),
+              })
             }
           />
-        </Field>
+        </ParamField>
       )}
       {a.kind === "assign" && (
         <Field label="Assignee">
@@ -492,13 +778,59 @@ function ActionFields({
         </Field>
       )}
       {a.kind === "comment" && (
-        <Field label="Comment">
+        <ParamField
+          param={param("body")}
+          graph={graph}
+          self={self}
+          onChange={(next) => setParam("body", next)}
+        >
           <Textarea
             aria-label="Action comment"
-            value={a.body}
-            onChange={(e) => set({ ...a, body: e.target.value })}
+            value={literal("body", "")}
+            onChange={(e) =>
+              setParam("body", { kind: "literal", value: e.target.value })
+            }
           />
-        </Field>
+        </ParamField>
+      )}
+      {a.kind === "create_issues" && (
+        <ParamField
+          param={param("proposals")}
+          graph={graph}
+          self={self}
+          onChange={(next) => setParam("proposals", next)}
+        />
+      )}
+      {a.kind === "update_issue" && (
+        <ParamField
+          param={param("proposal")}
+          graph={graph}
+          self={self}
+          onChange={(next) => setParam("proposal", next)}
+        />
+      )}
+      {(a.kind === "open_pr" || a.kind === "update_pr") && (
+        <>
+          {a.kind === "update_pr" && (
+            <ParamField
+              param={params.find((p) => p.name === "codeChange")!}
+              graph={graph}
+              self={self}
+              onChange={(next) => setParam("codeChange", next)}
+            />
+          )}
+          <ParamField
+            param={params.find((p) => p.name === "candidate")!}
+            graph={graph}
+            self={self}
+            onChange={(next) => setParam("candidate", next)}
+          />
+          {!a.candidate.from && (
+            <p className="wf-muted">
+              Use the Code candidates output preset on the agent step.
+            </p>
+          )}
+        </>
       )}
       {"repositoryId" in a && (
         <Field label="Repository">
@@ -539,13 +871,20 @@ function ActionFields({
               }
             />
           </Field>
-          <Field label="Message">
+          <ParamField
+            param={param("message")}
+            graph={graph}
+            self={self}
+            onChange={(next) => setParam("message", next)}
+          >
             <Textarea
               aria-label="Notification message"
-              value={a.message}
-              onChange={(e) => set({ ...a, message: e.target.value })}
+              value={literal("message", "")}
+              onChange={(e) =>
+                setParam("message", { kind: "literal", value: e.target.value })
+              }
             />
-          </Field>
+          </ParamField>
         </>
       )}
       {a.kind === "webhook" && (
@@ -568,6 +907,7 @@ export function NodeFields({
   members,
   repositories,
   graph,
+  onAddWorker,
 }: {
   value: WorkflowNode;
   onChange: (v: WorkflowNode) => void;
@@ -575,6 +915,7 @@ export function NodeFields({
   members: { userId: string; name: string }[];
   repositories: { id: string; name: string }[];
   graph: WorkflowGraph;
+  onAddWorker?: () => void;
 }) {
   const locked = n.kind === "checkpoint" && n.policyIds.length > 0;
   return (
@@ -601,45 +942,35 @@ export function NodeFields({
           . Checkpoint kind and policy references are locked.
         </p>
       )}
-      {n.kind !== "start" && (
-        <Field label="Iteration bound">
-          <Input
-            aria-label="Iteration bound"
-            type="number"
-            min={1}
-            max={100}
-            value={n.maxIterations ?? ""}
-            placeholder="No cycle"
-            onChange={(e) =>
-              set({
-                ...n,
-                maxIterations: e.target.value ? Number(e.target.value) : null,
-              })
-            }
-          />
-        </Field>
-      )}
+      {n.kind !== "start" &&
+        n.kind !== "for_each" &&
+        n.kind !== "loop_end" &&
+        n.kind !== "join" && (
+          <Field
+            label={n.kind === "loop" ? "Maximum iterations" : "Iteration bound"}
+          >
+            <Input
+              aria-label="Iteration bound"
+              type="number"
+              min={1}
+              max={1000}
+              value={n.maxIterations ?? ""}
+              placeholder="No cycle"
+              onChange={(e) =>
+                set({
+                  ...n,
+                  maxIterations: e.target.value ? Number(e.target.value) : null,
+                })
+              }
+            />
+          </Field>
+        )}
       {n.kind === "start" && (
         <Outputs
           label="Required inputs"
           value={n.parameters}
           onChange={(parameters) => set({ ...n, parameters })}
         />
-      )}
-      {n.kind === "parallel" && (
-        <Field label="Branches meet at">
-          <Select
-            aria-label="Join step"
-            value={n.joinId}
-            options={[
-              { value: "", label: "Choose join" },
-              ...graph.nodes
-                .filter((v) => v.kind === "join")
-                .map((v) => ({ value: v.id, label: v.name })),
-            ]}
-            onValueChange={(joinId) => set({ ...n, joinId })}
-          />
-        </Field>
       )}
       {n.kind === "join" && (
         <Field label="Succeeds when">
@@ -691,6 +1022,16 @@ export function NodeFields({
               }
             />
           </Field>
+          <label className="wf-check">
+            <Checkbox
+              aria-label="Can read latest"
+              checked={n.tools.allowLatestContext}
+              onCheckedChange={(checked) =>
+                set({ ...n, tools: { allowLatestContext: checked } })
+              }
+            />
+            Can read latest
+          </label>
           <Inputs
             value={n.inputs}
             onChange={(inputs) => set({ ...n, inputs })}
@@ -701,6 +1042,103 @@ export function NodeFields({
             value={n.outputs}
             onChange={(outputs) => set({ ...n, outputs })}
           />
+        </>
+      )}
+      {n.kind === "for_each" && (
+        <>
+          <Field label="Work items">
+            <Select
+              aria-label="For each items"
+              value={refKey(n.items)}
+              options={[
+                { value: "", label: "Choose a list" },
+                ...sourceOptions(
+                  graph,
+                  n.id,
+                  (type) => typeof type === "object" && type.kind === "array",
+                ),
+              ]}
+              onValueChange={(key) => set({ ...n, items: parseRefKey(key) })}
+            />
+          </Field>
+          <Field label="Execution">
+            <Select
+              aria-label="Collection execution"
+              value={n.concurrency === 1 ? "sequential" : "parallel"}
+              options={[
+                { value: "parallel", label: "In parallel" },
+                { value: "sequential", label: "One at a time" },
+              ]}
+              onValueChange={(mode) =>
+                set({ ...n, concurrency: mode === "parallel" ? 8 : 1 })
+              }
+            />
+          </Field>
+          <Field label="Concurrent items">
+            <Input
+              aria-label="Concurrent items"
+              type="number"
+              min={1}
+              max={MAX_FOR_EACH_CONCURRENCY}
+              value={n.concurrency || ""}
+              onChange={(e) =>
+                set({ ...n, concurrency: Number(e.target.value) })
+              }
+            />
+          </Field>
+          <Field label="Item limit">
+            <Input
+              aria-label="Item limit"
+              type="number"
+              min={1}
+              max={MAX_FOR_EACH_ITEMS}
+              value={n.maxIterations ?? ""}
+              placeholder={String(MAX_FOR_EACH_ITEMS)}
+              onChange={(e) =>
+                set({
+                  ...n,
+                  maxIterations: e.target.value ? Number(e.target.value) : null,
+                })
+              }
+            />
+          </Field>
+        </>
+      )}
+      {isLoop(n) &&
+        onAddWorker &&
+        !graph.edges.some((e) => e.from === n.id && e.outcome === "item") && (
+          <Button variant="secondary" onClick={onAddWorker}>
+            Add body step
+          </Button>
+        )}
+      {n.kind === "loop_end" && (
+        <>
+          <Inputs
+            label="Collected fields"
+            collect
+            value={n.inputs}
+            onChange={(inputs) => set({ ...n, inputs })}
+            graph={graph}
+            self={n.id}
+          />
+          {graph.nodes.some(
+            (owner) => owner.kind === "loop" && owner.endId === n.id,
+          ) && (
+            <Field label="Stop when">
+              <Select
+                aria-label="Repeat stopping condition"
+                value={refKey(n.until)}
+                options={[
+                  { value: "", label: "After maximum iterations" },
+                  ...collectionSourceOptions(graph, n.id).filter((option) => {
+                    const ref = parseRefKey(option.value);
+                    return ref && findOutput(graph, ref)?.type === "boolean";
+                  }),
+                ]}
+                onValueChange={(key) => set({ ...n, until: parseRefKey(key) })}
+              />
+            </Field>
+          )}
         </>
       )}
       {n.kind === "checkpoint" && (
@@ -745,6 +1183,13 @@ export function NodeFields({
               onChange={(e) => set({ ...n, prompt: e.target.value })}
             />
           </Field>
+          <Inputs
+            label="Review values"
+            value={n.inputs}
+            onChange={(inputs) => set({ ...n, inputs })}
+            graph={graph}
+            self={n.id}
+          />
         </>
       )}
       {n.kind === "action" && (
@@ -754,6 +1199,8 @@ export function NodeFields({
           items={items}
           members={members}
           repositories={repositories}
+          graph={graph}
+          self={n.id}
         />
       )}
       {n.kind === "condition" && (
@@ -791,20 +1238,29 @@ export function NodeFields({
               <Field label="Output">
                 <Select
                   aria-label="Output variable"
-                  value={`${n.condition.nodeId}:${n.condition.output}`}
+                  value={
+                    n.condition.nodeId
+                      ? refKey({
+                          nodeId: n.condition.nodeId,
+                          output: n.condition.output,
+                          path: n.condition.path,
+                        })
+                      : ""
+                  }
                   options={[
-                    { value: ":", label: "Choose output" },
-                    ...sourceOptions(graph, n.id, undefined, true),
+                    { value: "", label: "Choose output" },
+                    ...sourceOptions(graph, n.id, scalar),
                   ]}
                   onValueChange={(v) => {
-                    const [nodeId = "", output = ""] = v.split(":");
-                    const o = findOutput(graph, { nodeId, output });
+                    const ref = parseRefKey(v);
+                    const o = ref ? findOutput(graph, ref) : undefined;
                     set({
                       ...n,
                       condition: {
                         kind: "output",
-                        nodeId,
-                        output,
+                        nodeId: ref?.nodeId ?? "",
+                        output: ref?.output ?? "",
+                        path: ref?.path,
                         equals:
                           o?.type === "boolean"
                             ? true

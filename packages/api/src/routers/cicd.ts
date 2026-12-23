@@ -5,7 +5,7 @@ import {
   CiCdDefinitionSchema,
   CiCdCapabilitiesSchema,
   CiCdRunSchema,
-  ExecutionUnavailableSchema,
+  CiCdExecutionUnavailableSchema,
   CommitIdSchema,
 } from "@newfront/domain";
 import { authorizedContractBase } from "./base";
@@ -71,8 +71,12 @@ export const cicdContract = {
     )
     .output(z.object({ items: z.array(CiCdRunSchema) })),
   run: base.input(ref).output(CiCdRunSchema),
-  start: base.input(ciCdStartInputSchema).output(ExecutionUnavailableSchema),
-  deploy: base.input(ciCdDeployInputSchema).output(ExecutionUnavailableSchema),
+  start: base
+    .input(ciCdStartInputSchema)
+    .output(CiCdExecutionUnavailableSchema),
+  deploy: base
+    .input(ciCdDeployInputSchema)
+    .output(CiCdExecutionUnavailableSchema),
 };
 export type CiCdSaveInput = z.infer<typeof ciCdSaveInputSchema>;
 export type CiCdRemoveInput = z.infer<typeof ciCdRemoveInputSchema>;
