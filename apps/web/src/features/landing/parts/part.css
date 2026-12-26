@@ -1,0 +1,444 @@
+@layer components {
+  .part {
+    padding-block: clamp(80px, 15svh, 150px) 0;
+    padding-inline: var(--landing-edge);
+    /* Clears the header when it is jumped to. */
+    scroll-margin-top: calc(60px - 8svh);
+  }
+  .part > header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22em);
+    gap: var(--space-5) var(--space-12);
+    align-items: end;
+    margin-bottom: clamp(var(--space-6), 4svh, 40px);
+  }
+  .part > header > h2 {
+    font-size: clamp(38px, 4.6vw, 64px);
+    text-wrap: balance;
+  }
+  .part > header > p {
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .part-told,
+  .food-ring {
+    font-variant-numeric: tabular-nums;
+  }
+  .part-told {
+    font-size: clamp(18px, 1.7vw, 24px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .part-told > strong {
+    font-weight: inherit;
+  }
+
+  /* One line for each thing of the day, as large as they fit. */
+  .part-plan li {
+    font-size: clamp(22px, 2.6vw, 36px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+  }
+  .part-plan li,
+  .part-plan label {
+    display: flex;
+    flex: 1;
+    gap: 0.32em;
+    align-items: center;
+    min-height: max(1.6em, 44px);
+  }
+  .part-plan li :is(i, svg) {
+    flex: none;
+    width: 0.72em;
+    height: 0.72em;
+  }
+  .part-plan i {
+    border-radius: 0.2em;
+    background: var(--hue);
+  }
+  .part-plan time {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+    font-size: clamp(15px, 0.55em, 20px);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .part-plan label {
+    cursor: pointer;
+  }
+  .part-plan input {
+    position: absolute;
+    opacity: 0;
+  }
+  .part-plan label > svg {
+    overflow: visible;
+    border-radius: 50%;
+    transition: scale var(--speed-slow) var(--ease-glide);
+  }
+  .part-plan label:hover svg {
+    scale: 1.08;
+  }
+  .part-plan input:focus-visible + svg {
+    outline: 3px solid var(--foreground);
+    outline-offset: 4px;
+  }
+  /* The ring closes into a disk. */
+  .part-plan label circle {
+    r: 40px;
+    fill: transparent;
+    stroke: var(--hue);
+    stroke-width: 20;
+    transition: fill var(--speed-regular);
+  }
+  .part-plan label > :checked + svg > circle {
+    fill: var(--hue);
+  }
+  .part-plan label path {
+    fill: none;
+    stroke: var(--background);
+    stroke-width: 9;
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 101;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transition: stroke-dashoffset 400ms var(--ease-glide);
+  }
+  .part-plan label > :checked + svg > path {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  .part-plan label > span {
+    background: linear-gradient(currentcolor, currentcolor) 0 56% / 0 0.07em
+      no-repeat;
+    transition:
+      color 400ms var(--ease-out),
+      background-size 500ms var(--ease-glide);
+  }
+  .part-plan :checked ~ span {
+    background-size: 100% 0.07em;
+    color: var(--muted-foreground);
+  }
+
+  .part-sleep ol {
+    display: flex;
+    height: clamp(220px, 34svh, 340px);
+    margin-top: var(--space-8);
+    margin-inline: calc(clamp(2px, 0.5vw, 8px) * -1);
+  }
+  .part-sleep li {
+    flex: 1;
+  }
+  .part-sleep li > button {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .part-sleep i {
+    position: absolute;
+    inset-inline: clamp(2px, 0.5vw, 8px);
+    border-radius: var(--radius-pill);
+    background: color-mix(in oklab, var(--hue) 32%, var(--background));
+    transition: background var(--speed-regular);
+  }
+  .part-sleep [aria-pressed="true"] > i {
+    background: var(--hue);
+  }
+
+  .habit-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5em;
+    margin-bottom: var(--space-5);
+    font-size: clamp(20px, 2.1vw, 30px);
+  }
+  .habit-words > button {
+    min-height: 44px;
+    border-radius: var(--radius-xs);
+    color: var(--muted-foreground);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: color var(--speed-regular);
+  }
+  .habit-words > button:hover {
+    color: var(--foreground);
+  }
+  .habit-words > button[aria-pressed="true"] {
+    color: var(--hue);
+  }
+  /* As many days to a line as leaves none over. */
+  .habit-days {
+    display: grid;
+    grid-template-columns: repeat(36, minmax(0, 1fr));
+    margin-inline: -0.2%;
+  }
+  .habit-days > i {
+    aspect-ratio: 1;
+    border-radius: 28%;
+    background: var(--hue);
+    scale: var(--size);
+    /* The year fills from its first day to its last. */
+    transition:
+      scale 600ms var(--ease-glide) calc(var(--at) * 500ms),
+      background 600ms var(--ease-out) calc(var(--at) * 500ms);
+  }
+  .habit-days > [data-size="0"] {
+    --size: 0.14;
+    background: var(--border-strong);
+  }
+  .habit-days > [data-size="1"] {
+    --size: 0.38;
+  }
+  .habit-days > [data-size="2"] {
+    --size: 0.52;
+  }
+  .habit-days > [data-size="3"] {
+    --size: 0.66;
+  }
+  .habit-days > [data-size="4"] {
+    --size: 0.8;
+  }
+  .habit-days > [data-size="5"] {
+    --size: 0.94;
+  }
+  .part-habits .part-told {
+    margin-top: var(--space-6);
+  }
+  .part-habits .part-told > strong {
+    color: var(--hue);
+  }
+
+  /* The ring as high as everything there is to say beside it. */
+  .part-food {
+    display: grid;
+    grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(var(--space-8), 5vw, 88px);
+  }
+  .part-food > header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .part-food > .part-body {
+    display: contents;
+  }
+  .food-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-content: start;
+  }
+  .food-words > button {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 44px;
+    padding-inline: var(--space-3) var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--card);
+    font-size: var(--text-regular);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    transition:
+      background var(--speed-quick),
+      color var(--speed-quick),
+      scale var(--speed-quick);
+  }
+  .food-words > button:hover {
+    background: var(--accent);
+  }
+  .food-words > button:active {
+    scale: 0.97;
+  }
+  .food-words > button[aria-pressed="true"] {
+    background: var(--hue);
+    color: var(--background);
+  }
+  .food-words svg {
+    width: 0.9em;
+    height: 0.9em;
+  }
+  .food-told {
+    max-width: 17em;
+    margin-top: var(--space-6);
+  }
+  .food-ring {
+    display: grid;
+    grid-area: 1 / 2 / 4;
+    place-items: center;
+    align-self: center;
+    width: min(100%, 340px);
+    justify-self: end;
+  }
+  .food-ring > * {
+    grid-area: 1 / 1;
+  }
+  .food-ring > svg {
+    width: 100%;
+    overflow: visible;
+  }
+  .food-ring circle {
+    fill: none;
+    stroke: color-mix(in oklab, var(--hue) 28%, var(--background));
+    stroke-width: 14;
+  }
+  .food-ring circle + circle {
+    stroke: var(--hue);
+    transition: stroke-dasharray 700ms var(--ease-glide);
+  }
+  .food-ring > p {
+    display: grid;
+    justify-items: center;
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+  }
+  .food-ring strong {
+    color: var(--foreground);
+    font-size: 76px;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.065em;
+    line-height: 0.95;
+  }
+
+  .part-insights ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-8) clamp(var(--space-8), 4vw, 64px);
+  }
+  .part-insights li {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    font-size: clamp(18px, 1.6vw, 22px);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.02em;
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+  .part-insights svg {
+    width: 44px;
+    height: auto;
+    color: var(--series);
+    stroke-width: 1.3;
+  }
+  .part-insights strong {
+    color: var(--series);
+    white-space: nowrap;
+    font-weight: var(--weight-semibold);
+  }
+
+  .part-week > header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* As high as the window leaves room for, since the shapes fill their stage. */
+  .part-week > .part-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    height: clamp(420px, 60svh, 600px);
+  }
+  /* A day can still be resizing after the viewport has narrowed. */
+  .part-week .review-stage {
+    overflow: clip;
+    overflow-clip-margin: 8px;
+  }
+  .part-week .insight-summary {
+    max-width: none;
+    margin: 0;
+    font-size: clamp(18px, 1.7vw, 24px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+    line-height: 1.4;
+  }
+  .part-week .insight-summary strong {
+    font-weight: inherit;
+  }
+  .part-week .insight-summary button {
+    border-radius: var(--radius-xs);
+    text-decoration: underline 2px;
+    text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+    text-underline-offset: 0.16em;
+    cursor: pointer;
+  }
+  .part-week .insight-summary button:is(:hover, [aria-pressed="true"]) {
+    text-decoration-color: currentcolor;
+  }
+  .part-week .letter-pupil {
+    fill: var(--paper);
+    transition: translate 500ms var(--ease-glide);
+  }
+
+  .part-data {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(var(--space-8), 5vw, 88px);
+  }
+  .part-data > header {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    margin: 0;
+  }
+  .part-data dl {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .part-data dl > div {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .part-data dt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-section);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+  }
+  .part-data dt > svg {
+    color: var(--muted-foreground);
+  }
+  .part-data dd {
+    max-width: 34em;
+    color: var(--muted-foreground);
+    font-size: var(--text-regular);
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 1100px) {
+    .part > header {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .part > header > p {
+      max-width: 34em;
+    }
+  }
+  @media (max-width: 760px) {
+    .part > header > p {
+      font-size: 17px;
+    }
+    .habit-days {
+      grid-template-columns: repeat(15, minmax(0, 1fr));
+    }
+    .part-insights ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .part-food,
+    .part-data {
+      grid-template: none / minmax(0, 1fr);
+    }
+    .food-ring {
+      grid-area: auto;
+      justify-self: center;
+      width: min(100%, 280px);
+      margin-top: var(--space-8);
+    }
+  }
+}

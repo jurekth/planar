@@ -1,0 +1,96 @@
+@layer components {
+  .ten {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: var(--space-4);
+    justify-items: center;
+    background: var(--hue);
+    cursor: pointer;
+    transition: background 400ms var(--ease-out);
+  }
+  .ten:focus-visible {
+    outline: 4px solid var(--foreground);
+    outline-offset: -12px;
+  }
+  .ten-number {
+    display: grid;
+    place-items: center;
+    font-size: min(30vw, 44svh);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.075em;
+    line-height: 0.8;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Breathes out of step with the seconds, so it gives nothing away. */
+  .ten-number > i {
+    width: 0.72em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--on);
+    animation: ten-breathe 3700ms ease-in-out infinite alternate;
+  }
+  @keyframes ten-breathe {
+    from {
+      transform: scale(0.72);
+    }
+  }
+  .ten-text {
+    font-size: clamp(19px, 2.1vw, 32px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+  }
+  .ten-line {
+    position: relative;
+    width: 100%;
+    height: 54px;
+    margin-top: var(--space-2);
+    border-top: 5px solid color-mix(in srgb, var(--on) 32%, transparent);
+    font-size: clamp(14px, 1.2vw, 18px);
+    font-weight: var(--weight-semibold);
+  }
+  .ten-line > b {
+    position: absolute;
+    top: -17px;
+    left: 50%;
+    width: 5px;
+    height: 29px;
+    border-radius: 3px;
+    background: var(--on);
+    translate: -50%;
+  }
+  .ten-line > i {
+    position: absolute;
+    top: -14px;
+    left: calc(var(--at) * 100%);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--on) 60%, var(--hue));
+    translate: -50%;
+  }
+  .ten-line > i[data-last] {
+    top: -21px;
+    width: 36px;
+    height: 36px;
+    background: var(--on);
+    animation: ten-land 520ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  @keyframes ten-land {
+    from {
+      transform: translateY(-120px);
+    }
+  }
+  .ten-line > span {
+    position: absolute;
+    top: 22px;
+    left: 0;
+  }
+  .ten-line > span:nth-last-child(2) {
+    left: 50%;
+    translate: -50%;
+  }
+  .ten-line > span:last-child {
+    right: 0;
+    left: auto;
+  }
+}

@@ -1,0 +1,88 @@
+@layer components {
+  .private-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: clamp(var(--space-5), 4svh, var(--space-10));
+    min-height: calc(100svh - 60px);
+    padding: clamp(var(--space-5), 5svh, var(--space-12))
+      max(var(--page-gutter), (100% - 1240px) / 2) var(--space-8);
+    overflow: clip;
+  }
+  .private-hero > .landing-claim {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: end;
+  }
+  .private-hero .landing-claim > div {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .private-hero .landing-claim p {
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  /* Two copies of one page. The open one shows only within the light. */
+  .private-page {
+    --light: clamp(90px, 13vw, 200px);
+    position: relative;
+    align-self: center;
+    font-size: clamp(22px, min(3.3vw, 5.6svh), 60px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.035em;
+    line-height: 1.42;
+    cursor: none;
+  }
+  .private-page > p + p {
+    position: absolute;
+    inset: 0;
+    background: var(--background);
+    clip-path: circle(var(--light) at var(--x, 50%) var(--y, 50%));
+  }
+  .private-page[data-open] {
+    cursor: auto;
+  }
+  .private-page[data-open] > p + p {
+    clip-path: none;
+  }
+  /* The rim of the light. */
+  .private-page::after {
+    content: "";
+    position: absolute;
+    top: var(--y, 50%);
+    left: var(--x, 50%);
+    width: calc(var(--light) * 2);
+    aspect-ratio: 1;
+    border: 5px solid var(--foreground);
+    border-radius: 50%;
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+  .private-page[data-open]::after {
+    display: none;
+  }
+  .private-page mark {
+    padding: 0.04em 0.16em;
+    margin-inline: -0.06em;
+    border-radius: 0.14em;
+    background: var(--foreground);
+    color: transparent;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    user-select: none;
+  }
+  .private-page mark[data-open] {
+    background: color-mix(in oklab, var(--hue) 15%, var(--background));
+    color: var(--hue);
+    user-select: auto;
+  }
+  @media (max-width: 860px) {
+    .private-hero > .landing-claim {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+  }
+}

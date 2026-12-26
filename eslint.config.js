@@ -18,6 +18,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/.turbo/**",
       "**/.tanstack/**",
+      "**/.expo/**",
       "**/routeTree.gen.ts",
       "**/schema.d.ts",
     ],
@@ -44,7 +45,6 @@ export default tseslint.config(
           "pg",
           "better-auth",
           "better-auth/**",
-          "@temporalio/*",
           "react",
           "react/**",
           "react-dom",
@@ -53,15 +53,6 @@ export default tseslint.config(
           "bun",
           "bun:*",
         ],
-        ["**/apps/**", "**/packages/*/src/**"],
-      ]),
-    },
-  },
-  {
-    files: ["packages/{domain,api}/tests/**/*.ts"],
-    rules: {
-      "no-restricted-imports": restrict([
-        ["@newfront/*", "!@newfront/domain"],
         ["**/apps/**", "**/packages/*/src/**"],
       ]),
     },
@@ -79,7 +70,6 @@ export default tseslint.config(
           "pg",
           "better-auth",
           "better-auth/**",
-          "@temporalio/*",
           "react",
           "react/**",
           "react-dom",
@@ -91,47 +81,6 @@ export default tseslint.config(
         ["**/apps/**", "**/packages/*/src/**"],
       ]),
     },
-  },
-  {
-    // The interpreter core runs inside the Temporal workflow sandbox: no IO,
-    // clock, randomness or platform modules.
-    files: ["packages/runtime/**/*.ts"],
-    rules: {
-      "no-restricted-imports": restrict([
-        ["@newfront/*", "!@newfront/domain"],
-        [
-          "hono",
-          "hono/**",
-          "drizzle-orm",
-          "drizzle-orm/**",
-          "pg",
-          "@temporalio/*",
-          "react",
-          "react/**",
-          "node:*",
-          "bun",
-        ],
-        ["**/apps/**", "**/packages/*/src/**"],
-      ]),
-      "no-restricted-globals": [
-        "error",
-        { name: "Date", message: "The core has no clock." },
-        { name: "crypto", message: "The core is deterministic." },
-        { name: "setTimeout", message: "Timers are Temporal commands." },
-      ],
-      "no-restricted-properties": [
-        "error",
-        {
-          object: "Math",
-          property: "random",
-          message: "The core is deterministic.",
-        },
-      ],
-    },
-  },
-  {
-    files: ["packages/runtime/tests/**/*.ts"],
-    rules: { "no-restricted-imports": "off" },
   },
   {
     files: ["packages/db/**/*.ts"],
@@ -147,26 +96,7 @@ export default tseslint.config(
           "react/**",
           "better-auth",
           "better-auth/**",
-          "@temporalio/*",
         ],
-      ]),
-    },
-  },
-  {
-    files: ["packages/git/**/*.ts"],
-    rules: {
-      "no-restricted-imports": restrict([
-        ["@newfront/*", "!@newfront/domain"],
-        ["**/apps/**", "**/packages/*/src/**", "node:*", "bun", "bun:*"],
-      ]),
-    },
-  },
-  {
-    files: ["apps/git-storage/**/*.ts"],
-    rules: {
-      "no-restricted-imports": restrict([
-        ["@newfront/*", "!@newfront/domain", "!@newfront/git"],
-        ["**/apps/**", "**/packages/*/src/**"],
       ]),
     },
   },
@@ -182,7 +112,6 @@ export default tseslint.config(
           "hono/**",
           "react",
           "react/**",
-          "@temporalio/*",
         ],
       ]),
     },
@@ -208,10 +137,66 @@ export default tseslint.config(
           "drizzle-orm/**",
           "better-auth",
           "better-auth/**",
-          "@temporalio/*",
         ],
         ["node:*", "bun", "bun:*"],
       ]),
+    },
+  },
+  {
+    files: ["packages/data/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrict(
+        [
+          ["@newfront/api", "@newfront/auth", "@newfront/db", "@newfront/env"],
+          ["@newfront/server/*", "!@newfront/server/orpc"],
+          ["@newfront/ui/components/*", "!@newfront/ui/components/icons"],
+          // Both apps run this, so it can't draw or route.
+          [
+            "react-dom",
+            "react-dom/**",
+            "react-native",
+            "@tanstack/react-router",
+          ],
+          ["**/apps/**", "**/packages/*/src/**", "node:*", "bun", "bun:*"],
+        ],
+        [
+          {
+            name: "@newfront/server/orpc",
+            allowTypeImports: true,
+            message: "Import only the router client type.",
+          },
+        ],
+      ),
+    },
+  },
+  {
+    files: ["apps/mobile/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrict(
+        [
+          [
+            "@newfront/auth",
+            "@newfront/auth/**",
+            "@newfront/db",
+            "@newfront/db/**",
+          ],
+          ["@newfront/server/*", "!@newfront/server/orpc"],
+          // Its other components need a browser.
+          ["@newfront/ui/components/*", "!@newfront/ui/components/icons"],
+          ["@newfront/env/**", "**/apps/**", "**/packages/*/src/**"],
+        ],
+        [
+          {
+            name: "@newfront/server",
+            message: "Use the router client type export.",
+          },
+          {
+            name: "@newfront/server/orpc",
+            allowTypeImports: true,
+            message: "The app can import only the router client type.",
+          },
+        ],
+      ),
     },
   },
   {
@@ -220,10 +205,6 @@ export default tseslint.config(
       "no-restricted-imports": restrict(
         [
           [
-            "@newfront/git",
-            "@newfront/git/**",
-            "@newfront/git-storage",
-            "@newfront/git-storage/**",
             "@newfront/auth",
             "@newfront/auth/**",
             "@newfront/db",
@@ -246,40 +227,6 @@ export default tseslint.config(
           },
         ],
       ),
-    },
-  },
-  {
-    files: ["apps/web/src/mocks/**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-imports": restrict([
-        [
-          "@newfront/auth",
-          "@newfront/auth/**",
-          "@newfront/db",
-          "@newfront/db/**",
-          "@newfront/api",
-          "@newfront/api/**",
-          "@newfront/server",
-          "@newfront/server/**",
-          "@newfront/env/server",
-        ],
-        [
-          "@/utils/orpc",
-          "@/lib/auth-client",
-          "@/features/auth",
-          "@/features/auth/**",
-          "@/features/workspace",
-          "@/features/workspace/**",
-        ],
-        ["**/apps/**", "**/packages/*/src/**"],
-      ]),
-      "no-restricted-globals": [
-        "error",
-        "fetch",
-        "XMLHttpRequest",
-        "WebSocket",
-        "EventSource",
-      ],
     },
   },
 );

@@ -1,0 +1,73 @@
+@layer components {
+  .switch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-8);
+    align-items: center;
+    padding: clamp(var(--space-5), 5svh, 60px)
+      max(var(--space-4), (100% - 1240px) / 2);
+    background: var(--hue);
+    transition:
+      background 260ms var(--ease-out),
+      color 260ms var(--ease-out);
+  }
+  .switch[data-off] {
+    --on: #9a9aa0;
+    --off: #101012;
+    background: #101012;
+    color: var(--on);
+  }
+  .switch h1 {
+    font-size: clamp(var(--text-display), 6.6vw, 108px);
+  }
+  .switch > button {
+    --height: min(66svh, 600px);
+    position: relative;
+    width: calc(var(--height) * 0.52);
+    height: var(--height);
+    border-radius: calc(var(--height) * 0.26);
+    background: #1c1c1e;
+    cursor: pointer;
+  }
+  .switch[data-off] > button {
+    background: #242427;
+  }
+  .switch > button > span {
+    position: absolute;
+    top: calc(var(--height) * 0.035);
+    left: calc(var(--height) * 0.035);
+    display: grid;
+    place-items: center;
+    width: calc(var(--height) * 0.45);
+    height: calc(var(--height) * 0.45);
+    border-radius: 50%;
+    background: #ffffff;
+    color: #1c1c1e;
+    font-size: calc(var(--height) * 0.12);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.05em;
+    transition:
+      translate 420ms cubic-bezier(0.3, 1.4, 0.5, 1),
+      background 260ms;
+  }
+  .switch[data-off] > button > span {
+    background: #48484c;
+    color: #101012;
+    translate: 0 calc(var(--height) * 0.48);
+  }
+  .switch > button:focus-visible {
+    outline: 4px solid currentColor;
+    outline-offset: 6px;
+  }
+  @media (max-width: 760px) {
+    .switch {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: space-between;
+      justify-items: start;
+    }
+    .switch > button {
+      --height: 320px;
+      justify-self: center;
+    }
+  }
+}

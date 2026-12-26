@@ -1,0 +1,1 @@
+ALTER TABLE "activity" ADD COLUMN "note" text DEFAULT '' NOT NULL;

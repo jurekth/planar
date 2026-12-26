@@ -1,0 +1,82 @@
+@layer components {
+  .landing-hero.wall-hero {
+    grid-template-rows: none;
+    align-content: center;
+    padding-block: var(--space-6) var(--space-10);
+  }
+  /* 53 weeks across, and no taller than leaves room for the words around it. */
+  .wall {
+    display: grid;
+    grid-template-columns: repeat(53, minmax(0, 1fr));
+    width: min(100%, (100svh - 320px) * 53 / 15);
+    mask-image:
+      linear-gradient(transparent, black 26%, black 74%, transparent),
+      linear-gradient(
+        to right,
+        transparent,
+        black 2.5%,
+        black 97.5%,
+        transparent
+      );
+    mask-composite: intersect;
+  }
+  .wall > div {
+    display: contents;
+  }
+  .wall .activity-dot {
+    --dot: 100%;
+    border: 1.5px solid transparent;
+    border-radius: 26%;
+    background-clip: padding-box;
+    transition: background-color 1600ms var(--ease-out);
+  }
+  .wall .activity-dot:not([data-level="0"]) {
+    animation: wall-fill 700ms calc(200ms + var(--x) * 26ms) var(--ease-glide)
+      backwards;
+  }
+  /* Lights up under the pointer and fades behind it. */
+  .wall .activity-dot:is(:hover, :hover + *, :has(+ :hover)) {
+    background-color: color-mix(in oklab, var(--grid) 55%, var(--background));
+    transition-duration: 0s;
+  }
+  .wall .activity-dot:hover {
+    background-color: var(--grid);
+  }
+  @keyframes wall-fill {
+    from {
+      background-color: color-mix(
+        in oklab,
+        var(--accent) 55%,
+        var(--background)
+      );
+      scale: 0.3;
+    }
+  }
+  /* The room between the words is for when they are stacked. */
+  @media (min-width: 761px) {
+    .wall > :first-child > :is(:nth-child(-n + 5), :nth-last-child(-n + 5)) {
+      display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .wall {
+      grid-template-columns: minmax(0, 1fr);
+      width: 100%;
+      mask-image: linear-gradient(
+        transparent,
+        black 12%,
+        black 88%,
+        transparent
+      );
+    }
+    .wall > div {
+      display: grid;
+      grid-template-columns: repeat(31, minmax(0, 1fr));
+    }
+    .wall > :last-child > :last-child,
+    .wall > :first-child .activity-dot:nth-last-child(-n + 3),
+    .wall > :last-child .activity-dot:nth-child(-n + 3) {
+      display: none;
+    }
+  }
+}

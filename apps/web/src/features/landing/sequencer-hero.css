@@ -1,0 +1,95 @@
+@layer components {
+  .sequencer-hero {
+    display: grid;
+    grid-template-rows: auto minmax(360px, 1fr);
+    gap: clamp(var(--space-6), 5svh, var(--space-12));
+    height: calc(100svh - 60px);
+    min-height: 620px;
+    padding: clamp(var(--space-5), 5svh, var(--space-12))
+      max(var(--page-gutter), (100% - 1240px) / 2) var(--space-10);
+  }
+  .sequencer-hero > .landing-claim {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: end;
+  }
+  .sequencer-hero > .landing-claim > div {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .sequencer-hero .landing-claim p {
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .sequencer {
+    display: grid;
+    gap: clamp(4px, 0.5vw, 8px);
+  }
+  .sequencer > div {
+    display: grid;
+    grid-template-columns: 116px repeat(28, minmax(0, 1fr));
+    gap: clamp(3px, 0.4vw, 6px);
+  }
+  .sequencer > div > span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--weight-medium);
+  }
+  .sequencer > div > span > svg {
+    color: var(--hue);
+  }
+  .sequencer button {
+    position: relative;
+    border-radius: clamp(5px, 0.7vw, 10px);
+    background: color-mix(in oklab, var(--foreground) 6%, transparent);
+    cursor: pointer;
+    transition:
+      background 320ms var(--ease-out),
+      scale 320ms var(--ease-glide);
+  }
+  .sequencer button[data-now] {
+    background: color-mix(in oklab, var(--foreground) 15%, transparent);
+    transition-duration: 0ms;
+  }
+  .sequencer button[data-on] {
+    background: color-mix(
+      in oklab,
+      var(--hue) calc(35% + var(--level) * 65%),
+      var(--background)
+    );
+  }
+  .sequencer button:hover {
+    scale: 1.06;
+  }
+  .sequencer button[data-hit] {
+    z-index: 1;
+    background: light-dark(
+      oklch(from var(--hue) calc(l + 0.06) c h),
+      oklch(from var(--hue) calc(l + 0.08) c h)
+    );
+    scale: 1.12;
+  }
+  @media (max-width: 860px) {
+    .sequencer-hero > .landing-claim {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+    .sequencer-hero {
+      height: auto;
+    }
+    /* Two weeks are wide enough to press. */
+    .sequencer > div {
+      grid-template-columns: 20px repeat(14, minmax(0, 1fr));
+    }
+    .sequencer > div > span > span,
+    .sequencer button:nth-of-type(n + 15) {
+      display: none;
+    }
+    .sequencer button {
+      min-height: 44px;
+    }
+  }
+}

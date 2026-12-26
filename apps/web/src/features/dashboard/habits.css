@@ -1,0 +1,297 @@
+/* The habit list, above the year of the chosen habit. */
+@layer components {
+  /* Today only needs a button from another day. */
+  .habits .dashboard-body {
+    width: min(100%, 1280px);
+    padding-bottom: var(--space-12);
+  }
+  .habits .page-head {
+    margin-bottom: var(--space-6);
+  }
+  .habits .tracker-error {
+    margin-bottom: var(--space-3);
+  }
+  .habit-grid {
+    transition: opacity var(--speed-regular) 200ms;
+  }
+  .habit-grid[inert] {
+    opacity: 0.6;
+  }
+  .habits-archived {
+    margin: var(--space-3) var(--space-5) 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    cursor: pointer;
+  }
+  .habits-archived:hover {
+    color: var(--foreground);
+  }
+
+  .habit-list,
+  .habit-year {
+    table-layout: fixed;
+    width: 100%;
+    border-spacing: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  /* Days share the width left by the names and figures. */
+  .habit-list .activity-dot,
+  .habit-year .activity-dot {
+    width: calc(100% - var(--gap));
+    height: var(--dot);
+    aspect-ratio: auto;
+  }
+  .habit-list {
+    --gap: 4px;
+    --cell: 0;
+    --dot: 24px;
+  }
+  .habit-list thead th {
+    height: 40px;
+    font-weight: var(--weight-normal);
+  }
+  .habit-list thead small {
+    display: block;
+    font-size: var(--text-micro);
+    opacity: 0.7;
+  }
+  .habit-list thead th:first-child {
+    width: 168px;
+  }
+  .habit-list thead th:nth-last-child(2) {
+    width: 84px;
+  }
+  .habit-list thead th:last-child {
+    width: 132px;
+  }
+  .habit-list td:last-child {
+    line-height: 1.25;
+  }
+  .habit-list td:last-child small {
+    display: block;
+    font-size: var(--text-micro);
+  }
+  .habit-tally svg {
+    display: inline;
+    margin-right: 3px;
+    color: var(--hue);
+    vertical-align: -2px;
+  }
+  .habit-list :is(th, td):nth-last-child(-n + 2) {
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .habit-list td:nth-last-child(2) {
+    color: var(--foreground);
+  }
+  .habit-list thead [data-latest] {
+    color: var(--foreground);
+    font-weight: var(--weight-semibold);
+  }
+  .habit-list tbody > tr > * {
+    padding-block: 0;
+    padding-left: 0;
+  }
+  .habit-list tr > :last-child {
+    padding-right: var(--space-2);
+  }
+  .habit-list .heat-cell {
+    height: 36px;
+  }
+  .habit-list .activity-dot {
+    border-radius: 6px;
+  }
+  /* The latest day is the one to fill in. */
+  .habit-list [data-latest] .activity-dot[data-level="0"] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+  .habit-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 30px;
+    margin-right: var(--space-3);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--foreground);
+    font-size: var(--text-small);
+    font-weight: var(--weight-normal);
+  }
+  .habit-name:hover {
+    background: var(--hover-bg);
+  }
+  .habit-name[aria-current] {
+    background: var(--accent);
+    font-weight: var(--weight-medium);
+  }
+  .habit-name[data-drop] {
+    box-shadow: inset 0 1px var(--foreground);
+  }
+  .habit-name span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .habit-name svg {
+    flex: none;
+    color: var(--hue);
+  }
+
+  section.habit-grid {
+    margin-top: var(--space-3);
+    scroll-margin-block: var(--space-4);
+  }
+  section.habit-grid .card-label {
+    font-size: var(--text-regular);
+  }
+  section.habit-grid .card-label svg {
+    color: var(--hue);
+  }
+  .habit-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-10);
+    margin-bottom: var(--space-6);
+  }
+  .habit-figures dt {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .habit-figures dd {
+    font-size: var(--text-title);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .habit-figures span {
+    color: var(--muted-foreground);
+    font-size: var(--text-regular);
+    font-weight: var(--weight-medium);
+    letter-spacing: normal;
+  }
+  .habit-actions {
+    display: flex;
+    /* Lines up by the label, as a lone text button does. */
+    margin-right: calc(-1 * var(--space-2));
+  }
+  .habit-goals {
+    margin: 0 calc(-1 * var(--space-2)) var(--space-6);
+  }
+  .habit-goals button {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(60px, 240px) 1fr;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    width: 100%;
+    min-height: 36px;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-small);
+    text-align: left;
+    cursor: pointer;
+  }
+  .habit-goals button:hover {
+    background: var(--hover-bg);
+  }
+  .habit-goals strong {
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .habit-goals small {
+    margin-left: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .habits .heat-key {
+    margin: var(--space-4) 0 0;
+  }
+  .habit-year {
+    --gap: 3px;
+    --cell: 0;
+    --dot: 17px;
+  }
+  .habit-year th {
+    padding: 0;
+    /* Labels must not stretch their rows. */
+    line-height: 1;
+    font-weight: var(--weight-normal);
+    text-align: left;
+  }
+  .habit-year thead th {
+    position: relative;
+    height: 20px;
+  }
+  .habit-year thead span {
+    position: absolute;
+    top: 0;
+  }
+  .habit-year tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 40px;
+    background: var(--background);
+  }
+  .habit-year td {
+    padding: 0;
+  }
+  .habit-year .heat-cell {
+    height: 20px;
+  }
+  .habit-year .activity-dot {
+    border-radius: 4px;
+    font-size: 10px;
+  }
+
+  /* Fewer days where they don't fit: two weeks, then one. */
+  @container (max-width: 960px) {
+    .habit-list :is(th, td):nth-child(n + 2):nth-child(-n + 15) {
+      display: none;
+    }
+    .habit-year {
+      min-width: 900px;
+    }
+    .habit-list thead th:first-child {
+      width: 136px;
+    }
+    .habit-list thead th:nth-last-child(2) {
+      width: 64px;
+    }
+    .habit-list thead th:last-child {
+      width: 116px;
+    }
+  }
+  @container (max-width: 600px) {
+    .habit-list :is(th, td):nth-child(n + 2):nth-child(-n + 22),
+    .habit-list :is(th, td):nth-last-child(-n + 2) {
+      display: none;
+    }
+    .habit-list thead th:first-child {
+      width: 40%;
+    }
+    .habit-list .heat-cell {
+      height: 40px;
+    }
+    .habit-name {
+      margin-right: var(--space-1);
+      padding-inline: var(--space-1);
+    }
+    .habit-goals button {
+      grid-template-columns: 1fr auto;
+    }
+    .habit-goals .meter {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .habit-figures {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-4);
+    }
+  }
+}

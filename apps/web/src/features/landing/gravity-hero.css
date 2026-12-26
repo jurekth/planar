@@ -1,0 +1,70 @@
+@layer components {
+  .gravity-hero {
+    display: grid;
+    grid-template-rows: auto minmax(320px, 1fr);
+    height: calc(100svh - 60px);
+    min-height: 640px;
+    overflow: clip;
+  }
+  .gravity-hero > .landing-claim {
+    justify-items: center;
+    padding: clamp(var(--space-5), 4svh, var(--space-10)) var(--page-gutter) 0;
+    text-align: center;
+  }
+  /* The balls fall behind the claim, which stays pressable. */
+  .gravity-hero > .landing-claim > * {
+    position: relative;
+    z-index: 1;
+  }
+  .gravity-hero > ul {
+    position: relative;
+  }
+  .gravity-hero li {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    padding: 0.5em;
+    border-radius: 50%;
+    font-weight: var(--weight-semibold);
+    line-height: 1.15;
+    text-align: center;
+    text-wrap: balance;
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
+    will-change: transform;
+  }
+  .gravity-hero li:active {
+    cursor: grabbing;
+  }
+  .gravity-hero li > svg {
+    width: 1.5em;
+    height: 1.5em;
+    margin-bottom: 0.4em;
+  }
+  .gravity-hero li > strong {
+    white-space: nowrap;
+    font-size: 1.35em;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Too small for words, which are read out and shown on hover. */
+  .gravity-hero li[data-small] > svg {
+    width: 45%;
+    height: 45%;
+    margin: 0;
+    grid-area: 1 / 1;
+  }
+  .gravity-hero li[data-small] {
+    place-content: stretch;
+    place-items: center;
+  }
+  .gravity-hero li[data-small] > :not(svg) {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}

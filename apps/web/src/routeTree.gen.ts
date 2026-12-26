@@ -9,34 +9,642 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as R1RouteImport } from './routes/1'
+import { Route as R10RouteImport } from './routes/10'
+import { Route as R11RouteImport } from './routes/11'
+import { Route as R12RouteImport } from './routes/12'
+import { Route as R13RouteImport } from './routes/13'
+import { Route as R14RouteImport } from './routes/14'
+import { Route as R15RouteImport } from './routes/15'
+import { Route as R16RouteImport } from './routes/16'
+import { Route as R17RouteImport } from './routes/17'
+import { Route as R18RouteImport } from './routes/18'
+import { Route as R19RouteImport } from './routes/19'
+import { Route as R2RouteImport } from './routes/2'
+import { Route as R20RouteImport } from './routes/20'
+import { Route as R21RouteImport } from './routes/21'
+import { Route as R22RouteImport } from './routes/22'
+import { Route as R23RouteImport } from './routes/23'
+import { Route as R24RouteImport } from './routes/24'
+import { Route as R25RouteImport } from './routes/25'
+import { Route as R26RouteImport } from './routes/26'
+import { Route as R27RouteImport } from './routes/27'
+import { Route as R28RouteImport } from './routes/28'
+import { Route as R29RouteImport } from './routes/29'
+import { Route as R3RouteImport } from './routes/3'
+import { Route as R30RouteImport } from './routes/30'
+import { Route as R31RouteImport } from './routes/31'
+import { Route as R32RouteImport } from './routes/32'
+import { Route as R33RouteImport } from './routes/33'
+import { Route as R34RouteImport } from './routes/34'
+import { Route as R35RouteImport } from './routes/35'
+import { Route as R36RouteImport } from './routes/36'
+import { Route as R37RouteImport } from './routes/37'
+import { Route as R38RouteImport } from './routes/38'
+import { Route as R39RouteImport } from './routes/39'
+import { Route as R4RouteImport } from './routes/4'
+import { Route as R40RouteImport } from './routes/40'
+import { Route as R41RouteImport } from './routes/41'
+import { Route as R42RouteImport } from './routes/42'
+import { Route as R43RouteImport } from './routes/43'
+import { Route as R44RouteImport } from './routes/44'
+import { Route as R45RouteImport } from './routes/45'
+import { Route as R46RouteImport } from './routes/46'
+import { Route as R47RouteImport } from './routes/47'
+import { Route as R48RouteImport } from './routes/48'
+import { Route as R49RouteImport } from './routes/49'
+import { Route as R5RouteImport } from './routes/5'
+import { Route as R50RouteImport } from './routes/50'
+import { Route as R51RouteImport } from './routes/51'
+import { Route as R52RouteImport } from './routes/52'
+import { Route as R53RouteImport } from './routes/53'
+import { Route as R54RouteImport } from './routes/54'
+import { Route as R55RouteImport } from './routes/55'
+import { Route as R56RouteImport } from './routes/56'
+import { Route as R57RouteImport } from './routes/57'
+import { Route as R58RouteImport } from './routes/58'
+import { Route as R59RouteImport } from './routes/59'
+import { Route as R6RouteImport } from './routes/6'
+import { Route as R60RouteImport } from './routes/60'
+import { Route as R61RouteImport } from './routes/61'
+import { Route as R62RouteImport } from './routes/62'
+import { Route as R63RouteImport } from './routes/63'
+import { Route as R64RouteImport } from './routes/64'
+import { Route as R65RouteImport } from './routes/65'
+import { Route as R66RouteImport } from './routes/66'
+import { Route as R67RouteImport } from './routes/67'
+import { Route as R68RouteImport } from './routes/68'
+import { Route as R69RouteImport } from './routes/69'
+import { Route as R7RouteImport } from './routes/7'
+import { Route as R70RouteImport } from './routes/70'
+import { Route as R71RouteImport } from './routes/71'
+import { Route as R72RouteImport } from './routes/72'
+import { Route as R73RouteImport } from './routes/73'
+import { Route as R74RouteImport } from './routes/74'
+import { Route as R75RouteImport } from './routes/75'
+import { Route as R76RouteImport } from './routes/76'
+import { Route as R77RouteImport } from './routes/77'
+import { Route as R78RouteImport } from './routes/78'
+import { Route as R79RouteImport } from './routes/79'
+import { Route as R8RouteImport } from './routes/8'
+import { Route as R80RouteImport } from './routes/80'
+import { Route as R81RouteImport } from './routes/81'
+import { Route as R82RouteImport } from './routes/82'
+import { Route as R83RouteImport } from './routes/83'
+import { Route as R84RouteImport } from './routes/84'
+import { Route as R85RouteImport } from './routes/85'
+import { Route as R86RouteImport } from './routes/86'
+import { Route as R87RouteImport } from './routes/87'
+import { Route as R88RouteImport } from './routes/88'
+import { Route as R89RouteImport } from './routes/89'
+import { Route as R9RouteImport } from './routes/9'
+import { Route as R90RouteImport } from './routes/90'
+import { Route as R91RouteImport } from './routes/91'
+import { Route as R92RouteImport } from './routes/92'
+import { Route as R93RouteImport } from './routes/93'
+import { Route as R94RouteImport } from './routes/94'
+import { Route as R95RouteImport } from './routes/95'
+import { Route as R96RouteImport } from './routes/96'
+import { Route as R97RouteImport } from './routes/97'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as ChangelogRouteImport } from './routes/changelog'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as FaqRouteImport } from './routes/faq'
+import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated.index'
-import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated.activity'
-import { Route as AuthenticatedAgentsRouteImport } from './routes/_authenticated.agents'
-import { Route as AuthenticatedAttentionRouteImport } from './routes/_authenticated.attention'
-import { Route as AuthenticatedCicdRouteImport } from './routes/_authenticated.cicd'
-import { Route as AuthenticatedDesignSystemRouteImport } from './routes/_authenticated.design-system'
-import { Route as AuthenticatedIssuesRouteImport } from './routes/_authenticated.issues'
-import { Route as AuthenticatedMyIssuesRouteImport } from './routes/_authenticated.my-issues'
+import { Route as MobileRouteImport } from './routes/mobile'
+import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated.calendar'
+import { Route as AuthenticatedClinicalRouteImport } from './routes/_authenticated.clinical'
+import { Route as AuthenticatedConnectionsRouteImport } from './routes/_authenticated.connections'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
+import { Route as AuthenticatedGoalsRouteImport } from './routes/_authenticated.goals'
+import { Route as AuthenticatedHabitsRouteImport } from './routes/_authenticated.habits'
+import { Route as AuthenticatedHealthRouteImport } from './routes/_authenticated.health'
+import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated.insights'
+import { Route as AuthenticatedMealsRouteImport } from './routes/_authenticated.meals'
+import { Route as AuthenticatedPeopleRouteImport } from './routes/_authenticated.people'
 import { Route as AuthenticatedPreferencesRouteImport } from './routes/_authenticated.preferences'
-import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated.projects'
-import { Route as AuthenticatedRepositoriesRouteImport } from './routes/_authenticated.repositories'
-import { Route as AuthenticatedRunsRouteImport } from './routes/_authenticated.runs'
-import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
-import { Route as AuthenticatedTriggersRouteImport } from './routes/_authenticated.triggers'
-import { Route as AuthenticatedWorkflowsRouteImport } from './routes/_authenticated.workflows'
-import { Route as AuthenticatedCicdPipelineIdRouteImport } from './routes/_authenticated.cicd_.$pipelineId'
-import { Route as AuthenticatedCicdEnvironmentsRouteImport } from './routes/_authenticated.cicd_.environments'
-import { Route as AuthenticatedIssueIssueIdRouteImport } from './routes/_authenticated.issue.$issueId'
-import { Route as AuthenticatedProjectsProjectIdRouteImport } from './routes/_authenticated.projects_.$projectId'
-import { Route as AuthenticatedRepositoryRepoIdRouteImport } from './routes/_authenticated.repository.$repoId'
-import { Route as AuthenticatedRunsRunIdRouteImport } from './routes/_authenticated.runs_.$runId'
-import { Route as AuthenticatedSettingsSectionRouteImport } from './routes/_authenticated.settings_.$section'
-import { Route as AuthenticatedWorkflowsWorkflowIdRouteImport } from './routes/_authenticated.workflows_.$workflowId'
+import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated.review'
+import { Route as AuthenticatedSleepRouteImport } from './routes/_authenticated.sleep'
+import { Route as AuthenticatedTodoRouteImport } from './routes/_authenticated.todo'
+import { Route as AuthenticatedWorkoutsRouteImport } from './routes/_authenticated.workouts'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R1Route = R1RouteImport.update({
+  id: '/1',
+  path: '/1',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R10Route = R10RouteImport.update({
+  id: '/10',
+  path: '/10',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R11Route = R11RouteImport.update({
+  id: '/11',
+  path: '/11',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R12Route = R12RouteImport.update({
+  id: '/12',
+  path: '/12',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R13Route = R13RouteImport.update({
+  id: '/13',
+  path: '/13',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R14Route = R14RouteImport.update({
+  id: '/14',
+  path: '/14',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R15Route = R15RouteImport.update({
+  id: '/15',
+  path: '/15',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R16Route = R16RouteImport.update({
+  id: '/16',
+  path: '/16',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R17Route = R17RouteImport.update({
+  id: '/17',
+  path: '/17',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R18Route = R18RouteImport.update({
+  id: '/18',
+  path: '/18',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R19Route = R19RouteImport.update({
+  id: '/19',
+  path: '/19',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R2Route = R2RouteImport.update({
+  id: '/2',
+  path: '/2',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R20Route = R20RouteImport.update({
+  id: '/20',
+  path: '/20',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R21Route = R21RouteImport.update({
+  id: '/21',
+  path: '/21',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R22Route = R22RouteImport.update({
+  id: '/22',
+  path: '/22',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R23Route = R23RouteImport.update({
+  id: '/23',
+  path: '/23',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R24Route = R24RouteImport.update({
+  id: '/24',
+  path: '/24',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R25Route = R25RouteImport.update({
+  id: '/25',
+  path: '/25',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R26Route = R26RouteImport.update({
+  id: '/26',
+  path: '/26',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R27Route = R27RouteImport.update({
+  id: '/27',
+  path: '/27',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R28Route = R28RouteImport.update({
+  id: '/28',
+  path: '/28',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R29Route = R29RouteImport.update({
+  id: '/29',
+  path: '/29',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R3Route = R3RouteImport.update({
+  id: '/3',
+  path: '/3',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R30Route = R30RouteImport.update({
+  id: '/30',
+  path: '/30',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R31Route = R31RouteImport.update({
+  id: '/31',
+  path: '/31',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R32Route = R32RouteImport.update({
+  id: '/32',
+  path: '/32',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R33Route = R33RouteImport.update({
+  id: '/33',
+  path: '/33',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R34Route = R34RouteImport.update({
+  id: '/34',
+  path: '/34',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R35Route = R35RouteImport.update({
+  id: '/35',
+  path: '/35',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R36Route = R36RouteImport.update({
+  id: '/36',
+  path: '/36',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R37Route = R37RouteImport.update({
+  id: '/37',
+  path: '/37',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R38Route = R38RouteImport.update({
+  id: '/38',
+  path: '/38',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R39Route = R39RouteImport.update({
+  id: '/39',
+  path: '/39',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R4Route = R4RouteImport.update({
+  id: '/4',
+  path: '/4',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R40Route = R40RouteImport.update({
+  id: '/40',
+  path: '/40',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R41Route = R41RouteImport.update({
+  id: '/41',
+  path: '/41',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R42Route = R42RouteImport.update({
+  id: '/42',
+  path: '/42',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R43Route = R43RouteImport.update({
+  id: '/43',
+  path: '/43',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R44Route = R44RouteImport.update({
+  id: '/44',
+  path: '/44',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R45Route = R45RouteImport.update({
+  id: '/45',
+  path: '/45',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R46Route = R46RouteImport.update({
+  id: '/46',
+  path: '/46',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R47Route = R47RouteImport.update({
+  id: '/47',
+  path: '/47',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R48Route = R48RouteImport.update({
+  id: '/48',
+  path: '/48',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R49Route = R49RouteImport.update({
+  id: '/49',
+  path: '/49',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R5Route = R5RouteImport.update({
+  id: '/5',
+  path: '/5',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R50Route = R50RouteImport.update({
+  id: '/50',
+  path: '/50',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R51Route = R51RouteImport.update({
+  id: '/51',
+  path: '/51',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R52Route = R52RouteImport.update({
+  id: '/52',
+  path: '/52',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R53Route = R53RouteImport.update({
+  id: '/53',
+  path: '/53',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R54Route = R54RouteImport.update({
+  id: '/54',
+  path: '/54',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R55Route = R55RouteImport.update({
+  id: '/55',
+  path: '/55',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R56Route = R56RouteImport.update({
+  id: '/56',
+  path: '/56',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R57Route = R57RouteImport.update({
+  id: '/57',
+  path: '/57',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R58Route = R58RouteImport.update({
+  id: '/58',
+  path: '/58',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R59Route = R59RouteImport.update({
+  id: '/59',
+  path: '/59',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R6Route = R6RouteImport.update({
+  id: '/6',
+  path: '/6',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R60Route = R60RouteImport.update({
+  id: '/60',
+  path: '/60',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R61Route = R61RouteImport.update({
+  id: '/61',
+  path: '/61',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R62Route = R62RouteImport.update({
+  id: '/62',
+  path: '/62',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R63Route = R63RouteImport.update({
+  id: '/63',
+  path: '/63',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R64Route = R64RouteImport.update({
+  id: '/64',
+  path: '/64',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R65Route = R65RouteImport.update({
+  id: '/65',
+  path: '/65',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R66Route = R66RouteImport.update({
+  id: '/66',
+  path: '/66',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R67Route = R67RouteImport.update({
+  id: '/67',
+  path: '/67',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R68Route = R68RouteImport.update({
+  id: '/68',
+  path: '/68',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R69Route = R69RouteImport.update({
+  id: '/69',
+  path: '/69',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R7Route = R7RouteImport.update({
+  id: '/7',
+  path: '/7',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R70Route = R70RouteImport.update({
+  id: '/70',
+  path: '/70',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R71Route = R71RouteImport.update({
+  id: '/71',
+  path: '/71',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R72Route = R72RouteImport.update({
+  id: '/72',
+  path: '/72',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R73Route = R73RouteImport.update({
+  id: '/73',
+  path: '/73',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R74Route = R74RouteImport.update({
+  id: '/74',
+  path: '/74',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R75Route = R75RouteImport.update({
+  id: '/75',
+  path: '/75',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R76Route = R76RouteImport.update({
+  id: '/76',
+  path: '/76',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R77Route = R77RouteImport.update({
+  id: '/77',
+  path: '/77',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R78Route = R78RouteImport.update({
+  id: '/78',
+  path: '/78',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R79Route = R79RouteImport.update({
+  id: '/79',
+  path: '/79',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R8Route = R8RouteImport.update({
+  id: '/8',
+  path: '/8',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R80Route = R80RouteImport.update({
+  id: '/80',
+  path: '/80',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R81Route = R81RouteImport.update({
+  id: '/81',
+  path: '/81',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R82Route = R82RouteImport.update({
+  id: '/82',
+  path: '/82',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R83Route = R83RouteImport.update({
+  id: '/83',
+  path: '/83',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R84Route = R84RouteImport.update({
+  id: '/84',
+  path: '/84',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R85Route = R85RouteImport.update({
+  id: '/85',
+  path: '/85',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R86Route = R86RouteImport.update({
+  id: '/86',
+  path: '/86',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R87Route = R87RouteImport.update({
+  id: '/87',
+  path: '/87',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R88Route = R88RouteImport.update({
+  id: '/88',
+  path: '/88',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R89Route = R89RouteImport.update({
+  id: '/89',
+  path: '/89',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R9Route = R9RouteImport.update({
+  id: '/9',
+  path: '/9',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R90Route = R90RouteImport.update({
+  id: '/90',
+  path: '/90',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R91Route = R91RouteImport.update({
+  id: '/91',
+  path: '/91',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R92Route = R92RouteImport.update({
+  id: '/92',
+  path: '/92',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R93Route = R93RouteImport.update({
+  id: '/93',
+  path: '/93',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R94Route = R94RouteImport.update({
+  id: '/94',
+  path: '/94',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R95Route = R95RouteImport.update({
+  id: '/95',
+  path: '/95',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R96Route = R96RouteImport.update({
+  id: '/96',
+  path: '/96',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R97Route = R97RouteImport.update({
+  id: '/97',
+  path: '/97',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChangelogRoute = ChangelogRouteImport.update({
+  id: '/changelog',
+  path: '/changelog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeaturesRoute = FeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -44,45 +652,75 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const MobileRoute = MobileRouteImport.update({
+  id: '/mobile',
+  path: '/mobile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedActivityRoute = AuthenticatedActivityRouteImport.update({
-  id: '/activity',
-  path: '/activity',
+const AuthenticatedClinicalRoute = AuthenticatedClinicalRouteImport.update({
+  id: '/clinical',
+  path: '/clinical',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAgentsRoute = AuthenticatedAgentsRouteImport.update({
-  id: '/agents',
-  path: '/agents',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedAttentionRoute = AuthenticatedAttentionRouteImport.update({
-  id: '/attention',
-  path: '/attention',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedCicdRoute = AuthenticatedCicdRouteImport.update({
-  id: '/cicd',
-  path: '/cicd',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedDesignSystemRoute =
-  AuthenticatedDesignSystemRouteImport.update({
-    id: '/design-system',
-    path: '/design-system',
+const AuthenticatedConnectionsRoute =
+  AuthenticatedConnectionsRouteImport.update({
+    id: '/connections',
+    path: '/connections',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedIssuesRoute = AuthenticatedIssuesRouteImport.update({
-  id: '/issues',
-  path: '/issues',
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedMyIssuesRoute = AuthenticatedMyIssuesRouteImport.update({
-  id: '/my-issues',
-  path: '/my-issues',
+const AuthenticatedGoalsRoute = AuthenticatedGoalsRouteImport.update({
+  id: '/goals',
+  path: '/goals',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedHabitsRoute = AuthenticatedHabitsRouteImport.update({
+  id: '/habits',
+  path: '/habits',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedHealthRoute = AuthenticatedHealthRouteImport.update({
+  id: '/health',
+  path: '/health',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedInsightsRoute = AuthenticatedInsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMealsRoute = AuthenticatedMealsRouteImport.update({
+  id: '/meals',
+  path: '/meals',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPeopleRoute = AuthenticatedPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedPreferencesRoute =
@@ -91,259 +729,1609 @@ const AuthenticatedPreferencesRoute =
     path: '/preferences',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
-  id: '/projects',
-  path: '/projects',
+const AuthenticatedReviewRoute = AuthenticatedReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedRepositoriesRoute =
-  AuthenticatedRepositoriesRouteImport.update({
-    id: '/repositories',
-    path: '/repositories',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedRunsRoute = AuthenticatedRunsRouteImport.update({
-  id: '/runs',
-  path: '/runs',
+const AuthenticatedSleepRoute = AuthenticatedSleepRouteImport.update({
+  id: '/sleep',
+  path: '/sleep',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
+const AuthenticatedTodoRoute = AuthenticatedTodoRouteImport.update({
+  id: '/todo',
+  path: '/todo',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedTriggersRoute = AuthenticatedTriggersRouteImport.update({
-  id: '/triggers',
-  path: '/triggers',
+const AuthenticatedWorkoutsRoute = AuthenticatedWorkoutsRouteImport.update({
+  id: '/workouts',
+  path: '/workouts',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedWorkflowsRoute = AuthenticatedWorkflowsRouteImport.update({
-  id: '/workflows',
-  path: '/workflows',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedCicdPipelineIdRoute =
-  AuthenticatedCicdPipelineIdRouteImport.update({
-    id: '/cicd_/$pipelineId',
-    path: '/cicd/$pipelineId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedCicdEnvironmentsRoute =
-  AuthenticatedCicdEnvironmentsRouteImport.update({
-    id: '/cicd_/environments',
-    path: '/cicd/environments',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedIssueIssueIdRoute =
-  AuthenticatedIssueIssueIdRouteImport.update({
-    id: '/issue/$issueId',
-    path: '/issue/$issueId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProjectsProjectIdRoute =
-  AuthenticatedProjectsProjectIdRouteImport.update({
-    id: '/projects_/$projectId',
-    path: '/projects/$projectId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedRepositoryRepoIdRoute =
-  AuthenticatedRepositoryRepoIdRouteImport.update({
-    id: '/repository/$repoId',
-    path: '/repository/$repoId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedRunsRunIdRoute = AuthenticatedRunsRunIdRouteImport.update({
-  id: '/runs_/$runId',
-  path: '/runs/$runId',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedSettingsSectionRoute =
-  AuthenticatedSettingsSectionRouteImport.update({
-    id: '/settings_/$section',
-    path: '/settings/$section',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedWorkflowsWorkflowIdRoute =
-  AuthenticatedWorkflowsWorkflowIdRouteImport.update({
-    id: '/workflows_/$workflowId',
-    path: '/workflows/$workflowId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthenticatedIndexRoute
+  '/': typeof IndexRoute
+  '/1': typeof R1Route
+  '/10': typeof R10Route
+  '/11': typeof R11Route
+  '/12': typeof R12Route
+  '/13': typeof R13Route
+  '/14': typeof R14Route
+  '/15': typeof R15Route
+  '/16': typeof R16Route
+  '/17': typeof R17Route
+  '/18': typeof R18Route
+  '/19': typeof R19Route
+  '/2': typeof R2Route
+  '/20': typeof R20Route
+  '/21': typeof R21Route
+  '/22': typeof R22Route
+  '/23': typeof R23Route
+  '/24': typeof R24Route
+  '/25': typeof R25Route
+  '/26': typeof R26Route
+  '/27': typeof R27Route
+  '/28': typeof R28Route
+  '/29': typeof R29Route
+  '/3': typeof R3Route
+  '/30': typeof R30Route
+  '/31': typeof R31Route
+  '/32': typeof R32Route
+  '/33': typeof R33Route
+  '/34': typeof R34Route
+  '/35': typeof R35Route
+  '/36': typeof R36Route
+  '/37': typeof R37Route
+  '/38': typeof R38Route
+  '/39': typeof R39Route
+  '/4': typeof R4Route
+  '/40': typeof R40Route
+  '/41': typeof R41Route
+  '/42': typeof R42Route
+  '/43': typeof R43Route
+  '/44': typeof R44Route
+  '/45': typeof R45Route
+  '/46': typeof R46Route
+  '/47': typeof R47Route
+  '/48': typeof R48Route
+  '/49': typeof R49Route
+  '/5': typeof R5Route
+  '/50': typeof R50Route
+  '/51': typeof R51Route
+  '/52': typeof R52Route
+  '/53': typeof R53Route
+  '/54': typeof R54Route
+  '/55': typeof R55Route
+  '/56': typeof R56Route
+  '/57': typeof R57Route
+  '/58': typeof R58Route
+  '/59': typeof R59Route
+  '/6': typeof R6Route
+  '/60': typeof R60Route
+  '/61': typeof R61Route
+  '/62': typeof R62Route
+  '/63': typeof R63Route
+  '/64': typeof R64Route
+  '/65': typeof R65Route
+  '/66': typeof R66Route
+  '/67': typeof R67Route
+  '/68': typeof R68Route
+  '/69': typeof R69Route
+  '/7': typeof R7Route
+  '/70': typeof R70Route
+  '/71': typeof R71Route
+  '/72': typeof R72Route
+  '/73': typeof R73Route
+  '/74': typeof R74Route
+  '/75': typeof R75Route
+  '/76': typeof R76Route
+  '/77': typeof R77Route
+  '/78': typeof R78Route
+  '/79': typeof R79Route
+  '/8': typeof R8Route
+  '/80': typeof R80Route
+  '/81': typeof R81Route
+  '/82': typeof R82Route
+  '/83': typeof R83Route
+  '/84': typeof R84Route
+  '/85': typeof R85Route
+  '/86': typeof R86Route
+  '/87': typeof R87Route
+  '/88': typeof R88Route
+  '/89': typeof R89Route
+  '/9': typeof R9Route
+  '/90': typeof R90Route
+  '/91': typeof R91Route
+  '/92': typeof R92Route
+  '/93': typeof R93Route
+  '/94': typeof R94Route
+  '/95': typeof R95Route
+  '/96': typeof R96Route
+  '/97': typeof R97Route
+  '/changelog': typeof ChangelogRoute
+  '/contact': typeof ContactRoute
+  '/faq': typeof FaqRoute
+  '/features': typeof FeaturesRoute
   '/login': typeof LoginRoute
-  '/activity': typeof AuthenticatedActivityRoute
-  '/agents': typeof AuthenticatedAgentsRoute
-  '/attention': typeof AuthenticatedAttentionRoute
-  '/cicd': typeof AuthenticatedCicdRoute
-  '/design-system': typeof AuthenticatedDesignSystemRoute
-  '/issues': typeof AuthenticatedIssuesRoute
-  '/my-issues': typeof AuthenticatedMyIssuesRoute
+  '/mobile': typeof MobileRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/calendar': typeof AuthenticatedCalendarRoute
+  '/clinical': typeof AuthenticatedClinicalRoute
+  '/connections': typeof AuthenticatedConnectionsRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/goals': typeof AuthenticatedGoalsRoute
+  '/habits': typeof AuthenticatedHabitsRoute
+  '/health': typeof AuthenticatedHealthRoute
+  '/insights': typeof AuthenticatedInsightsRoute
+  '/meals': typeof AuthenticatedMealsRoute
+  '/people': typeof AuthenticatedPeopleRoute
   '/preferences': typeof AuthenticatedPreferencesRoute
-  '/projects': typeof AuthenticatedProjectsRoute
-  '/repositories': typeof AuthenticatedRepositoriesRoute
-  '/runs': typeof AuthenticatedRunsRoute
-  '/settings': typeof AuthenticatedSettingsRoute
-  '/triggers': typeof AuthenticatedTriggersRoute
-  '/workflows': typeof AuthenticatedWorkflowsRoute
-  '/cicd/$pipelineId': typeof AuthenticatedCicdPipelineIdRoute
-  '/cicd/environments': typeof AuthenticatedCicdEnvironmentsRoute
-  '/issue/$issueId': typeof AuthenticatedIssueIssueIdRoute
-  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
-  '/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
-  '/runs/$runId': typeof AuthenticatedRunsRunIdRoute
-  '/settings/$section': typeof AuthenticatedSettingsSectionRoute
-  '/workflows/$workflowId': typeof AuthenticatedWorkflowsWorkflowIdRoute
+  '/review': typeof AuthenticatedReviewRoute
+  '/sleep': typeof AuthenticatedSleepRoute
+  '/todo': typeof AuthenticatedTodoRoute
+  '/workouts': typeof AuthenticatedWorkoutsRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/1': typeof R1Route
+  '/10': typeof R10Route
+  '/11': typeof R11Route
+  '/12': typeof R12Route
+  '/13': typeof R13Route
+  '/14': typeof R14Route
+  '/15': typeof R15Route
+  '/16': typeof R16Route
+  '/17': typeof R17Route
+  '/18': typeof R18Route
+  '/19': typeof R19Route
+  '/2': typeof R2Route
+  '/20': typeof R20Route
+  '/21': typeof R21Route
+  '/22': typeof R22Route
+  '/23': typeof R23Route
+  '/24': typeof R24Route
+  '/25': typeof R25Route
+  '/26': typeof R26Route
+  '/27': typeof R27Route
+  '/28': typeof R28Route
+  '/29': typeof R29Route
+  '/3': typeof R3Route
+  '/30': typeof R30Route
+  '/31': typeof R31Route
+  '/32': typeof R32Route
+  '/33': typeof R33Route
+  '/34': typeof R34Route
+  '/35': typeof R35Route
+  '/36': typeof R36Route
+  '/37': typeof R37Route
+  '/38': typeof R38Route
+  '/39': typeof R39Route
+  '/4': typeof R4Route
+  '/40': typeof R40Route
+  '/41': typeof R41Route
+  '/42': typeof R42Route
+  '/43': typeof R43Route
+  '/44': typeof R44Route
+  '/45': typeof R45Route
+  '/46': typeof R46Route
+  '/47': typeof R47Route
+  '/48': typeof R48Route
+  '/49': typeof R49Route
+  '/5': typeof R5Route
+  '/50': typeof R50Route
+  '/51': typeof R51Route
+  '/52': typeof R52Route
+  '/53': typeof R53Route
+  '/54': typeof R54Route
+  '/55': typeof R55Route
+  '/56': typeof R56Route
+  '/57': typeof R57Route
+  '/58': typeof R58Route
+  '/59': typeof R59Route
+  '/6': typeof R6Route
+  '/60': typeof R60Route
+  '/61': typeof R61Route
+  '/62': typeof R62Route
+  '/63': typeof R63Route
+  '/64': typeof R64Route
+  '/65': typeof R65Route
+  '/66': typeof R66Route
+  '/67': typeof R67Route
+  '/68': typeof R68Route
+  '/69': typeof R69Route
+  '/7': typeof R7Route
+  '/70': typeof R70Route
+  '/71': typeof R71Route
+  '/72': typeof R72Route
+  '/73': typeof R73Route
+  '/74': typeof R74Route
+  '/75': typeof R75Route
+  '/76': typeof R76Route
+  '/77': typeof R77Route
+  '/78': typeof R78Route
+  '/79': typeof R79Route
+  '/8': typeof R8Route
+  '/80': typeof R80Route
+  '/81': typeof R81Route
+  '/82': typeof R82Route
+  '/83': typeof R83Route
+  '/84': typeof R84Route
+  '/85': typeof R85Route
+  '/86': typeof R86Route
+  '/87': typeof R87Route
+  '/88': typeof R88Route
+  '/89': typeof R89Route
+  '/9': typeof R9Route
+  '/90': typeof R90Route
+  '/91': typeof R91Route
+  '/92': typeof R92Route
+  '/93': typeof R93Route
+  '/94': typeof R94Route
+  '/95': typeof R95Route
+  '/96': typeof R96Route
+  '/97': typeof R97Route
+  '/changelog': typeof ChangelogRoute
+  '/contact': typeof ContactRoute
+  '/faq': typeof FaqRoute
+  '/features': typeof FeaturesRoute
   '/login': typeof LoginRoute
-  '/activity': typeof AuthenticatedActivityRoute
-  '/agents': typeof AuthenticatedAgentsRoute
-  '/attention': typeof AuthenticatedAttentionRoute
-  '/cicd': typeof AuthenticatedCicdRoute
-  '/design-system': typeof AuthenticatedDesignSystemRoute
-  '/issues': typeof AuthenticatedIssuesRoute
-  '/my-issues': typeof AuthenticatedMyIssuesRoute
+  '/mobile': typeof MobileRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/calendar': typeof AuthenticatedCalendarRoute
+  '/clinical': typeof AuthenticatedClinicalRoute
+  '/connections': typeof AuthenticatedConnectionsRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/goals': typeof AuthenticatedGoalsRoute
+  '/habits': typeof AuthenticatedHabitsRoute
+  '/health': typeof AuthenticatedHealthRoute
+  '/insights': typeof AuthenticatedInsightsRoute
+  '/meals': typeof AuthenticatedMealsRoute
+  '/people': typeof AuthenticatedPeopleRoute
   '/preferences': typeof AuthenticatedPreferencesRoute
-  '/projects': typeof AuthenticatedProjectsRoute
-  '/repositories': typeof AuthenticatedRepositoriesRoute
-  '/runs': typeof AuthenticatedRunsRoute
-  '/settings': typeof AuthenticatedSettingsRoute
-  '/triggers': typeof AuthenticatedTriggersRoute
-  '/workflows': typeof AuthenticatedWorkflowsRoute
-  '/': typeof AuthenticatedIndexRoute
-  '/cicd/$pipelineId': typeof AuthenticatedCicdPipelineIdRoute
-  '/cicd/environments': typeof AuthenticatedCicdEnvironmentsRoute
-  '/issue/$issueId': typeof AuthenticatedIssueIssueIdRoute
-  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
-  '/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
-  '/runs/$runId': typeof AuthenticatedRunsRunIdRoute
-  '/settings/$section': typeof AuthenticatedSettingsSectionRoute
-  '/workflows/$workflowId': typeof AuthenticatedWorkflowsWorkflowIdRoute
+  '/review': typeof AuthenticatedReviewRoute
+  '/sleep': typeof AuthenticatedSleepRoute
+  '/todo': typeof AuthenticatedTodoRoute
+  '/workouts': typeof AuthenticatedWorkoutsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/1': typeof R1Route
+  '/10': typeof R10Route
+  '/11': typeof R11Route
+  '/12': typeof R12Route
+  '/13': typeof R13Route
+  '/14': typeof R14Route
+  '/15': typeof R15Route
+  '/16': typeof R16Route
+  '/17': typeof R17Route
+  '/18': typeof R18Route
+  '/19': typeof R19Route
+  '/2': typeof R2Route
+  '/20': typeof R20Route
+  '/21': typeof R21Route
+  '/22': typeof R22Route
+  '/23': typeof R23Route
+  '/24': typeof R24Route
+  '/25': typeof R25Route
+  '/26': typeof R26Route
+  '/27': typeof R27Route
+  '/28': typeof R28Route
+  '/29': typeof R29Route
+  '/3': typeof R3Route
+  '/30': typeof R30Route
+  '/31': typeof R31Route
+  '/32': typeof R32Route
+  '/33': typeof R33Route
+  '/34': typeof R34Route
+  '/35': typeof R35Route
+  '/36': typeof R36Route
+  '/37': typeof R37Route
+  '/38': typeof R38Route
+  '/39': typeof R39Route
+  '/4': typeof R4Route
+  '/40': typeof R40Route
+  '/41': typeof R41Route
+  '/42': typeof R42Route
+  '/43': typeof R43Route
+  '/44': typeof R44Route
+  '/45': typeof R45Route
+  '/46': typeof R46Route
+  '/47': typeof R47Route
+  '/48': typeof R48Route
+  '/49': typeof R49Route
+  '/5': typeof R5Route
+  '/50': typeof R50Route
+  '/51': typeof R51Route
+  '/52': typeof R52Route
+  '/53': typeof R53Route
+  '/54': typeof R54Route
+  '/55': typeof R55Route
+  '/56': typeof R56Route
+  '/57': typeof R57Route
+  '/58': typeof R58Route
+  '/59': typeof R59Route
+  '/6': typeof R6Route
+  '/60': typeof R60Route
+  '/61': typeof R61Route
+  '/62': typeof R62Route
+  '/63': typeof R63Route
+  '/64': typeof R64Route
+  '/65': typeof R65Route
+  '/66': typeof R66Route
+  '/67': typeof R67Route
+  '/68': typeof R68Route
+  '/69': typeof R69Route
+  '/7': typeof R7Route
+  '/70': typeof R70Route
+  '/71': typeof R71Route
+  '/72': typeof R72Route
+  '/73': typeof R73Route
+  '/74': typeof R74Route
+  '/75': typeof R75Route
+  '/76': typeof R76Route
+  '/77': typeof R77Route
+  '/78': typeof R78Route
+  '/79': typeof R79Route
+  '/8': typeof R8Route
+  '/80': typeof R80Route
+  '/81': typeof R81Route
+  '/82': typeof R82Route
+  '/83': typeof R83Route
+  '/84': typeof R84Route
+  '/85': typeof R85Route
+  '/86': typeof R86Route
+  '/87': typeof R87Route
+  '/88': typeof R88Route
+  '/89': typeof R89Route
+  '/9': typeof R9Route
+  '/90': typeof R90Route
+  '/91': typeof R91Route
+  '/92': typeof R92Route
+  '/93': typeof R93Route
+  '/94': typeof R94Route
+  '/95': typeof R95Route
+  '/96': typeof R96Route
+  '/97': typeof R97Route
   '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/changelog': typeof ChangelogRoute
+  '/contact': typeof ContactRoute
+  '/faq': typeof FaqRoute
+  '/features': typeof FeaturesRoute
   '/login': typeof LoginRoute
-  '/_authenticated/activity': typeof AuthenticatedActivityRoute
-  '/_authenticated/agents': typeof AuthenticatedAgentsRoute
-  '/_authenticated/attention': typeof AuthenticatedAttentionRoute
-  '/_authenticated/cicd': typeof AuthenticatedCicdRoute
-  '/_authenticated/design-system': typeof AuthenticatedDesignSystemRoute
-  '/_authenticated/issues': typeof AuthenticatedIssuesRoute
-  '/_authenticated/my-issues': typeof AuthenticatedMyIssuesRoute
+  '/mobile': typeof MobileRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
+  '/_authenticated/clinical': typeof AuthenticatedClinicalRoute
+  '/_authenticated/connections': typeof AuthenticatedConnectionsRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/goals': typeof AuthenticatedGoalsRoute
+  '/_authenticated/habits': typeof AuthenticatedHabitsRoute
+  '/_authenticated/health': typeof AuthenticatedHealthRoute
+  '/_authenticated/insights': typeof AuthenticatedInsightsRoute
+  '/_authenticated/meals': typeof AuthenticatedMealsRoute
+  '/_authenticated/people': typeof AuthenticatedPeopleRoute
   '/_authenticated/preferences': typeof AuthenticatedPreferencesRoute
-  '/_authenticated/projects': typeof AuthenticatedProjectsRoute
-  '/_authenticated/repositories': typeof AuthenticatedRepositoriesRoute
-  '/_authenticated/runs': typeof AuthenticatedRunsRoute
-  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
-  '/_authenticated/triggers': typeof AuthenticatedTriggersRoute
-  '/_authenticated/workflows': typeof AuthenticatedWorkflowsRoute
-  '/_authenticated/': typeof AuthenticatedIndexRoute
-  '/_authenticated/cicd_/$pipelineId': typeof AuthenticatedCicdPipelineIdRoute
-  '/_authenticated/cicd_/environments': typeof AuthenticatedCicdEnvironmentsRoute
-  '/_authenticated/issue/$issueId': typeof AuthenticatedIssueIssueIdRoute
-  '/_authenticated/projects_/$projectId': typeof AuthenticatedProjectsProjectIdRoute
-  '/_authenticated/repository/$repoId': typeof AuthenticatedRepositoryRepoIdRoute
-  '/_authenticated/runs_/$runId': typeof AuthenticatedRunsRunIdRoute
-  '/_authenticated/settings_/$section': typeof AuthenticatedSettingsSectionRoute
-  '/_authenticated/workflows_/$workflowId': typeof AuthenticatedWorkflowsWorkflowIdRoute
+  '/_authenticated/review': typeof AuthenticatedReviewRoute
+  '/_authenticated/sleep': typeof AuthenticatedSleepRoute
+  '/_authenticated/todo': typeof AuthenticatedTodoRoute
+  '/_authenticated/workouts': typeof AuthenticatedWorkoutsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/1'
+    | '/10'
+    | '/11'
+    | '/12'
+    | '/13'
+    | '/14'
+    | '/15'
+    | '/16'
+    | '/17'
+    | '/18'
+    | '/19'
+    | '/2'
+    | '/20'
+    | '/21'
+    | '/22'
+    | '/23'
+    | '/24'
+    | '/25'
+    | '/26'
+    | '/27'
+    | '/28'
+    | '/29'
+    | '/3'
+    | '/30'
+    | '/31'
+    | '/32'
+    | '/33'
+    | '/34'
+    | '/35'
+    | '/36'
+    | '/37'
+    | '/38'
+    | '/39'
+    | '/4'
+    | '/40'
+    | '/41'
+    | '/42'
+    | '/43'
+    | '/44'
+    | '/45'
+    | '/46'
+    | '/47'
+    | '/48'
+    | '/49'
+    | '/5'
+    | '/50'
+    | '/51'
+    | '/52'
+    | '/53'
+    | '/54'
+    | '/55'
+    | '/56'
+    | '/57'
+    | '/58'
+    | '/59'
+    | '/6'
+    | '/60'
+    | '/61'
+    | '/62'
+    | '/63'
+    | '/64'
+    | '/65'
+    | '/66'
+    | '/67'
+    | '/68'
+    | '/69'
+    | '/7'
+    | '/70'
+    | '/71'
+    | '/72'
+    | '/73'
+    | '/74'
+    | '/75'
+    | '/76'
+    | '/77'
+    | '/78'
+    | '/79'
+    | '/8'
+    | '/80'
+    | '/81'
+    | '/82'
+    | '/83'
+    | '/84'
+    | '/85'
+    | '/86'
+    | '/87'
+    | '/88'
+    | '/89'
+    | '/9'
+    | '/90'
+    | '/91'
+    | '/92'
+    | '/93'
+    | '/94'
+    | '/95'
+    | '/96'
+    | '/97'
+    | '/changelog'
+    | '/contact'
+    | '/faq'
+    | '/features'
     | '/login'
-    | '/activity'
-    | '/agents'
-    | '/attention'
-    | '/cicd'
-    | '/design-system'
-    | '/issues'
-    | '/my-issues'
+    | '/mobile'
+    | '/pricing'
+    | '/privacy'
+    | '/terms'
+    | '/calendar'
+    | '/clinical'
+    | '/connections'
+    | '/dashboard'
+    | '/goals'
+    | '/habits'
+    | '/health'
+    | '/insights'
+    | '/meals'
+    | '/people'
     | '/preferences'
-    | '/projects'
-    | '/repositories'
-    | '/runs'
-    | '/settings'
-    | '/triggers'
-    | '/workflows'
-    | '/cicd/$pipelineId'
-    | '/cicd/environments'
-    | '/issue/$issueId'
-    | '/projects/$projectId'
-    | '/repository/$repoId'
-    | '/runs/$runId'
-    | '/settings/$section'
-    | '/workflows/$workflowId'
+    | '/review'
+    | '/sleep'
+    | '/todo'
+    | '/workouts'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/login'
-    | '/activity'
-    | '/agents'
-    | '/attention'
-    | '/cicd'
-    | '/design-system'
-    | '/issues'
-    | '/my-issues'
-    | '/preferences'
-    | '/projects'
-    | '/repositories'
-    | '/runs'
-    | '/settings'
-    | '/triggers'
-    | '/workflows'
     | '/'
-    | '/cicd/$pipelineId'
-    | '/cicd/environments'
-    | '/issue/$issueId'
-    | '/projects/$projectId'
-    | '/repository/$repoId'
-    | '/runs/$runId'
-    | '/settings/$section'
-    | '/workflows/$workflowId'
+    | '/1'
+    | '/10'
+    | '/11'
+    | '/12'
+    | '/13'
+    | '/14'
+    | '/15'
+    | '/16'
+    | '/17'
+    | '/18'
+    | '/19'
+    | '/2'
+    | '/20'
+    | '/21'
+    | '/22'
+    | '/23'
+    | '/24'
+    | '/25'
+    | '/26'
+    | '/27'
+    | '/28'
+    | '/29'
+    | '/3'
+    | '/30'
+    | '/31'
+    | '/32'
+    | '/33'
+    | '/34'
+    | '/35'
+    | '/36'
+    | '/37'
+    | '/38'
+    | '/39'
+    | '/4'
+    | '/40'
+    | '/41'
+    | '/42'
+    | '/43'
+    | '/44'
+    | '/45'
+    | '/46'
+    | '/47'
+    | '/48'
+    | '/49'
+    | '/5'
+    | '/50'
+    | '/51'
+    | '/52'
+    | '/53'
+    | '/54'
+    | '/55'
+    | '/56'
+    | '/57'
+    | '/58'
+    | '/59'
+    | '/6'
+    | '/60'
+    | '/61'
+    | '/62'
+    | '/63'
+    | '/64'
+    | '/65'
+    | '/66'
+    | '/67'
+    | '/68'
+    | '/69'
+    | '/7'
+    | '/70'
+    | '/71'
+    | '/72'
+    | '/73'
+    | '/74'
+    | '/75'
+    | '/76'
+    | '/77'
+    | '/78'
+    | '/79'
+    | '/8'
+    | '/80'
+    | '/81'
+    | '/82'
+    | '/83'
+    | '/84'
+    | '/85'
+    | '/86'
+    | '/87'
+    | '/88'
+    | '/89'
+    | '/9'
+    | '/90'
+    | '/91'
+    | '/92'
+    | '/93'
+    | '/94'
+    | '/95'
+    | '/96'
+    | '/97'
+    | '/changelog'
+    | '/contact'
+    | '/faq'
+    | '/features'
+    | '/login'
+    | '/mobile'
+    | '/pricing'
+    | '/privacy'
+    | '/terms'
+    | '/calendar'
+    | '/clinical'
+    | '/connections'
+    | '/dashboard'
+    | '/goals'
+    | '/habits'
+    | '/health'
+    | '/insights'
+    | '/meals'
+    | '/people'
+    | '/preferences'
+    | '/review'
+    | '/sleep'
+    | '/todo'
+    | '/workouts'
   id:
     | '__root__'
+    | '/'
+    | '/1'
+    | '/10'
+    | '/11'
+    | '/12'
+    | '/13'
+    | '/14'
+    | '/15'
+    | '/16'
+    | '/17'
+    | '/18'
+    | '/19'
+    | '/2'
+    | '/20'
+    | '/21'
+    | '/22'
+    | '/23'
+    | '/24'
+    | '/25'
+    | '/26'
+    | '/27'
+    | '/28'
+    | '/29'
+    | '/3'
+    | '/30'
+    | '/31'
+    | '/32'
+    | '/33'
+    | '/34'
+    | '/35'
+    | '/36'
+    | '/37'
+    | '/38'
+    | '/39'
+    | '/4'
+    | '/40'
+    | '/41'
+    | '/42'
+    | '/43'
+    | '/44'
+    | '/45'
+    | '/46'
+    | '/47'
+    | '/48'
+    | '/49'
+    | '/5'
+    | '/50'
+    | '/51'
+    | '/52'
+    | '/53'
+    | '/54'
+    | '/55'
+    | '/56'
+    | '/57'
+    | '/58'
+    | '/59'
+    | '/6'
+    | '/60'
+    | '/61'
+    | '/62'
+    | '/63'
+    | '/64'
+    | '/65'
+    | '/66'
+    | '/67'
+    | '/68'
+    | '/69'
+    | '/7'
+    | '/70'
+    | '/71'
+    | '/72'
+    | '/73'
+    | '/74'
+    | '/75'
+    | '/76'
+    | '/77'
+    | '/78'
+    | '/79'
+    | '/8'
+    | '/80'
+    | '/81'
+    | '/82'
+    | '/83'
+    | '/84'
+    | '/85'
+    | '/86'
+    | '/87'
+    | '/88'
+    | '/89'
+    | '/9'
+    | '/90'
+    | '/91'
+    | '/92'
+    | '/93'
+    | '/94'
+    | '/95'
+    | '/96'
+    | '/97'
     | '/_authenticated'
+    | '/changelog'
+    | '/contact'
+    | '/faq'
+    | '/features'
     | '/login'
-    | '/_authenticated/activity'
-    | '/_authenticated/agents'
-    | '/_authenticated/attention'
-    | '/_authenticated/cicd'
-    | '/_authenticated/design-system'
-    | '/_authenticated/issues'
-    | '/_authenticated/my-issues'
+    | '/mobile'
+    | '/pricing'
+    | '/privacy'
+    | '/terms'
+    | '/_authenticated/calendar'
+    | '/_authenticated/clinical'
+    | '/_authenticated/connections'
+    | '/_authenticated/dashboard'
+    | '/_authenticated/goals'
+    | '/_authenticated/habits'
+    | '/_authenticated/health'
+    | '/_authenticated/insights'
+    | '/_authenticated/meals'
+    | '/_authenticated/people'
     | '/_authenticated/preferences'
-    | '/_authenticated/projects'
-    | '/_authenticated/repositories'
-    | '/_authenticated/runs'
-    | '/_authenticated/settings'
-    | '/_authenticated/triggers'
-    | '/_authenticated/workflows'
-    | '/_authenticated/'
-    | '/_authenticated/cicd_/$pipelineId'
-    | '/_authenticated/cicd_/environments'
-    | '/_authenticated/issue/$issueId'
-    | '/_authenticated/projects_/$projectId'
-    | '/_authenticated/repository/$repoId'
-    | '/_authenticated/runs_/$runId'
-    | '/_authenticated/settings_/$section'
-    | '/_authenticated/workflows_/$workflowId'
+    | '/_authenticated/review'
+    | '/_authenticated/sleep'
+    | '/_authenticated/todo'
+    | '/_authenticated/workouts'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  R1Route: typeof R1Route
+  R10Route: typeof R10Route
+  R11Route: typeof R11Route
+  R12Route: typeof R12Route
+  R13Route: typeof R13Route
+  R14Route: typeof R14Route
+  R15Route: typeof R15Route
+  R16Route: typeof R16Route
+  R17Route: typeof R17Route
+  R18Route: typeof R18Route
+  R19Route: typeof R19Route
+  R2Route: typeof R2Route
+  R20Route: typeof R20Route
+  R21Route: typeof R21Route
+  R22Route: typeof R22Route
+  R23Route: typeof R23Route
+  R24Route: typeof R24Route
+  R25Route: typeof R25Route
+  R26Route: typeof R26Route
+  R27Route: typeof R27Route
+  R28Route: typeof R28Route
+  R29Route: typeof R29Route
+  R3Route: typeof R3Route
+  R30Route: typeof R30Route
+  R31Route: typeof R31Route
+  R32Route: typeof R32Route
+  R33Route: typeof R33Route
+  R34Route: typeof R34Route
+  R35Route: typeof R35Route
+  R36Route: typeof R36Route
+  R37Route: typeof R37Route
+  R38Route: typeof R38Route
+  R39Route: typeof R39Route
+  R4Route: typeof R4Route
+  R40Route: typeof R40Route
+  R41Route: typeof R41Route
+  R42Route: typeof R42Route
+  R43Route: typeof R43Route
+  R44Route: typeof R44Route
+  R45Route: typeof R45Route
+  R46Route: typeof R46Route
+  R47Route: typeof R47Route
+  R48Route: typeof R48Route
+  R49Route: typeof R49Route
+  R5Route: typeof R5Route
+  R50Route: typeof R50Route
+  R51Route: typeof R51Route
+  R52Route: typeof R52Route
+  R53Route: typeof R53Route
+  R54Route: typeof R54Route
+  R55Route: typeof R55Route
+  R56Route: typeof R56Route
+  R57Route: typeof R57Route
+  R58Route: typeof R58Route
+  R59Route: typeof R59Route
+  R6Route: typeof R6Route
+  R60Route: typeof R60Route
+  R61Route: typeof R61Route
+  R62Route: typeof R62Route
+  R63Route: typeof R63Route
+  R64Route: typeof R64Route
+  R65Route: typeof R65Route
+  R66Route: typeof R66Route
+  R67Route: typeof R67Route
+  R68Route: typeof R68Route
+  R69Route: typeof R69Route
+  R7Route: typeof R7Route
+  R70Route: typeof R70Route
+  R71Route: typeof R71Route
+  R72Route: typeof R72Route
+  R73Route: typeof R73Route
+  R74Route: typeof R74Route
+  R75Route: typeof R75Route
+  R76Route: typeof R76Route
+  R77Route: typeof R77Route
+  R78Route: typeof R78Route
+  R79Route: typeof R79Route
+  R8Route: typeof R8Route
+  R80Route: typeof R80Route
+  R81Route: typeof R81Route
+  R82Route: typeof R82Route
+  R83Route: typeof R83Route
+  R84Route: typeof R84Route
+  R85Route: typeof R85Route
+  R86Route: typeof R86Route
+  R87Route: typeof R87Route
+  R88Route: typeof R88Route
+  R89Route: typeof R89Route
+  R9Route: typeof R9Route
+  R90Route: typeof R90Route
+  R91Route: typeof R91Route
+  R92Route: typeof R92Route
+  R93Route: typeof R93Route
+  R94Route: typeof R94Route
+  R95Route: typeof R95Route
+  R96Route: typeof R96Route
+  R97Route: typeof R97Route
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  ChangelogRoute: typeof ChangelogRoute
+  ContactRoute: typeof ContactRoute
+  FaqRoute: typeof FaqRoute
+  FeaturesRoute: typeof FeaturesRoute
   LoginRoute: typeof LoginRoute
+  MobileRoute: typeof MobileRoute
+  PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/1': {
+      id: '/1'
+      path: '/1'
+      fullPath: '/1'
+      preLoaderRoute: typeof R1RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/10': {
+      id: '/10'
+      path: '/10'
+      fullPath: '/10'
+      preLoaderRoute: typeof R10RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/11': {
+      id: '/11'
+      path: '/11'
+      fullPath: '/11'
+      preLoaderRoute: typeof R11RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/12': {
+      id: '/12'
+      path: '/12'
+      fullPath: '/12'
+      preLoaderRoute: typeof R12RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/13': {
+      id: '/13'
+      path: '/13'
+      fullPath: '/13'
+      preLoaderRoute: typeof R13RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/14': {
+      id: '/14'
+      path: '/14'
+      fullPath: '/14'
+      preLoaderRoute: typeof R14RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/15': {
+      id: '/15'
+      path: '/15'
+      fullPath: '/15'
+      preLoaderRoute: typeof R15RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/16': {
+      id: '/16'
+      path: '/16'
+      fullPath: '/16'
+      preLoaderRoute: typeof R16RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/17': {
+      id: '/17'
+      path: '/17'
+      fullPath: '/17'
+      preLoaderRoute: typeof R17RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/18': {
+      id: '/18'
+      path: '/18'
+      fullPath: '/18'
+      preLoaderRoute: typeof R18RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/19': {
+      id: '/19'
+      path: '/19'
+      fullPath: '/19'
+      preLoaderRoute: typeof R19RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/2': {
+      id: '/2'
+      path: '/2'
+      fullPath: '/2'
+      preLoaderRoute: typeof R2RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/20': {
+      id: '/20'
+      path: '/20'
+      fullPath: '/20'
+      preLoaderRoute: typeof R20RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/21': {
+      id: '/21'
+      path: '/21'
+      fullPath: '/21'
+      preLoaderRoute: typeof R21RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/22': {
+      id: '/22'
+      path: '/22'
+      fullPath: '/22'
+      preLoaderRoute: typeof R22RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/23': {
+      id: '/23'
+      path: '/23'
+      fullPath: '/23'
+      preLoaderRoute: typeof R23RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/24': {
+      id: '/24'
+      path: '/24'
+      fullPath: '/24'
+      preLoaderRoute: typeof R24RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/25': {
+      id: '/25'
+      path: '/25'
+      fullPath: '/25'
+      preLoaderRoute: typeof R25RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/26': {
+      id: '/26'
+      path: '/26'
+      fullPath: '/26'
+      preLoaderRoute: typeof R26RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/27': {
+      id: '/27'
+      path: '/27'
+      fullPath: '/27'
+      preLoaderRoute: typeof R27RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/28': {
+      id: '/28'
+      path: '/28'
+      fullPath: '/28'
+      preLoaderRoute: typeof R28RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/29': {
+      id: '/29'
+      path: '/29'
+      fullPath: '/29'
+      preLoaderRoute: typeof R29RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/3': {
+      id: '/3'
+      path: '/3'
+      fullPath: '/3'
+      preLoaderRoute: typeof R3RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/30': {
+      id: '/30'
+      path: '/30'
+      fullPath: '/30'
+      preLoaderRoute: typeof R30RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/31': {
+      id: '/31'
+      path: '/31'
+      fullPath: '/31'
+      preLoaderRoute: typeof R31RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/32': {
+      id: '/32'
+      path: '/32'
+      fullPath: '/32'
+      preLoaderRoute: typeof R32RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/33': {
+      id: '/33'
+      path: '/33'
+      fullPath: '/33'
+      preLoaderRoute: typeof R33RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/34': {
+      id: '/34'
+      path: '/34'
+      fullPath: '/34'
+      preLoaderRoute: typeof R34RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/35': {
+      id: '/35'
+      path: '/35'
+      fullPath: '/35'
+      preLoaderRoute: typeof R35RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/36': {
+      id: '/36'
+      path: '/36'
+      fullPath: '/36'
+      preLoaderRoute: typeof R36RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/37': {
+      id: '/37'
+      path: '/37'
+      fullPath: '/37'
+      preLoaderRoute: typeof R37RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/38': {
+      id: '/38'
+      path: '/38'
+      fullPath: '/38'
+      preLoaderRoute: typeof R38RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/39': {
+      id: '/39'
+      path: '/39'
+      fullPath: '/39'
+      preLoaderRoute: typeof R39RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/4': {
+      id: '/4'
+      path: '/4'
+      fullPath: '/4'
+      preLoaderRoute: typeof R4RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/40': {
+      id: '/40'
+      path: '/40'
+      fullPath: '/40'
+      preLoaderRoute: typeof R40RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/41': {
+      id: '/41'
+      path: '/41'
+      fullPath: '/41'
+      preLoaderRoute: typeof R41RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/42': {
+      id: '/42'
+      path: '/42'
+      fullPath: '/42'
+      preLoaderRoute: typeof R42RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/43': {
+      id: '/43'
+      path: '/43'
+      fullPath: '/43'
+      preLoaderRoute: typeof R43RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/44': {
+      id: '/44'
+      path: '/44'
+      fullPath: '/44'
+      preLoaderRoute: typeof R44RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/45': {
+      id: '/45'
+      path: '/45'
+      fullPath: '/45'
+      preLoaderRoute: typeof R45RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/46': {
+      id: '/46'
+      path: '/46'
+      fullPath: '/46'
+      preLoaderRoute: typeof R46RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/47': {
+      id: '/47'
+      path: '/47'
+      fullPath: '/47'
+      preLoaderRoute: typeof R47RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/48': {
+      id: '/48'
+      path: '/48'
+      fullPath: '/48'
+      preLoaderRoute: typeof R48RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/49': {
+      id: '/49'
+      path: '/49'
+      fullPath: '/49'
+      preLoaderRoute: typeof R49RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/5': {
+      id: '/5'
+      path: '/5'
+      fullPath: '/5'
+      preLoaderRoute: typeof R5RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/50': {
+      id: '/50'
+      path: '/50'
+      fullPath: '/50'
+      preLoaderRoute: typeof R50RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/51': {
+      id: '/51'
+      path: '/51'
+      fullPath: '/51'
+      preLoaderRoute: typeof R51RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/52': {
+      id: '/52'
+      path: '/52'
+      fullPath: '/52'
+      preLoaderRoute: typeof R52RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/53': {
+      id: '/53'
+      path: '/53'
+      fullPath: '/53'
+      preLoaderRoute: typeof R53RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/54': {
+      id: '/54'
+      path: '/54'
+      fullPath: '/54'
+      preLoaderRoute: typeof R54RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/55': {
+      id: '/55'
+      path: '/55'
+      fullPath: '/55'
+      preLoaderRoute: typeof R55RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/56': {
+      id: '/56'
+      path: '/56'
+      fullPath: '/56'
+      preLoaderRoute: typeof R56RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/57': {
+      id: '/57'
+      path: '/57'
+      fullPath: '/57'
+      preLoaderRoute: typeof R57RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/58': {
+      id: '/58'
+      path: '/58'
+      fullPath: '/58'
+      preLoaderRoute: typeof R58RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/59': {
+      id: '/59'
+      path: '/59'
+      fullPath: '/59'
+      preLoaderRoute: typeof R59RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/6': {
+      id: '/6'
+      path: '/6'
+      fullPath: '/6'
+      preLoaderRoute: typeof R6RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/60': {
+      id: '/60'
+      path: '/60'
+      fullPath: '/60'
+      preLoaderRoute: typeof R60RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/61': {
+      id: '/61'
+      path: '/61'
+      fullPath: '/61'
+      preLoaderRoute: typeof R61RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/62': {
+      id: '/62'
+      path: '/62'
+      fullPath: '/62'
+      preLoaderRoute: typeof R62RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/63': {
+      id: '/63'
+      path: '/63'
+      fullPath: '/63'
+      preLoaderRoute: typeof R63RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/64': {
+      id: '/64'
+      path: '/64'
+      fullPath: '/64'
+      preLoaderRoute: typeof R64RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/65': {
+      id: '/65'
+      path: '/65'
+      fullPath: '/65'
+      preLoaderRoute: typeof R65RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/66': {
+      id: '/66'
+      path: '/66'
+      fullPath: '/66'
+      preLoaderRoute: typeof R66RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/67': {
+      id: '/67'
+      path: '/67'
+      fullPath: '/67'
+      preLoaderRoute: typeof R67RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/68': {
+      id: '/68'
+      path: '/68'
+      fullPath: '/68'
+      preLoaderRoute: typeof R68RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/69': {
+      id: '/69'
+      path: '/69'
+      fullPath: '/69'
+      preLoaderRoute: typeof R69RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/7': {
+      id: '/7'
+      path: '/7'
+      fullPath: '/7'
+      preLoaderRoute: typeof R7RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/70': {
+      id: '/70'
+      path: '/70'
+      fullPath: '/70'
+      preLoaderRoute: typeof R70RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/71': {
+      id: '/71'
+      path: '/71'
+      fullPath: '/71'
+      preLoaderRoute: typeof R71RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/72': {
+      id: '/72'
+      path: '/72'
+      fullPath: '/72'
+      preLoaderRoute: typeof R72RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/73': {
+      id: '/73'
+      path: '/73'
+      fullPath: '/73'
+      preLoaderRoute: typeof R73RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/74': {
+      id: '/74'
+      path: '/74'
+      fullPath: '/74'
+      preLoaderRoute: typeof R74RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/75': {
+      id: '/75'
+      path: '/75'
+      fullPath: '/75'
+      preLoaderRoute: typeof R75RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/76': {
+      id: '/76'
+      path: '/76'
+      fullPath: '/76'
+      preLoaderRoute: typeof R76RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/77': {
+      id: '/77'
+      path: '/77'
+      fullPath: '/77'
+      preLoaderRoute: typeof R77RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/78': {
+      id: '/78'
+      path: '/78'
+      fullPath: '/78'
+      preLoaderRoute: typeof R78RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/79': {
+      id: '/79'
+      path: '/79'
+      fullPath: '/79'
+      preLoaderRoute: typeof R79RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/8': {
+      id: '/8'
+      path: '/8'
+      fullPath: '/8'
+      preLoaderRoute: typeof R8RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/80': {
+      id: '/80'
+      path: '/80'
+      fullPath: '/80'
+      preLoaderRoute: typeof R80RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/81': {
+      id: '/81'
+      path: '/81'
+      fullPath: '/81'
+      preLoaderRoute: typeof R81RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/82': {
+      id: '/82'
+      path: '/82'
+      fullPath: '/82'
+      preLoaderRoute: typeof R82RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/83': {
+      id: '/83'
+      path: '/83'
+      fullPath: '/83'
+      preLoaderRoute: typeof R83RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/84': {
+      id: '/84'
+      path: '/84'
+      fullPath: '/84'
+      preLoaderRoute: typeof R84RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/85': {
+      id: '/85'
+      path: '/85'
+      fullPath: '/85'
+      preLoaderRoute: typeof R85RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/86': {
+      id: '/86'
+      path: '/86'
+      fullPath: '/86'
+      preLoaderRoute: typeof R86RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/87': {
+      id: '/87'
+      path: '/87'
+      fullPath: '/87'
+      preLoaderRoute: typeof R87RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/88': {
+      id: '/88'
+      path: '/88'
+      fullPath: '/88'
+      preLoaderRoute: typeof R88RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/89': {
+      id: '/89'
+      path: '/89'
+      fullPath: '/89'
+      preLoaderRoute: typeof R89RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/9': {
+      id: '/9'
+      path: '/9'
+      fullPath: '/9'
+      preLoaderRoute: typeof R9RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/90': {
+      id: '/90'
+      path: '/90'
+      fullPath: '/90'
+      preLoaderRoute: typeof R90RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/91': {
+      id: '/91'
+      path: '/91'
+      fullPath: '/91'
+      preLoaderRoute: typeof R91RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/92': {
+      id: '/92'
+      path: '/92'
+      fullPath: '/92'
+      preLoaderRoute: typeof R92RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/93': {
+      id: '/93'
+      path: '/93'
+      fullPath: '/93'
+      preLoaderRoute: typeof R93RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/94': {
+      id: '/94'
+      path: '/94'
+      fullPath: '/94'
+      preLoaderRoute: typeof R94RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/95': {
+      id: '/95'
+      path: '/95'
+      fullPath: '/95'
+      preLoaderRoute: typeof R95RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/96': {
+      id: '/96'
+      path: '/96'
+      fullPath: '/96'
+      preLoaderRoute: typeof R96RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/97': {
+      id: '/97'
+      path: '/97'
+      fullPath: '/97'
+      preLoaderRoute: typeof R97RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/changelog': {
+      id: '/changelog'
+      path: '/changelog'
+      fullPath: '/changelog'
+      preLoaderRoute: typeof ChangelogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/features': {
+      id: '/features'
+      path: '/features'
+      fullPath: '/features'
+      preLoaderRoute: typeof FeaturesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -353,60 +2341,102 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/': {
-      id: '/_authenticated/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+    '/mobile': {
+      id: '/mobile'
+      path: '/mobile'
+      fullPath: '/mobile'
+      preLoaderRoute: typeof MobileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/calendar': {
+      id: '/_authenticated/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof AuthenticatedCalendarRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/activity': {
-      id: '/_authenticated/activity'
-      path: '/activity'
-      fullPath: '/activity'
-      preLoaderRoute: typeof AuthenticatedActivityRouteImport
+    '/_authenticated/clinical': {
+      id: '/_authenticated/clinical'
+      path: '/clinical'
+      fullPath: '/clinical'
+      preLoaderRoute: typeof AuthenticatedClinicalRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/agents': {
-      id: '/_authenticated/agents'
-      path: '/agents'
-      fullPath: '/agents'
-      preLoaderRoute: typeof AuthenticatedAgentsRouteImport
+    '/_authenticated/connections': {
+      id: '/_authenticated/connections'
+      path: '/connections'
+      fullPath: '/connections'
+      preLoaderRoute: typeof AuthenticatedConnectionsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/attention': {
-      id: '/_authenticated/attention'
-      path: '/attention'
-      fullPath: '/attention'
-      preLoaderRoute: typeof AuthenticatedAttentionRouteImport
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/cicd': {
-      id: '/_authenticated/cicd'
-      path: '/cicd'
-      fullPath: '/cicd'
-      preLoaderRoute: typeof AuthenticatedCicdRouteImport
+    '/_authenticated/goals': {
+      id: '/_authenticated/goals'
+      path: '/goals'
+      fullPath: '/goals'
+      preLoaderRoute: typeof AuthenticatedGoalsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/design-system': {
-      id: '/_authenticated/design-system'
-      path: '/design-system'
-      fullPath: '/design-system'
-      preLoaderRoute: typeof AuthenticatedDesignSystemRouteImport
+    '/_authenticated/habits': {
+      id: '/_authenticated/habits'
+      path: '/habits'
+      fullPath: '/habits'
+      preLoaderRoute: typeof AuthenticatedHabitsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/issues': {
-      id: '/_authenticated/issues'
-      path: '/issues'
-      fullPath: '/issues'
-      preLoaderRoute: typeof AuthenticatedIssuesRouteImport
+    '/_authenticated/health': {
+      id: '/_authenticated/health'
+      path: '/health'
+      fullPath: '/health'
+      preLoaderRoute: typeof AuthenticatedHealthRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/my-issues': {
-      id: '/_authenticated/my-issues'
-      path: '/my-issues'
-      fullPath: '/my-issues'
-      preLoaderRoute: typeof AuthenticatedMyIssuesRouteImport
+    '/_authenticated/insights': {
+      id: '/_authenticated/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof AuthenticatedInsightsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/meals': {
+      id: '/_authenticated/meals'
+      path: '/meals'
+      fullPath: '/meals'
+      preLoaderRoute: typeof AuthenticatedMealsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/people': {
+      id: '/_authenticated/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof AuthenticatedPeopleRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/preferences': {
@@ -416,157 +2446,71 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPreferencesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/projects': {
-      id: '/_authenticated/projects'
-      path: '/projects'
-      fullPath: '/projects'
-      preLoaderRoute: typeof AuthenticatedProjectsRouteImport
+    '/_authenticated/review': {
+      id: '/_authenticated/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof AuthenticatedReviewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/repositories': {
-      id: '/_authenticated/repositories'
-      path: '/repositories'
-      fullPath: '/repositories'
-      preLoaderRoute: typeof AuthenticatedRepositoriesRouteImport
+    '/_authenticated/sleep': {
+      id: '/_authenticated/sleep'
+      path: '/sleep'
+      fullPath: '/sleep'
+      preLoaderRoute: typeof AuthenticatedSleepRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/runs': {
-      id: '/_authenticated/runs'
-      path: '/runs'
-      fullPath: '/runs'
-      preLoaderRoute: typeof AuthenticatedRunsRouteImport
+    '/_authenticated/todo': {
+      id: '/_authenticated/todo'
+      path: '/todo'
+      fullPath: '/todo'
+      preLoaderRoute: typeof AuthenticatedTodoRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/triggers': {
-      id: '/_authenticated/triggers'
-      path: '/triggers'
-      fullPath: '/triggers'
-      preLoaderRoute: typeof AuthenticatedTriggersRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/workflows': {
-      id: '/_authenticated/workflows'
-      path: '/workflows'
-      fullPath: '/workflows'
-      preLoaderRoute: typeof AuthenticatedWorkflowsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/cicd_/$pipelineId': {
-      id: '/_authenticated/cicd_/$pipelineId'
-      path: '/cicd/$pipelineId'
-      fullPath: '/cicd/$pipelineId'
-      preLoaderRoute: typeof AuthenticatedCicdPipelineIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/cicd_/environments': {
-      id: '/_authenticated/cicd_/environments'
-      path: '/cicd/environments'
-      fullPath: '/cicd/environments'
-      preLoaderRoute: typeof AuthenticatedCicdEnvironmentsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/issue/$issueId': {
-      id: '/_authenticated/issue/$issueId'
-      path: '/issue/$issueId'
-      fullPath: '/issue/$issueId'
-      preLoaderRoute: typeof AuthenticatedIssueIssueIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/projects_/$projectId': {
-      id: '/_authenticated/projects_/$projectId'
-      path: '/projects/$projectId'
-      fullPath: '/projects/$projectId'
-      preLoaderRoute: typeof AuthenticatedProjectsProjectIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/repository/$repoId': {
-      id: '/_authenticated/repository/$repoId'
-      path: '/repository/$repoId'
-      fullPath: '/repository/$repoId'
-      preLoaderRoute: typeof AuthenticatedRepositoryRepoIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/runs_/$runId': {
-      id: '/_authenticated/runs_/$runId'
-      path: '/runs/$runId'
-      fullPath: '/runs/$runId'
-      preLoaderRoute: typeof AuthenticatedRunsRunIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/settings_/$section': {
-      id: '/_authenticated/settings_/$section'
-      path: '/settings/$section'
-      fullPath: '/settings/$section'
-      preLoaderRoute: typeof AuthenticatedSettingsSectionRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/workflows_/$workflowId': {
-      id: '/_authenticated/workflows_/$workflowId'
-      path: '/workflows/$workflowId'
-      fullPath: '/workflows/$workflowId'
-      preLoaderRoute: typeof AuthenticatedWorkflowsWorkflowIdRouteImport
+    '/_authenticated/workouts': {
+      id: '/_authenticated/workouts'
+      path: '/workouts'
+      fullPath: '/workouts'
+      preLoaderRoute: typeof AuthenticatedWorkoutsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
 }
 
 interface AuthenticatedRouteChildren {
-  AuthenticatedActivityRoute: typeof AuthenticatedActivityRoute
-  AuthenticatedAgentsRoute: typeof AuthenticatedAgentsRoute
-  AuthenticatedAttentionRoute: typeof AuthenticatedAttentionRoute
-  AuthenticatedCicdRoute: typeof AuthenticatedCicdRoute
-  AuthenticatedDesignSystemRoute: typeof AuthenticatedDesignSystemRoute
-  AuthenticatedIssuesRoute: typeof AuthenticatedIssuesRoute
-  AuthenticatedMyIssuesRoute: typeof AuthenticatedMyIssuesRoute
+  AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
+  AuthenticatedClinicalRoute: typeof AuthenticatedClinicalRoute
+  AuthenticatedConnectionsRoute: typeof AuthenticatedConnectionsRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedGoalsRoute: typeof AuthenticatedGoalsRoute
+  AuthenticatedHabitsRoute: typeof AuthenticatedHabitsRoute
+  AuthenticatedHealthRoute: typeof AuthenticatedHealthRoute
+  AuthenticatedInsightsRoute: typeof AuthenticatedInsightsRoute
+  AuthenticatedMealsRoute: typeof AuthenticatedMealsRoute
+  AuthenticatedPeopleRoute: typeof AuthenticatedPeopleRoute
   AuthenticatedPreferencesRoute: typeof AuthenticatedPreferencesRoute
-  AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
-  AuthenticatedRepositoriesRoute: typeof AuthenticatedRepositoriesRoute
-  AuthenticatedRunsRoute: typeof AuthenticatedRunsRoute
-  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
-  AuthenticatedTriggersRoute: typeof AuthenticatedTriggersRoute
-  AuthenticatedWorkflowsRoute: typeof AuthenticatedWorkflowsRoute
-  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
-  AuthenticatedCicdPipelineIdRoute: typeof AuthenticatedCicdPipelineIdRoute
-  AuthenticatedCicdEnvironmentsRoute: typeof AuthenticatedCicdEnvironmentsRoute
-  AuthenticatedIssueIssueIdRoute: typeof AuthenticatedIssueIssueIdRoute
-  AuthenticatedProjectsProjectIdRoute: typeof AuthenticatedProjectsProjectIdRoute
-  AuthenticatedRepositoryRepoIdRoute: typeof AuthenticatedRepositoryRepoIdRoute
-  AuthenticatedRunsRunIdRoute: typeof AuthenticatedRunsRunIdRoute
-  AuthenticatedSettingsSectionRoute: typeof AuthenticatedSettingsSectionRoute
-  AuthenticatedWorkflowsWorkflowIdRoute: typeof AuthenticatedWorkflowsWorkflowIdRoute
+  AuthenticatedReviewRoute: typeof AuthenticatedReviewRoute
+  AuthenticatedSleepRoute: typeof AuthenticatedSleepRoute
+  AuthenticatedTodoRoute: typeof AuthenticatedTodoRoute
+  AuthenticatedWorkoutsRoute: typeof AuthenticatedWorkoutsRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedActivityRoute: AuthenticatedActivityRoute,
-  AuthenticatedAgentsRoute: AuthenticatedAgentsRoute,
-  AuthenticatedAttentionRoute: AuthenticatedAttentionRoute,
-  AuthenticatedCicdRoute: AuthenticatedCicdRoute,
-  AuthenticatedDesignSystemRoute: AuthenticatedDesignSystemRoute,
-  AuthenticatedIssuesRoute: AuthenticatedIssuesRoute,
-  AuthenticatedMyIssuesRoute: AuthenticatedMyIssuesRoute,
+  AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
+  AuthenticatedClinicalRoute: AuthenticatedClinicalRoute,
+  AuthenticatedConnectionsRoute: AuthenticatedConnectionsRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedGoalsRoute: AuthenticatedGoalsRoute,
+  AuthenticatedHabitsRoute: AuthenticatedHabitsRoute,
+  AuthenticatedHealthRoute: AuthenticatedHealthRoute,
+  AuthenticatedInsightsRoute: AuthenticatedInsightsRoute,
+  AuthenticatedMealsRoute: AuthenticatedMealsRoute,
+  AuthenticatedPeopleRoute: AuthenticatedPeopleRoute,
   AuthenticatedPreferencesRoute: AuthenticatedPreferencesRoute,
-  AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
-  AuthenticatedRepositoriesRoute: AuthenticatedRepositoriesRoute,
-  AuthenticatedRunsRoute: AuthenticatedRunsRoute,
-  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
-  AuthenticatedTriggersRoute: AuthenticatedTriggersRoute,
-  AuthenticatedWorkflowsRoute: AuthenticatedWorkflowsRoute,
-  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
-  AuthenticatedCicdPipelineIdRoute: AuthenticatedCicdPipelineIdRoute,
-  AuthenticatedCicdEnvironmentsRoute: AuthenticatedCicdEnvironmentsRoute,
-  AuthenticatedIssueIssueIdRoute: AuthenticatedIssueIssueIdRoute,
-  AuthenticatedProjectsProjectIdRoute: AuthenticatedProjectsProjectIdRoute,
-  AuthenticatedRepositoryRepoIdRoute: AuthenticatedRepositoryRepoIdRoute,
-  AuthenticatedRunsRunIdRoute: AuthenticatedRunsRunIdRoute,
-  AuthenticatedSettingsSectionRoute: AuthenticatedSettingsSectionRoute,
-  AuthenticatedWorkflowsWorkflowIdRoute: AuthenticatedWorkflowsWorkflowIdRoute,
+  AuthenticatedReviewRoute: AuthenticatedReviewRoute,
+  AuthenticatedSleepRoute: AuthenticatedSleepRoute,
+  AuthenticatedTodoRoute: AuthenticatedTodoRoute,
+  AuthenticatedWorkoutsRoute: AuthenticatedWorkoutsRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -574,8 +2518,114 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  R1Route: R1Route,
+  R10Route: R10Route,
+  R11Route: R11Route,
+  R12Route: R12Route,
+  R13Route: R13Route,
+  R14Route: R14Route,
+  R15Route: R15Route,
+  R16Route: R16Route,
+  R17Route: R17Route,
+  R18Route: R18Route,
+  R19Route: R19Route,
+  R2Route: R2Route,
+  R20Route: R20Route,
+  R21Route: R21Route,
+  R22Route: R22Route,
+  R23Route: R23Route,
+  R24Route: R24Route,
+  R25Route: R25Route,
+  R26Route: R26Route,
+  R27Route: R27Route,
+  R28Route: R28Route,
+  R29Route: R29Route,
+  R3Route: R3Route,
+  R30Route: R30Route,
+  R31Route: R31Route,
+  R32Route: R32Route,
+  R33Route: R33Route,
+  R34Route: R34Route,
+  R35Route: R35Route,
+  R36Route: R36Route,
+  R37Route: R37Route,
+  R38Route: R38Route,
+  R39Route: R39Route,
+  R4Route: R4Route,
+  R40Route: R40Route,
+  R41Route: R41Route,
+  R42Route: R42Route,
+  R43Route: R43Route,
+  R44Route: R44Route,
+  R45Route: R45Route,
+  R46Route: R46Route,
+  R47Route: R47Route,
+  R48Route: R48Route,
+  R49Route: R49Route,
+  R5Route: R5Route,
+  R50Route: R50Route,
+  R51Route: R51Route,
+  R52Route: R52Route,
+  R53Route: R53Route,
+  R54Route: R54Route,
+  R55Route: R55Route,
+  R56Route: R56Route,
+  R57Route: R57Route,
+  R58Route: R58Route,
+  R59Route: R59Route,
+  R6Route: R6Route,
+  R60Route: R60Route,
+  R61Route: R61Route,
+  R62Route: R62Route,
+  R63Route: R63Route,
+  R64Route: R64Route,
+  R65Route: R65Route,
+  R66Route: R66Route,
+  R67Route: R67Route,
+  R68Route: R68Route,
+  R69Route: R69Route,
+  R7Route: R7Route,
+  R70Route: R70Route,
+  R71Route: R71Route,
+  R72Route: R72Route,
+  R73Route: R73Route,
+  R74Route: R74Route,
+  R75Route: R75Route,
+  R76Route: R76Route,
+  R77Route: R77Route,
+  R78Route: R78Route,
+  R79Route: R79Route,
+  R8Route: R8Route,
+  R80Route: R80Route,
+  R81Route: R81Route,
+  R82Route: R82Route,
+  R83Route: R83Route,
+  R84Route: R84Route,
+  R85Route: R85Route,
+  R86Route: R86Route,
+  R87Route: R87Route,
+  R88Route: R88Route,
+  R89Route: R89Route,
+  R9Route: R9Route,
+  R90Route: R90Route,
+  R91Route: R91Route,
+  R92Route: R92Route,
+  R93Route: R93Route,
+  R94Route: R94Route,
+  R95Route: R95Route,
+  R96Route: R96Route,
+  R97Route: R97Route,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  ChangelogRoute: ChangelogRoute,
+  ContactRoute: ContactRoute,
+  FaqRoute: FaqRoute,
+  FeaturesRoute: FeaturesRoute,
   LoginRoute: LoginRoute,
+  MobileRoute: MobileRoute,
+  PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

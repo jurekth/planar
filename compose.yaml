@@ -3,32 +3,15 @@ services:
     image: postgres:17.11
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ayumi
-      POSTGRES_PASSWORD: ayumi-local
-      POSTGRES_DB: ayumi
+      POSTGRES_USER: trace
+      POSTGRES_PASSWORD: trace-local
+      POSTGRES_DB: trace_tracker
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ayumi -d ayumi"]
-      interval: 2s
-      timeout: 5s
-      retries: 20
-
-  postgres-test:
-    image: postgres:17.11
-    profiles: [test]
-    environment:
-      POSTGRES_USER: ayumi_test
-      POSTGRES_PASSWORD: ayumi-test
-      POSTGRES_DB: postgres
-    ports:
-      - "127.0.0.1:55432:5432"
-    tmpfs:
-      - /var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ayumi_test -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U trace -d trace_tracker"]
       interval: 2s
       timeout: 5s
       retries: 20

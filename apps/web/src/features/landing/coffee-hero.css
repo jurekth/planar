@@ -1,0 +1,82 @@
+@layer components {
+  .coffee {
+    display: grid;
+    place-items: center;
+  }
+  .coffee-mug {
+    --mug: min(38vw, 58svh, 560px);
+    position: relative;
+    width: var(--mug);
+    height: calc(var(--mug) * 1.02);
+    margin-right: calc(var(--mug) * 0.26);
+  }
+  /* The handle, which the cup covers half of. */
+  .coffee-mug::before {
+    content: "";
+    position: absolute;
+    top: 20%;
+    left: 74%;
+    width: 52%;
+    height: 50%;
+    border: calc(var(--mug) * 0.095) solid #ffffff;
+    border-radius: calc(var(--mug) * 0.24);
+  }
+  .coffee-mug > div {
+    position: absolute;
+    inset: 0;
+    border: calc(var(--mug) * 0.05) solid #ffffff;
+    border-top-width: 0;
+    border-radius: 12px 12px calc(var(--mug) * 0.24) calc(var(--mug) * 0.24);
+    background: #ffffff;
+    overflow: clip;
+  }
+  .coffee-mug i {
+    position: absolute;
+    inset: 0;
+    border-radius: 0 0 calc(var(--mug) * 0.19) calc(var(--mug) * 0.19);
+    background: linear-gradient(#5a3420, #41230f);
+    clip-path: inset(calc((1 - var(--left)) * 100%) 0 0);
+    transition: clip-path 500ms var(--ease-glide);
+  }
+  .coffee-mug b {
+    position: absolute;
+    bottom: calc(var(--left) * 100%);
+    left: 0;
+    width: 100%;
+    padding-bottom: 0.08em;
+    color: #41230f;
+    font-size: calc(var(--mug) * 0.3);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.07em;
+    line-height: 1;
+    text-align: center;
+    transition: bottom 500ms var(--ease-glide);
+  }
+  /* Too high for anything above it, so it goes in the coffee. */
+  .coffee-mug[data-high] b {
+    color: #ffffff;
+    translate: 0 1.2em;
+  }
+  .coffee-when {
+    width: 100%;
+    max-width: 420px;
+    margin-block: var(--space-3);
+  }
+  .coffee-when > p {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--space-2);
+    color: var(--muted-foreground);
+  }
+  .hero-side:has(.coffee) h1 {
+    min-height: 3em;
+  }
+  @media (max-width: 860px) {
+    .hero-side:has(.coffee) h1 {
+      min-height: 2em;
+    }
+    .coffee-mug {
+      --mug: min(66vw, 380px);
+    }
+  }
+}

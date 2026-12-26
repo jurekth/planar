@@ -1,0 +1,73 @@
+/* Shared data colors. A series keeps its hue across charts, while events and
+   habits have the one chosen for them. */
+@layer components {
+  :root {
+    --data-slate: light-dark(#707580, #a5aab4);
+    --grid: var(--data-slate);
+  }
+
+  [data-color="blue"] {
+    --hue: light-dark(#246ff5, #619fff);
+  }
+  [data-color="teal"] {
+    --hue: light-dark(#009a9a, #2cc8c4);
+  }
+  [data-color="green"] {
+    --hue: light-dark(#14994f, #45cf83);
+  }
+  [data-color="yellow"] {
+    --hue: light-dark(#dfa800, #f2c43a);
+  }
+  [data-color="orange"] {
+    --hue: light-dark(#ef681d, #ff914c);
+  }
+  [data-color="pink"] {
+    --hue: light-dark(#e2407f, #ff7bab);
+  }
+  [data-color="purple"] {
+    --hue: light-dark(#7c4ae8, #a98bff);
+  }
+  [data-color="gray"] {
+    --hue: light-dark(#6b6f76, #a0a4ac);
+  }
+  [data-color] {
+    --grid: var(--hue);
+  }
+
+  /* Keep the lightest reading distinct from empty. */
+  .activity-dot {
+    display: grid;
+    place-items: center;
+    width: var(--dot);
+    aspect-ratio: 1;
+    border-radius: var(--radius-xs);
+    background: color-mix(
+      in oklab,
+      var(--grid) var(--strength),
+      color-mix(in oklab, var(--grid) 28%, var(--background))
+    );
+    transition: background var(--speed-quick);
+    color: var(--foreground);
+  }
+  .activity-dot[data-level="0"] {
+    background: color-mix(in oklab, var(--accent) 55%, var(--background));
+  }
+  .activity-dot[data-level="1"] {
+    --strength: 0%;
+  }
+  .activity-dot[data-level="2"] {
+    --strength: 28%;
+  }
+  .activity-dot[data-level="3"] {
+    --strength: 52%;
+    color: light-dark(var(--foreground), var(--background));
+  }
+  .activity-dot[data-level="4"] {
+    --strength: 76%;
+    color: var(--background);
+  }
+  .activity-dot[data-level="5"] {
+    --strength: 100%;
+    color: var(--background);
+  }
+}

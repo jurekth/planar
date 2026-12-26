@@ -1,0 +1,539 @@
+@layer components {
+  /* The row keeps its place at the bottom and the panel unfolds above it. */
+  .timer {
+    container-type: inline-size;
+    position: relative;
+    z-index: var(--z-sticky);
+    display: flex;
+    flex: none;
+    flex-direction: column-reverse;
+    margin-top: var(--space-2);
+    border-radius: var(--radius);
+    background: var(--track);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+  .timer-running {
+    display: flex;
+    align-items: center;
+    padding-right: var(--space-1);
+  }
+  .timer-toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: 36px;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    color: var(--foreground);
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--speed-quick);
+  }
+  .timer-toggle:hover {
+    background: var(--track);
+  }
+  .timer-running svg {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .timer-running time {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-running small {
+    display: none;
+    font-size: var(--text-micro);
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-running .timer-chevron {
+    margin-left: calc(-1 * var(--space-1));
+    color: var(--muted-foreground);
+    rotate: 180deg;
+    transition: rotate var(--speed-regular) var(--ease-glide);
+  }
+  .timer[data-open="true"] .timer-chevron {
+    margin-left: auto;
+    rotate: 0deg;
+  }
+  .timer-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--speed-regular) var(--ease-glide),
+      opacity var(--speed-quick);
+  }
+  .timer[data-open="true"] .timer-panel {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .timer-panel > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .timer-details {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-1);
+  }
+  .timer-details > strong {
+    display: none;
+    font-weight: var(--weight-semibold);
+  }
+  .timer-main,
+  .timer-more {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .timer-main time {
+    margin-right: auto;
+    font-size: var(--text-title);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-title);
+    line-height: 1.2;
+  }
+  .timer[data-paused="true"] .timer-main time {
+    color: var(--muted-foreground);
+  }
+  .timer-round {
+    flex: none;
+  }
+  .timer-main .timer-round {
+    width: 34px;
+    height: 34px;
+  }
+  .timer-details .ui-button-secondary {
+    background: var(--track);
+  }
+  .timer-details .ui-button-secondary:hover {
+    background: var(--selected);
+  }
+  .timer-track {
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--track);
+  }
+  .timer-track i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--foreground);
+    transition: width 1s linear;
+  }
+  .timer-status {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-regular);
+    white-space: nowrap;
+  }
+  .timer-more .ui-button-xs {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+  .timer-more .ui-button-icon {
+    width: var(--control-height-sm);
+    height: var(--control-height-sm);
+  }
+  .timer-more > :first-child:not(.ui-button-xs),
+  .timer-more > .ui-button-xs + .ui-button-icon {
+    margin-left: auto;
+  }
+  .timer-details > p {
+    color: var(--destructive);
+    font-size: var(--text-mini);
+  }
+  @container (min-width: 81px) {
+    /* The panel shows both larger. */
+    .timer[data-open="true"] :is(.timer-running time, .timer-stop) {
+      display: none;
+    }
+  }
+  /* The sidebar at its narrowest still fits hours. */
+  @container (min-width: 81px) and (max-width: 215px) {
+    .timer-details {
+      padding-inline: var(--space-2);
+    }
+    .timer-main time {
+      font-size: var(--text-large);
+    }
+    .timer-main .timer-round {
+      width: 30px;
+      height: 30px;
+    }
+    .timer-status {
+      font-size: var(--text-micro);
+    }
+  }
+  /* A narrow sidebar has room for the icon and a rough time, so the panel opens beside it. */
+  @container (max-width: 80px) {
+    .timer-running {
+      padding: 0;
+    }
+    .timer-toggle {
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 0;
+    }
+    .timer-running small {
+      display: block;
+    }
+    .timer-panel {
+      position: absolute;
+      bottom: 0;
+      left: calc(100% + var(--space-3));
+      width: 232px;
+      border-radius: var(--radius-card);
+      background: var(--popover);
+      box-shadow: var(--shadow-menu);
+      visibility: hidden;
+      transition:
+        opacity var(--speed-quick),
+        visibility var(--speed-quick);
+    }
+    .timer[data-open="true"] .timer-panel {
+      visibility: visible;
+    }
+    .timer-details {
+      padding: var(--space-4);
+    }
+    .timer-details > strong {
+      display: block;
+    }
+  }
+  .timer-popover {
+    width: min(320px, calc(100vw - 24px));
+    padding: var(--space-4);
+    border-radius: var(--radius-card);
+  }
+  .timer-form > .ui-segmented {
+    display: grid;
+  }
+  /* As tall as its tallest choice, so the choices above it hold still. */
+  .timer-plan {
+    display: grid;
+    align-content: center;
+    gap: var(--space-4);
+    min-height: 154px;
+  }
+  .timer-plan > p {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    text-align: center;
+  }
+  .timer-rhythm {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+  .timer-rhythm label {
+    display: grid;
+    justify-items: center;
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
+    background: var(--track);
+    cursor: text;
+  }
+  .timer-rhythm label:focus-within {
+    outline: var(--field-focus);
+    outline-offset: -2px;
+  }
+  .timer-rhythm .figure-input {
+    font-size: var(--text-large);
+    font-weight: var(--weight-semibold);
+    line-height: 1.4;
+    text-align: center;
+  }
+  .timer-rhythm small,
+  .timer-long-rest small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .timer-long-rest {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: var(--weight-medium);
+  }
+  .timer-long-rest small {
+    display: block;
+    font-weight: var(--weight-regular);
+  }
+  .timer-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .timer-head > div:first-of-type {
+    flex: 1;
+    min-width: 0;
+  }
+  .timer-head strong {
+    display: block;
+    overflow: hidden;
+    font-size: var(--text-regular);
+    font-weight: var(--weight-semibold);
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .timer-head small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+
+  /* Expanded: the time on the largest card, and a row of cards below it. */
+  .expanded-timer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+  }
+  .expanded-timer > header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    padding-left: var(--space-1);
+  }
+  .expanded-timer > header h2 {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: var(--text-headline);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.3;
+  }
+  .expanded-timer > header svg {
+    flex: none;
+  }
+  .expanded-timer > header .ui-button {
+    width: var(--control-height-lg);
+    height: var(--control-height-lg);
+  }
+  .timer-face {
+    container-type: size;
+    display: flex;
+    flex: 1 0 320px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-5);
+  }
+  /* As large as the card allows with the buttons below. */
+  .timer-face > :first-child {
+    --dial: min(100cqw, 100cqh - 64px, 640px);
+    flex: none;
+    width: var(--dial);
+  }
+  .timer-face .arc-value {
+    transition: stroke-dasharray 1s linear;
+  }
+  .timer-face time {
+    color: var(--foreground);
+    font-size: calc(var(--dial) * 0.25);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    transition: color var(--speed-regular);
+  }
+  .timer-face time[data-long="true"] {
+    font-size: calc(var(--dial) * 0.18);
+  }
+  .timer-face[data-paused="true"] time {
+    color: var(--muted-foreground);
+  }
+  .timer-face small {
+    max-width: calc(var(--dial) * 0.68);
+    text-align: center;
+    text-wrap: balance;
+    color: var(--muted-foreground);
+    font-size: clamp(var(--text-mini), var(--dial) * 0.032, var(--text-large));
+    font-variant-numeric: tabular-nums;
+  }
+  /* Without an end there is no ring, and the time takes its room. */
+  .timer-endless {
+    display: grid;
+    justify-items: center;
+  }
+  .timer-endless time {
+    font-size: calc(var(--dial) * 0.36);
+  }
+  .timer-endless time[data-long="true"] {
+    font-size: calc(var(--dial) * 0.26);
+  }
+  .timer-actions {
+    display: flex;
+    flex: none;
+    gap: var(--space-2);
+  }
+  @container (max-width: 380px) {
+    .timer-actions .ui-button-secondary svg {
+      display: none;
+    }
+  }
+  .timer-face > [role="alert"] {
+    color: var(--destructive);
+    font-size: var(--text-small);
+  }
+  .timer-cards {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: var(--space-3);
+  }
+  .timer-cards > .panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .timer-rounds {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: var(--space-1);
+  }
+  .timer-rounds .meter {
+    height: 24px;
+    border-radius: var(--radius-xs);
+  }
+  .timer-rounds .meter i {
+    border-radius: 0;
+  }
+
+  .sound-choices {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-1);
+  }
+  .sound-choices button {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+    border-radius: var(--radius);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition:
+      background var(--speed-quick),
+      color var(--speed-quick);
+  }
+  .sound-choices button:hover {
+    background: var(--hover-bg);
+    color: var(--foreground);
+  }
+  .sound-choices button[aria-pressed="true"] {
+    background: var(--series-soft);
+    color: var(--foreground);
+  }
+  .sound-choices button[aria-pressed="true"] svg {
+    color: var(--series);
+  }
+  .sound-choices button[aria-busy="true"] svg {
+    animation: sound-loading 900ms ease-in-out infinite alternate;
+  }
+  @keyframes sound-loading {
+    to {
+      opacity: 0.25;
+    }
+  }
+  /* Keeps its place while silent, so nothing moves when a sound starts. */
+  .sound-volume {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+    width: 124px;
+    transition: opacity var(--speed-regular);
+  }
+  .sound-volume[data-silent="true"] {
+    opacity: 0;
+  }
+
+  /* Too low to stack, as on a phone on its side: the cards stand beside the time. */
+  @media (max-height: 680px) and (min-width: 640px) {
+    .expanded-timer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .expanded-timer > header {
+      grid-column: 1 / -1;
+    }
+    .timer-cards {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      overflow: auto;
+      border-radius: var(--radius-card);
+    }
+  }
+  @media (max-width: 640px), (max-height: 480px) {
+    .expanded-timer {
+      gap: var(--space-2);
+      padding: var(--space-3);
+    }
+    .timer-cards {
+      gap: var(--space-2);
+    }
+  }
+
+  /* The sidebar timer grows into the expanded one: the surface, the time and each
+     button go from their place in one to their place in the other. */
+  .timer[data-open="true"][data-expanded="false"] .timer-panel,
+  .expanded-timer {
+    view-transition-name: timer;
+  }
+  .timer[data-open="true"][data-expanded="false"] .timer-main time,
+  .timer-face time {
+    view-transition-name: timer-time;
+  }
+  .timer[data-open="true"][data-expanded="false"] .timer-main,
+  .timer-actions {
+    [data-action="stop"] {
+      view-transition-name: timer-stop;
+    }
+    [data-action="pause"] {
+      view-transition-name: timer-pause;
+    }
+  }
+  ::view-transition-group(timer),
+  ::view-transition-group(timer-time),
+  ::view-transition-group(timer-stop),
+  ::view-transition-group(timer-pause) {
+    animation-duration: 480ms;
+    animation-timing-function: var(--ease-glide);
+  }
+  ::view-transition-group(timer) {
+    overflow: clip;
+    border-radius: var(--radius-card);
+    background: var(--background);
+  }
+  /* The surface changes size and shape, so its content keeps its proportions. */
+  ::view-transition-old(timer),
+  ::view-transition-new(timer) {
+    height: 100%;
+    object-fit: cover;
+    object-position: bottom left;
+  }
+  ::view-transition-old(timer) {
+    object-fit: none;
+    animation-duration: 140ms;
+  }
+  ::view-transition-new(timer) {
+    object-position: center;
+    animation-duration: 360ms;
+  }
+}

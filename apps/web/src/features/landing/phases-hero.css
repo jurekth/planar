@@ -1,0 +1,53 @@
+@layer components {
+  .phases {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(var(--space-4), 4svh, 40px);
+  }
+  .phases > p {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: clamp(20px, 2.2vw, 34px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.04em;
+  }
+  .phases strong {
+    font-size: clamp(56px, 7.4vw, 118px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.075em;
+    line-height: 0.9;
+    font-variant-numeric: tabular-nums;
+  }
+  .phases > div {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-content: end;
+    gap: clamp(8px, 1.3vw, 20px);
+    max-width: 100svh;
+  }
+  .phases > div > button {
+    border-radius: 50%;
+    cursor: pointer;
+    transition: scale 260ms var(--ease-glide);
+  }
+  .phases > div > [aria-pressed="true"] {
+    scale: 1.16;
+  }
+  .phases > div > button:focus-visible {
+    outline: 3px solid var(--on);
+    outline-offset: 4px;
+  }
+  .phases svg {
+    display: block;
+    width: 100%;
+    rotate: 18deg;
+  }
+  .phases circle {
+    fill: rgb(0 0 0 / 0.24);
+  }
+  .phases path {
+    fill: #ffffff;
+  }
+}

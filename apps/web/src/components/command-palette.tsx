@@ -1,106 +1,13 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { useSearch } from "@newfront/data/search";
+import { CommandList } from "@newfront/ui/components/command";
 import { Dialog } from "@newfront/ui/components/dialog";
-import { CommandList, type CommandItem } from "@newfront/ui/components/command";
-import {
-  ActivityIcon,
-  AgentsIcon,
-  DeployIcon,
-  HistoryIcon,
-  InboxIcon,
-  IssuesIcon,
-  MyIssuesIcon,
-  PipelineIcon,
-  ProjectsIcon,
-  RepositoriesIcon,
-  SettingsIcon,
-  TriggerIcon,
-  WorkflowIcon,
-} from "@newfront/ui/components/icons";
-import { useProductWorkspace } from "@/features/workspace";
-const destinations = [
-  { to: "/attention", label: "Attention", icon: InboxIcon, group: "Navigate" },
-  {
-    to: "/my-issues",
-    label: "My issues",
-    icon: MyIssuesIcon,
-    group: "Navigate",
-  },
-  { to: "/issues", label: "Issues", icon: IssuesIcon, group: "Navigate" },
-  { to: "/projects", label: "Projects", icon: ProjectsIcon, group: "Navigate" },
-  { to: "/agents", label: "Agents", icon: AgentsIcon, group: "Navigate" },
-  {
-    to: "/repositories",
-    label: "Repositories",
-    icon: RepositoriesIcon,
-    group: "Navigate",
-  },
-  { to: "/activity", label: "Activity", icon: ActivityIcon, group: "Navigate" },
-  {
-    to: "/cicd",
-    label: "CI/CD pipelines",
-    icon: PipelineIcon,
-    group: "Automation",
-  },
-  {
-    to: "/cicd/environments",
-    label: "Deployment environments",
-    icon: DeployIcon,
-    group: "Automation",
-  },
-  {
-    to: "/triggers",
-    label: "Triggers",
-    icon: TriggerIcon,
-    group: "Automation",
-  },
-  {
-    to: "/workflows",
-    label: "Workflows",
-    icon: WorkflowIcon,
-    group: "Automation",
-  },
-  {
-    to: "/runs",
-    label: "Runs",
-    icon: HistoryIcon,
-    group: "Automation",
-  },
-  {
-    to: "/settings",
-    label: "Workspace settings",
-    icon: SettingsIcon,
-    group: "Settings",
-  },
-  {
-    to: "/preferences",
-    label: "Preferences",
-    icon: SettingsIcon,
-    group: "Settings",
-  },
-] as const;
+import { useOpenTarget } from "@/lib/open-target";
+
 export function CommandPalette({ onClose }: { onClose: () => void }) {
-  const navigate = useNavigate(),
-    workspace = useProductWorkspace();
-  const items: CommandItem[] = [
-    ...destinations.map((item) => ({
-      label: item.label,
-      group: item.group,
-      icon: <item.icon />,
-      run: () => {
-        void navigate({ to: item.to });
-      },
-    })),
-    ...workspace.memberships
-      .filter(
-        (item) => item.organisation.id !== workspace.workspace.organisation.id,
-      )
-      .map((item) => ({
-        label: `Switch to ${item.organisation.name}`,
-        group: "Workspaces",
-        icon: <ProjectsIcon />,
-        run: () => workspace.selectWorkspace(item.organisation.id),
-      })),
-  ];
+  const open = useOpenTarget();
+  const [query, setQuery] = useState("");
+  const { groups, problem } = useSearch(query);
   return (
     <Dialog
       title="Search and commands"
@@ -108,9 +15,18 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       className="command-dialog"
     >
       <CommandList
-        items={items}
-        onSelect={(item) => {
-          item.run();
+        query={query}
+        onQueryChange={setQuery}
+        groups={groups.map(({ title, items }) => ({
+          value: title,
+          items: items.map(({ icon: Icon, ...item }) => ({
+            ...item,
+            icon: <Icon />,
+          })),
+        }))}
+        problem={problem}
+        onSelect={({ target }) => {
+          open(target);
           onClose();
         }}
       />

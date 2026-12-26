@@ -1,0 +1,148 @@
+@layer components {
+  .time-popup {
+    width: 264px;
+    padding: var(--space-4);
+    border-radius: var(--radius-card);
+    outline: none;
+  }
+  .time-popup header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-4);
+  }
+  .time-figure {
+    position: relative;
+    display: flex;
+    align-items: center;
+    font-size: var(--text-headline);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-title);
+    line-height: 1;
+  }
+  .time-figure input {
+    width: 52px;
+    height: 44px;
+    border-radius: var(--radius);
+    outline: none;
+    background: none;
+    caret-color: transparent;
+    color: var(--text-tertiary);
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background var(--speed-quick),
+      color var(--speed-quick);
+  }
+  .time-figure input:hover {
+    color: var(--foreground);
+  }
+  .time-figure input[data-shown] {
+    background: var(--track);
+    color: var(--foreground);
+  }
+  .time-figure input:focus {
+    cursor: text;
+  }
+  /* The field's own highlight already shows what typing replaces. */
+  .time-figure input::selection {
+    background: none;
+  }
+  .time-figure input + input {
+    margin-left: 14px;
+  }
+  .time-figure::after {
+    position: absolute;
+    left: 50%;
+    content: ":";
+    translate: -50% -2px;
+    color: var(--text-tertiary);
+  }
+
+  .clock-face {
+    --knob: 36px;
+    /* From the center to the middle of a number. */
+    --reach: 92px;
+    position: relative;
+    width: 232px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--track);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+  }
+  .clock-face[data-dragging] {
+    cursor: grabbing;
+  }
+  /* Turns about the middle of the face, with the knob at its far end. */
+  .clock-hand,
+  .clock-hand > span {
+    transition: rotate var(--speed-slow) var(--ease-glide);
+  }
+  .clock-hand {
+    position: absolute;
+    bottom: 50%;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: var(--reach);
+    background: var(--primary);
+    transform-origin: bottom;
+  }
+  .clock-face[data-dragging] :is(.clock-hand, .clock-hand > span) {
+    transition: none;
+  }
+  .clock-hand > span,
+  .clock-hand::after {
+    position: absolute;
+    left: 50%;
+    border-radius: 50%;
+    background: var(--primary);
+    translate: -50% 0;
+  }
+  /* The knob holds the value, which may lie between two numbers. */
+  .clock-hand > span {
+    top: calc(var(--knob) / -2);
+    display: grid;
+    place-items: center;
+    width: var(--knob);
+    height: var(--knob);
+    color: var(--primary-foreground);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+  .clock-hand::after {
+    bottom: -4px;
+    width: 8px;
+    height: 8px;
+    content: "";
+  }
+  .clock-numbers {
+    position: absolute;
+    inset: 0;
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    animation: clock-numbers var(--speed-regular) var(--ease-out);
+  }
+  .clock-numbers span {
+    position: absolute;
+    inset: calc(50% - var(--knob) / 2);
+    display: grid;
+    place-items: center;
+    transform: rotate(var(--angle)) translateY(calc(-1 * var(--reach)))
+      rotate(calc(-1 * var(--angle)));
+    transition: opacity var(--speed-quick);
+  }
+  .clock-numbers [data-covered] {
+    opacity: 0;
+  }
+  @keyframes clock-numbers {
+    from {
+      opacity: 0;
+      scale: 0.92;
+    }
+  }
+}

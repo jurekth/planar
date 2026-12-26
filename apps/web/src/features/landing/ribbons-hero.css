@@ -1,0 +1,77 @@
+@layer components {
+  .ribbons-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(64px, 1fr)) auto repeat(
+        3,
+        minmax(64px, 1fr)
+      );
+    height: calc(100svh - 60px);
+    min-height: 640px;
+    overflow: clip;
+  }
+  .ribbons-hero > .landing-claim {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: clamp(var(--space-6), 4svh, var(--space-10))
+      max(var(--page-gutter), (100% - 1240px) / 2);
+  }
+  .ribbons-hero .landing-claim > a {
+    margin: 0;
+  }
+  .ribbon {
+    display: grid;
+    align-items: center;
+    overflow: clip;
+    background: var(--hue);
+    animation: ribbon-in 900ms calc(var(--at) * 70ms) var(--ease-glide)
+      backwards;
+  }
+  @keyframes ribbon-in {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+  .ribbon > div {
+    display: flex;
+    width: max-content;
+    animation: ribbon-run calc(38s + var(--at) * 5s) linear infinite;
+  }
+  .ribbon:nth-child(even) > div {
+    animation-direction: reverse;
+  }
+  .ribbon:hover > div {
+    animation-play-state: paused;
+  }
+  @keyframes ribbon-run {
+    to {
+      transform: translateX(-25%);
+    }
+  }
+  .ribbon ul,
+  .ribbon li {
+    display: flex;
+    align-items: center;
+  }
+  .ribbon li {
+    gap: 0.45em;
+    padding-right: 0.45em;
+    font-size: clamp(34px, 8.4svh, 96px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.05em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .ribbon svg {
+    width: 0.72em;
+    height: 0.72em;
+  }
+  @media (max-width: 760px) {
+    .ribbons-hero > .landing-claim {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ribbon li {
+      font-size: 40px;
+    }
+  }
+}

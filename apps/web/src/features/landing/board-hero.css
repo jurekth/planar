@@ -1,0 +1,131 @@
+@layer components {
+  /* The claim takes the middle, with the day around it. */
+  .board-hero {
+    display: grid;
+    grid-template-areas:
+      "sleep calendar meals timer"
+      "todo claim claim habits"
+      "reading activity age birthday";
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.15fr)
+      minmax(0, 1fr);
+    align-content: center;
+    gap: var(--space-3);
+    min-height: calc(100svh - 60px);
+    padding: var(--space-3) max(var(--page-gutter), (100% - 1360px) / 2);
+    overflow: clip;
+    font-size: var(--text-small);
+  }
+  .board-hero > .landing-hero {
+    grid-area: claim;
+    grid-template-rows: none;
+    align-content: center;
+    min-height: 0;
+    padding-block: var(--space-6);
+    animation: board-claim 900ms 1500ms var(--ease-pop) backwards;
+  }
+  .board-hero .landing-hero > :is(h1, p) {
+    padding-inline: 0;
+  }
+  .board-hero > .panel {
+    display: flex;
+    animation: board-tidy 1300ms calc(500ms + var(--turn-in, 0ms))
+      var(--ease-glide) backwards;
+  }
+  .board-hero > .panel:not(.score-tile) {
+    container-type: inline-size;
+    flex-direction: column;
+  }
+  .board-hero > .panel:nth-of-type(even) {
+    --turn-in: 120ms;
+  }
+  .board-hero > .panel:nth-of-type(3n) {
+    --turn-in: 220ms;
+  }
+  .board-hero .agenda {
+    justify-content: center;
+    gap: var(--space-2);
+  }
+  .board-ring {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-4);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .board-ring > .gauge {
+    width: min(100%, 148px);
+  }
+  .board-ring .gauge strong {
+    font-size: var(--text-title);
+    font-variant-numeric: tabular-nums;
+  }
+  .board-ring > .timer-rounds {
+    width: 100%;
+    height: 18px;
+  }
+  .board-ring .timer-rounds .meter {
+    height: 6px;
+  }
+  .board-streak {
+    --dot: 14px;
+    display: flex;
+    gap: 3px;
+  }
+  @keyframes board-tidy {
+    from {
+      translate: var(--x) var(--y);
+      rotate: var(--tilt);
+      /* Lifted while out of place. */
+      box-shadow: var(--shadow-menu);
+    }
+  }
+  @keyframes board-claim {
+    from {
+      opacity: 0;
+      scale: 0.94;
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .board-hero {
+      grid-template-areas:
+        "claim claim"
+        "calendar todo"
+        "sleep timer"
+        "habits meals"
+        "activity age"
+        "reading birthday";
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .board-hero > .landing-hero {
+      padding-block: var(--space-12);
+    }
+  }
+  /* A phone keeps what fits a day at a glance. */
+  @media (max-width: 760px) {
+    .board-hero {
+      grid-template-areas:
+        "claim claim"
+        "calendar calendar"
+        "sleep timer"
+        "todo todo"
+        "activity age";
+      gap: var(--space-2);
+    }
+    .board-hero > .panel {
+      padding: var(--space-4);
+    }
+    .board-hero
+      > :is(
+        [aria-label="Meals"],
+        [aria-label="Habits"],
+        :nth-last-child(4),
+        :last-child
+      ) {
+      display: none;
+    }
+  }
+}

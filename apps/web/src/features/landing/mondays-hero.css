@@ -1,0 +1,75 @@
+@layer components {
+  .mondays {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-4);
+  }
+  .mondays > div {
+    position: relative;
+    display: grid;
+    gap: 2px;
+  }
+  .mondays i {
+    min-height: 0;
+    margin-right: calc((1 - var(--to)) * 100%);
+    margin-left: calc(var(--from) * 100%);
+    border-radius: 6px;
+    background: var(--on);
+    transition: margin 700ms var(--ease-glide) calc(var(--i) * 9ms);
+  }
+  /* The usual time to get up. */
+  .mondays b {
+    position: absolute;
+    top: -10px;
+    bottom: -6px;
+    left: calc(var(--at) * 100%);
+    width: 7px;
+    border-radius: 4px;
+    background: #1c1c1e;
+    translate: -50%;
+    transition: left 700ms var(--ease-glide);
+  }
+  .mondays > p {
+    position: relative;
+    height: 1.4em;
+    font-size: clamp(14px, 1.3vw, 20px);
+    font-weight: var(--weight-semibold);
+  }
+  .mondays span {
+    position: absolute;
+    left: calc(var(--at) * 100%);
+    white-space: nowrap;
+    translate: -50%;
+  }
+  .mondays span:first-child {
+    translate: 0;
+  }
+  .mondays-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block: var(--space-2);
+  }
+  .mondays-days > button {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--card);
+    font-size: 17px;
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+  }
+  .mondays-days > button:hover {
+    background: var(--border);
+  }
+  .mondays-days > button[aria-pressed="true"] {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  @media (max-width: 1100px) {
+    .mondays-days > button {
+      width: 42px;
+      height: 42px;
+    }
+  }
+}

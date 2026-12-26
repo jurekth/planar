@@ -1,4 +1,3 @@
-import { StorageNodeIdSchema } from "@newfront/domain";
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
 
@@ -22,18 +21,20 @@ export function readServerEnv(runtimeEnv: NodeJS.ProcessEnv) {
             ["postgres:", "postgresql:"].includes(new URL(value).protocol),
           "Use a PostgreSQL connection URL",
         ),
-      GIT_STORAGE_URL: origin,
-      GIT_STORAGE_NODE_ID: StorageNodeIdSchema,
-      GIT_STORAGE_TOKEN: z.string().min(32),
       BETTER_AUTH_SECRET: z.string().min(32),
       BETTER_AUTH_URL: origin,
-      /** `disabled` answers execution commands with typed unavailable results. */
-      EXECUTION_ENGINE: z.enum(["disabled", "temporal"]).default("disabled"),
       CORS_ORIGIN: z
         .string()
         .min(1)
         .transform((v) => v.split(",").map((part) => part.trim()))
         .pipe(z.array(origin).min(1)),
+      /** Both enable the Google Health connection. */
+      GOOGLE_CLIENT_ID: z.string().optional(),
+      GOOGLE_CLIENT_SECRET: z.string().optional(),
+      /** All three enable Stripe checkout and portal for Optional Extras ($25/year). */
+      STRIPE_SECRET_KEY: z.string().optional(),
+      STRIPE_WEBHOOK_SECRET: z.string().optional(),
+      STRIPE_EXTRAS_PRICE_ID: z.string().optional(),
     },
     runtimeEnv,
     emptyStringAsUndefined: true,
@@ -46,6 +47,17 @@ export function readServerEnv(runtimeEnv: NodeJS.ProcessEnv) {
       );
     },
   });
+  if (!env.GOOGLE_CLIENT_ID !== !env.GOOGLE_CLIENT_SECRET)
+    throw new Error("Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET");
+  const stripeVars = [
+    env.STRIPE_SECRET_KEY,
+    env.STRIPE_WEBHOOK_SECRET,
+    env.STRIPE_EXTRAS_PRICE_ID,
+  ];
+  if (stripeVars.some(Boolean) && !stripeVars.every(Boolean))
+    throw new Error(
+      "Set STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_EXTRAS_PRICE_ID together",
+    );
   if (
     env.NODE_ENV === "production" &&
     [env.BETTER_AUTH_URL, ...env.CORS_ORIGIN].some(

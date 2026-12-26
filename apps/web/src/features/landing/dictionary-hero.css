@@ -1,0 +1,65 @@
+@layer components {
+  .dictionary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-6);
+  }
+  .dictionary > article {
+    animation: dictionary-in 420ms var(--ease-glide);
+  }
+  @keyframes dictionary-in {
+    from {
+      opacity: 0;
+      transform: translateX(30px);
+    }
+  }
+  .dictionary h2 {
+    margin-left: -0.04em;
+    font-size: clamp(64px, 10.4vw, 172px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.075em;
+    line-height: 0.95;
+  }
+  .dictionary p {
+    max-width: 30em;
+    font-size: clamp(17px, 1.5vw, 23px);
+    font-weight: var(--weight-medium);
+    line-height: 1.35;
+  }
+  .dictionary p > i {
+    margin-left: 0.5em;
+  }
+  .dictionary strong {
+    display: block;
+    margin-block: clamp(var(--space-5), 5svh, 56px) var(--space-3);
+    font-size: clamp(30px, 4.1vw, 66px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.055em;
+    line-height: 1.02;
+  }
+  .dictionary > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .dictionary > div > button {
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--on) 14%, transparent);
+    font-size: clamp(15px, 1.25vw, 19px);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+  }
+  .dictionary > div > button:hover {
+    background: color-mix(in srgb, var(--on) 26%, transparent);
+  }
+  .dictionary > div > [aria-pressed="true"] {
+    background: var(--on);
+    color: var(--off);
+  }
+  .dictionary > div > button:focus-visible {
+    outline: 3px solid var(--on);
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,109 @@
+@layer components {
+  .stock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    margin-inline: 0;
+    margin-bottom: 0;
+    height: calc(100svh - 60px);
+    border-radius: 0;
+  }
+  .stock-top {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-6) var(--space-8);
+    align-items: end;
+    padding: clamp(var(--space-5), 5svh, 56px)
+      max(var(--page-gutter), (100% - 1240px) / 2) 0;
+  }
+  .stock h1 {
+    font-size: clamp(var(--text-display), 4.6vw, 72px);
+  }
+  .stock-price {
+    font-size: clamp(17px, 1.5vw, 22px);
+    font-weight: var(--weight-semibold);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .stock-price > strong {
+    display: block;
+    font-size: clamp(60px, 9vw, 144px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.075em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .stock-price > b {
+    color: var(--hue);
+    font-weight: inherit;
+  }
+  .stock-chart {
+    min-height: 0;
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+  .stock-chart > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .stock polygon {
+    fill: url("#stock-fill");
+    stroke: var(--hue);
+    stroke-width: 10;
+    stroke-linejoin: round;
+  }
+  .stock stop {
+    stop-color: oklch(from var(--hue) calc(l + 0.035) c h);
+  }
+  .stock stop:last-child {
+    stop-color: var(--hue);
+  }
+  .stock circle {
+    fill: var(--foreground);
+    stroke: var(--background);
+    stroke-width: 6;
+  }
+  .stock-papers {
+    position: absolute;
+    bottom: 26px;
+    left: 50%;
+    display: flex;
+    gap: 6px;
+    translate: -50%;
+  }
+  .stock-papers > button {
+    padding: 11px clamp(12px, 1.6vw, 24px);
+    border-radius: 999px;
+    background: var(--background);
+    font-size: clamp(14px, 1.25vw, 19px);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+    transition: scale 200ms var(--ease-pop);
+  }
+  .stock-papers > button:hover {
+    scale: 1.05;
+  }
+  .stock-papers > [aria-pressed="true"] {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .stock-papers > button:focus-visible {
+    outline: 3px solid var(--foreground);
+    outline-offset: 3px;
+  }
+  @media (max-width: 760px) {
+    .stock-top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .stock-price {
+      text-align: left;
+    }
+    .stock-papers {
+      bottom: 72px;
+    }
+    .stock {
+      min-height: 780px;
+    }
+  }
+}

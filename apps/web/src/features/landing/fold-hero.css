@@ -1,0 +1,111 @@
+@layer components {
+  .fold-hero {
+    display: grid;
+    grid-template-rows: minmax(380px, 1fr) auto;
+    min-height: calc(100svh - 60px);
+    padding-bottom: clamp(var(--space-8), 7svh, 72px);
+    overflow: clip;
+  }
+  .fold-hero > .landing-claim {
+    justify-items: center;
+    padding-inline: var(--page-gutter);
+    text-align: center;
+  }
+  .fold-stage {
+    --app: clamp(54px, 7vw, 104px);
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 1360px);
+    margin-inline: auto;
+    container-type: size;
+  }
+  .fold-app {
+    position: absolute;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    transform: translate(calc(var(--x) * 0.45cqw), calc(var(--y) * 0.5cqh));
+    transition:
+      transform 900ms calc(var(--turn) * 45ms) var(--ease-glide),
+      opacity 200ms calc(var(--turn) * 45ms + 420ms),
+      color 200ms;
+    animation: fold-arrive 700ms calc(var(--turn) * 40ms) var(--ease-glide)
+      backwards;
+  }
+  @keyframes fold-arrive {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+  }
+  /* A squircle, as the icons on a phone have. */
+  .fold-app > i,
+  .fold-stage > button {
+    display: grid;
+    place-items: center;
+    width: var(--app);
+    height: var(--app);
+    border-radius: 24%;
+  }
+  .fold-app svg {
+    width: 50%;
+    height: 50%;
+  }
+  [data-together] .fold-app {
+    color: transparent;
+    opacity: 0;
+    transform: translate(0, 0) scale(0.7);
+  }
+  .fold-stage > button {
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(
+      light-dark(#3a3a3e, #ffffff),
+      light-dark(#17171a, #dcdce0)
+    );
+    cursor: pointer;
+    transition: scale 1000ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .fold-stage > button > img {
+    width: 64%;
+    height: 64%;
+    color-scheme: dark;
+  }
+  .dark .fold-stage > button > img {
+    color-scheme: light;
+  }
+  /* It grows with everything that goes into it. */
+  [data-together] .fold-stage > button {
+    scale: 2.5;
+    transition-delay: 380ms;
+  }
+  .fold-stage > button:hover {
+    scale: 1.08;
+  }
+  [data-together] .fold-stage > button:hover {
+    scale: 2.6;
+    transition-delay: 0ms;
+  }
+  @media (max-width: 760px) {
+    /* Four rows of three around the middle. */
+    .fold-app {
+      transform: translate(
+        calc((mod(var(--turn), 3) - 1) * 31cqw),
+        calc(
+          (round(down, var(--turn) / 3) - 1.5) * 25cqh +
+            sign(round(down, var(--turn) / 3) - 1.5) * 3cqh
+        )
+      );
+    }
+    .fold-stage {
+      --app: 56px;
+      min-height: 470px;
+    }
+    .fold-stage > button {
+      scale: 0.9;
+    }
+  }
+}

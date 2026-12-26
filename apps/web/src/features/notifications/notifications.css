@@ -1,0 +1,100 @@
+@layer components {
+  .notification-bell {
+    position: relative;
+  }
+  .notification-count {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    display: grid;
+    place-items: center;
+    min-width: 15px;
+    height: 15px;
+    padding-inline: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    /* Separates the count from the bell behind it. */
+    box-shadow: 0 0 0 2px var(--sidebar);
+    color: var(--primary-foreground);
+    font-size: 10px;
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .notifications {
+    display: flex;
+    flex-direction: column;
+    width: min(340px, calc(100vw - var(--space-6)));
+    max-height: min(520px, var(--available-height));
+    padding: var(--space-2);
+    border-radius: var(--radius-card);
+  }
+  .notifications header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+    padding-left: var(--space-3);
+  }
+  .notifications h2 {
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+  }
+  .notifications .tracker-error {
+    padding: 0 var(--space-3) var(--space-2);
+  }
+  .notifications ul {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .notifications li button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: 10px var(--space-3);
+    border-radius: var(--radius-lg);
+    color: var(--muted-foreground);
+    text-align: left;
+    cursor: pointer;
+  }
+  .notifications li button:is(:hover, :focus-visible) {
+    background: var(--accent);
+  }
+  .notifications li svg {
+    flex: none;
+  }
+  .notifications li span {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .notifications strong {
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .notifications small {
+    font-size: var(--text-mini);
+    font-variant-numeric: tabular-nums;
+  }
+  .notifications [data-new] :is(strong, svg) {
+    color: var(--foreground);
+  }
+  .notifications li i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+  .notifications-state {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: var(--space-6) var(--space-3) var(--space-8);
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+    text-align: center;
+  }
+}

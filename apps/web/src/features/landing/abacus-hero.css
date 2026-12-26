@@ -1,0 +1,86 @@
+@layer components {
+  .abacus {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    margin-inline: max(var(--space-3), (100% - 1240px) / 2);
+    padding-block: var(--space-2);
+    border: 16px solid var(--foreground);
+    border-width: 0 16px;
+    border-radius: 12px;
+  }
+  .abacus-rod {
+    --bead: min(11.2svh, 7.4vw, 108px);
+    display: grid;
+    grid-template-columns: clamp(150px, 15vw, 210px) minmax(0, 1fr) 1.4em;
+    align-items: center;
+    column-gap: var(--space-4);
+    padding-inline: var(--space-5);
+    font-size: clamp(17px, 1.6vw, 24px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+  }
+  .abacus-rod > div {
+    position: relative;
+    height: var(--bead);
+  }
+  /* The rod, which runs on behind the name and the number. */
+  .abacus-rod > div::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 5px);
+    right: 0;
+    left: 0;
+    height: 10px;
+    border-radius: 5px;
+    background: var(--accent);
+  }
+  .abacus-rod > b {
+    font-size: clamp(36px, 4.4vw, 68px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.06em;
+    line-height: 1;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .abacus-rod > div > button {
+    position: absolute;
+    top: 0;
+    left: calc(100% - var(--bead) - (6 - var(--i)) * var(--bead) * 0.98);
+    width: var(--bead);
+    height: var(--bead);
+    border: 3px solid var(--background);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: left 520ms cubic-bezier(0.3, 1.25, 0.5, 1);
+  }
+  .abacus-rod > div > [data-done] {
+    left: calc(var(--i) * var(--bead) * 0.98);
+  }
+  .abacus-rod > div > button:hover {
+    filter: brightness(1.08);
+  }
+  .abacus-rod > div > button:focus-visible {
+    z-index: 1;
+    outline: 4px solid var(--foreground);
+  }
+  @media (max-width: 760px) {
+    .abacus {
+      border-width: 0 8px;
+    }
+    .abacus-rod {
+      --bead: 9.4vw;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: center;
+      gap: var(--space-2);
+      padding-inline: var(--space-3);
+    }
+    .abacus-rod > div {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .abacus-rod > b {
+      font-size: 28px;
+    }
+  }
+}

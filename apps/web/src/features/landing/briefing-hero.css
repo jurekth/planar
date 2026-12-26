@@ -1,0 +1,157 @@
+@layer components {
+  .briefing-hero {
+    --sun: light-dark(#ffb35c, #ff914c);
+    --sun-x: 74%;
+    --sun-y: 78%;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: center;
+    gap: var(--space-8);
+    min-height: calc(100svh - 60px);
+    padding: var(--space-8) max(var(--page-gutter), (100% - 1240px) / 2)
+      var(--space-16);
+    overflow: clip;
+  }
+  .briefing-hero[data-part="midday"] {
+    --sun: light-dark(#ffd84a, #f2c43a);
+    --sun-x: 82%;
+    --sun-y: 8%;
+  }
+  .briefing-hero[data-part="evening"] {
+    --sun: light-dark(#a98bff, #7c4ae8);
+    --sun-x: 96%;
+    --sun-y: 72%;
+  }
+  /* The light of that time of day, which crosses the sky as the day goes on. */
+  .briefing-hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: var(--sun-y);
+    left: var(--sun-x);
+    width: max(70vw, 640px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--sun);
+    mask-image: radial-gradient(closest-side, rgb(0 0 0 / 0.42), transparent);
+    translate: -50% -50%;
+    transition:
+      top 1600ms var(--ease-glide),
+      left 1600ms var(--ease-glide),
+      background-color 1600ms var(--ease-out);
+  }
+  /* It comes out from under the header instead of being cut off there. */
+  .briefing-hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: 30%;
+    background: linear-gradient(var(--background), transparent);
+  }
+  .briefing-hero > h1 {
+    font-size: var(--text-section);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+  }
+  /* All three share one place, so changing between them moves nothing else. */
+  .briefing {
+    display: grid;
+    font-size: clamp(28px, min(4.5vw, 7.6svh), 64px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.035em;
+    line-height: 1.34;
+  }
+  .briefing > p {
+    grid-area: 1 / 1;
+  }
+  .briefing > p:not([data-current]) {
+    visibility: hidden;
+  }
+  .briefing > p > span {
+    display: inline-block;
+    max-width: 100%;
+  }
+  .briefing > [data-current] > span {
+    animation: briefing-word 600ms calc(var(--i) * 32ms) var(--ease-pop)
+      backwards;
+  }
+  @keyframes briefing-word {
+    from {
+      opacity: 0;
+      translate: 0 0.35em;
+      filter: blur(6px);
+    }
+  }
+  .briefing-piece {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.24em;
+    padding: 0 0.36em 0 0.28em;
+    border-radius: 0.34em;
+    background: color-mix(in oklab, var(--hue) 15%, var(--background));
+    color: var(--hue);
+    line-height: 1.2;
+  }
+  .briefing-piece > svg {
+    flex: none;
+    width: 0.72em;
+    height: 0.72em;
+  }
+  label.briefing-piece {
+    background: color-mix(in oklab, var(--foreground) 6%, transparent);
+    color: var(--foreground);
+    cursor: pointer;
+  }
+  .briefing-piece > .ui-checkbox {
+    --icon-small: 0.68em;
+    border-radius: 0.2em;
+    vertical-align: 0;
+    cursor: pointer;
+  }
+  .briefing-piece > .ui-checkbox:not([data-checked]) {
+    background: none;
+    box-shadow: inset 0 0 0 0.05em var(--text-tertiary);
+  }
+  .briefing-piece > .ui-checkbox svg {
+    display: block;
+    width: 0.5em;
+    height: 0.5em;
+  }
+  .briefing-piece > span:last-child {
+    /* The text alone says where the piece stands on its line. */
+    align-self: baseline;
+    background: linear-gradient(currentcolor, currentcolor) 0 58% / 0 0.06em
+      no-repeat;
+    transition: background-size var(--speed-slow) var(--ease-glide);
+  }
+  .briefing-piece[data-done] {
+    color: var(--muted-foreground);
+  }
+  .briefing-piece[data-done] > span:last-child {
+    background-size: 100% 0.06em;
+  }
+  .briefing-streak {
+    --dot: 0.62em;
+    display: inline-flex;
+    gap: 0.1em;
+  }
+  .briefing-streak > .activity-dot {
+    border-radius: 26%;
+  }
+  .briefing-hero > footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .briefing-hero .ui-segmented {
+    --input-height: var(--control-height-lg);
+  }
+  @media (max-width: 760px) {
+    .briefing-hero .ui-segmented {
+      --input-height: 44px;
+    }
+  }
+}

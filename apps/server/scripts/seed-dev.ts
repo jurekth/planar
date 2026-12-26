@@ -1,131 +1,241 @@
-// Opt-in development fixtures. Usage:
-//   bun run --cwd apps/server seed:dev <user-email>
-//
-// Everything written here is labelled "[dev fixture]" and the runs are FABRICATED:
-// no execution happened. They exist only so the UI can be reviewed with data in it.
-// Re-running removes the previous fixtures for the same workspace first.
+/**
+ * Fills the local development account with sample data for every screen.
+ *
+ * Runs after each migration and before each `bun run dev`, so it must stay
+ * quick and repeatable. Items it created earlier are reset, with dates moved
+ * along to today. Everything else in the account is left alone.
+ */
 import "dotenv/config";
-import { and, eq, like, inArray } from "drizzle-orm";
-import { createDatabase } from "@newfront/db";
+import { createAuth } from "@newfront/auth";
+import { createDatabase, type Transaction } from "@newfront/db";
 import { user } from "@newfront/db/schema/auth";
-import { membership } from "@newfront/db/schema/workspace";
-import { configuration } from "@newfront/db/schema/automation";
-import { issue, issueTag } from "@newfront/db/schema/issue";
-import { seedCicd } from "./seed-dev-cicd";
-import { removeFixtureRuns, seedRuns } from "./seed-dev-runs";
-import { seedMultiAgentWorkflows } from "./seed-dev-workflows";
-import type { IssueStatus } from "@newfront/domain";
+import {
+  activity,
+  calendarEvent,
+  dish,
+  goal,
+  notificationRead,
+  person,
+  project,
+  todo,
+  workspace,
+} from "@newfront/db/schema/tracker";
+import {
+  calendarEvent as eventRow,
+  dayMinutes,
+  dayNumber,
+  dish as dishRow,
+  goal as goalRow,
+  notifications,
+  person as personRow,
+  project as projectRow,
+  todo as todoRow,
+} from "@newfront/domain";
+import { readServerEnv } from "@newfront/env/server";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { createServices } from "../src/services";
+import { lockWorkspace } from "../src/workspace-access";
+import {
+  sampleActivities,
+  sampleActivityDays,
+  sampleDishes,
+  sampleEvents,
+  sampleGoals,
+  sampleNutritionGoals,
+  samplePeople,
+  samplePianoDays,
+  sampleProjects,
+  sampleTheme,
+  sampleTodos,
+} from "./dev-data";
 
-const MARK = "[dev fixture]";
-const email = process.argv[2];
-if (!email) throw new Error("Usage: seed:dev <user-email>");
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is required");
-if (process.env.NODE_ENV === "production")
-  throw new Error("Refusing to seed fixtures in production");
+const email = "dev@mail.com";
+const password = "12345678";
 
-const { db, close } = createDatabase(url);
-const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+const env = readServerEnv(process.env);
+const host = new URL(env.DATABASE_URL).hostname;
+if (
+  env.NODE_ENV === "production" ||
+  !["localhost", "127.0.0.1", "[::1]"].includes(host)
+) {
+  // Migrations run against deployed databases too, which never get this account.
+  console.log("Skipped sample data: not a local development database.");
+  process.exit(0);
+}
+
+const now = new Date();
+const pad = (part: number) => String(part).padStart(2, "0");
+const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+const minute = now.getHours() * 60 + now.getMinutes();
+const wallClock = dayNumber(today) * dayMinutes + minute;
+
+const { db, close } = createDatabase(env.DATABASE_URL);
+const services = createServices(db, null);
+
+async function devUser() {
+  const [existing] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, email));
+  if (existing) return existing.id;
+  const auth = createAuth(db, {
+    baseURL: env.BETTER_AUTH_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    trustedOrigins: env.CORS_ORIGIN,
+    errorURL: env.CORS_ORIGIN[0]!,
+  });
+  const created = await auth.api.signUpEmail({
+    body: { name: "Dev", email, password },
+  });
+  return created.user.id;
+}
+
+/** Adds to the days that exist without changing what they hold. */
+const joinDays = {
+  target: [activity.workspaceId, activity.day],
+  set: { totals: sql`excluded.totals || ${activity.totals}` },
+};
+/** Stable IDs let a later run find the items an earlier one created. */
+const rows = <T>(kind: number, contents: T[]) =>
+  contents.map((content, index) => ({
+    id: `00000000-0000-4000-9000-${kind}${String(index).padStart(11, "0")}`,
+    version: crypto.randomUUID(),
+    content,
+  }));
+
+async function resetItems(tx: Transaction, workspaceId: string) {
+  const owned = <T extends object>(row: T) => ({ workspaceId, ...row });
+  const set = {
+    version: sql`excluded.version`,
+    content: sql`excluded.content`,
+  };
+  const events = eventRow.array().parse(rows(1, sampleEvents(wallClock)));
+  const projects = projectRow.array().parse(rows(5, sampleProjects(today)));
+  const projectIds = projects.map(({ id }) => id);
+  const todos = todoRow.array().parse(rows(2, sampleTodos(today, projectIds)));
+  const people = personRow.array().parse(rows(3, samplePeople(today)));
+  const goals = goalRow.array().parse(rows(6, sampleGoals(today)));
+  const dishes = dishRow.array().parse(rows(4, sampleDishes));
+  // Completing a repeating sample added the next one. Both would stay open.
+  const followers: string[] = [];
+  for (let ids = todos.map(({ id }) => id); ids.length;) {
+    const found = await tx
+      .select({ content: todo.content })
+      .from(todo)
+      .where(and(eq(todo.workspaceId, workspaceId), inArray(todo.id, ids)));
+    ids = found.flatMap(({ content }) => content.repeat?.next?.id ?? []);
+    followers.push(...ids);
+  }
+  if (followers.length)
+    await tx
+      .delete(todo)
+      .where(
+        and(eq(todo.workspaceId, workspaceId), inArray(todo.id, followers)),
+      );
+  await tx
+    .insert(dish)
+    .values(dishes.map(owned))
+    .onConflictDoUpdate({ target: [dish.workspaceId, dish.id], set });
+  await tx
+    .insert(calendarEvent)
+    .values(events.map(owned))
+    .onConflictDoUpdate({
+      target: [calendarEvent.workspaceId, calendarEvent.id],
+      set,
+    });
+  await tx
+    .insert(project)
+    .values(projects.map(owned))
+    .onConflictDoUpdate({ target: [project.workspaceId, project.id], set });
+  await tx
+    .insert(todo)
+    .values(todos.map(owned))
+    .onConflictDoUpdate({ target: [todo.workspaceId, todo.id], set });
+  await tx
+    .insert(person)
+    .values(people.map(owned))
+    .onConflictDoUpdate({ target: [person.workspaceId, person.id], set });
+  await tx
+    .insert(goal)
+    .values(goals.map(owned))
+    .onConflictDoUpdate({ target: [goal.workspaceId, goal.id], set });
+
+  // Overdue todos were seen before. Everything else is new.
+  const shown = notifications(
+    { events, todos, people, synced: null },
+    wallClock,
+  );
+  await tx.delete(notificationRead).where(
+    and(
+      eq(notificationRead.workspaceId, workspaceId),
+      inArray(
+        notificationRead.key,
+        shown.map(({ key }) => key),
+      ),
+    ),
+  );
+  await tx
+    .insert(notificationRead)
+    .values(
+      shown
+        .filter((item) => item.kind === "todo" && item.due < today)
+        .map(({ key, until }) => owned({ key, until })),
+    );
+}
 
 try {
-  const [account] = await db.select().from(user).where(eq(user.email, email));
-  if (!account) throw new Error(`No user with email ${email}`);
-  const [member] = await db
-    .select()
-    .from(membership)
-    .where(eq(membership.userId, account.id));
-  if (!member) throw new Error("User has no workspace");
-  const organisationId = member.organisationId;
-
+  const userId = await devUser();
+  const { workspaceId } = await services.bootstrap(userId);
   await db.transaction(async (tx) => {
-    const workflows = await seedMultiAgentWorkflows(tx, { organisationId });
-    if (process.argv.includes("--definitions-only")) {
-      console.log(
-        `Seeded ${workflows.length} multi-agent workflow drafts and their specialist agents. No runs created.`,
-      );
-      return;
-    }
-    // Remove previous fixtures. Runs and attempts cascade manually (no ON DELETE).
-    const old = await tx
-      .select({ id: issue.id })
-      .from(issue)
-      .where(
-        and(
-          eq(issue.organisationId, organisationId),
-          like(issue.description, `${MARK}%`),
-        ),
-      );
-    const oldIds = old.map((v) => v.id);
-    if (oldIds.length) {
-      await removeFixtureRuns(tx, oldIds);
-      await tx.delete(issueTag).where(inArray(issueTag.issueId, oldIds));
-      await tx.delete(issue).where(inArray(issue.id, oldIds));
-    }
-
-    const items = await tx
-      .select()
-      .from(configuration)
-      .where(eq(configuration.organisationId, organisationId));
-    const tags = items.filter((v) => v.definition.kind === "tag");
-
-    const titles: [string, IssueStatus][] = [
-      ["Migrate session storage to Redis", "active"],
-      ["Fix flaky checkout test on CI", "active"],
-      ["Add rate limiting to public API", "backlog"],
-      ["Dark mode contrast audit", "backlog"],
-      ["Upgrade to React 19.3", "done"],
-      ["Remove legacy billing endpoints", "done"],
-      ["Investigate slow dashboard query", "active"],
-      ["Prototype voice input", "canceled"],
-      ["Document webhook retry policy", "backlog"],
-      ["Rotate staging credentials", "done"],
-    ];
-    const created: { id: string; status: IssueStatus }[] = [];
-    for (const [index, [title, status]] of titles.entries()) {
-      const id = crypto.randomUUID();
-      await tx.insert(issue).values({
-        id,
-        organisationId,
-        status,
-        assigneeId: index % 3 === 2 ? null : account.id,
-        title,
-        description: `${MARK} Example issue for UI review.`,
-        acceptanceCriteria: "Behaves as described.",
-        createdBy: account.id,
-        createdAt: ago(60 * 24 * (titles.length - index)),
-        updatedAt: ago(30 * (index + 1)),
-      });
-      const chosen = tags.filter((_, i) => (i + index) % 3 === 0).slice(0, 2);
-      for (const tag of chosen)
-        await tx
-          .insert(issueTag)
-          .values({
-            issueId: id,
-            organisationId,
-            tagId: tag.id,
-            exclusiveGroupId:
-              tag.definition.kind === "tag" ? tag.definition.groupId : null,
-          })
-          .onConflictDoNothing();
-      created.push({ id, status });
-    }
-
-    const runCount = await seedRuns(tx, {
-      organisationId,
-      actorId: account.id,
-      issues: created,
-      triggerIds: items
-        .filter((v) => v.definition.kind === "trigger")
-        .map((v) => v.id),
-    });
-
-    const cicdSummary = process.argv.includes("--workflows-only")
-      ? "skipped (workflow-only seed)"
-      : await seedCicd(tx, { organisationId });
-    console.log(
-      `Seeded ${created.length} issues, ${runCount} fabricated runs; CI/CD: ${cicdSummary}`,
+    const owner = await lockWorkspace(tx, userId, workspaceId);
+    if (!owner) throw new Error("The development workspace is missing");
+    const taken = new Set(
+      owner.activities.flatMap(({ id, name }) => [id, name.toLowerCase()]),
     );
+    await tx
+      .update(workspace)
+      .set({
+        activities: [
+          ...owner.activities,
+          ...sampleActivities.filter(
+            ({ id, name }) => !taken.has(id) && !taken.has(name.toLowerCase()),
+          ),
+        ],
+        birthDate: owner.birthDate ?? "1992-04-17",
+        sex: owner.sex ?? "male",
+        height: owner.height ?? 181,
+        theme: owner.theme ?? sampleTheme,
+        goals: owner.goals ?? sampleNutritionGoals,
+        timer: owner.timer ?? {
+          id: crypto.randomUUID(),
+          activity: "reading",
+          startedAt: new Date(now.getTime() - 40 * 60_000).toISOString(),
+          plan: { focus: 25, rest: 5, longRest: 15 },
+        },
+      })
+      .where(eq(workspace.id, workspaceId));
+    // Entries made since keep their values. A habit sampled later joins earlier days.
+    await tx
+      .insert(activity)
+      .values(sampleActivityDays(today).map((row) => ({ workspaceId, ...row })))
+      .onConflictDoUpdate(joinDays);
+    await tx
+      .insert(activity)
+      .values(samplePianoDays(today).map((row) => ({ workspaceId, ...row })))
+      .onConflictDoUpdate(joinDays);
+    await resetItems(tx, workspaceId);
   });
+  // Health readings, meals and clinical results come from the demo source.
+  const health = await services.healthSync(userId, {
+    workspaceId,
+    source: "demo",
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+  if (health === "conflict")
+    console.log("Kept Google Health data instead of demo readings.");
+  else if (health !== "saved")
+    throw new Error(`Couldn't add demo health data: ${health}`);
+  console.log(`Sample data is ready for ${email}.`);
 } finally {
   await close();
 }

@@ -1,0 +1,65 @@
+@layer components {
+  .barcode {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-5);
+    padding: 0 max(var(--space-3), (100% - 1240px) / 2) var(--space-5);
+  }
+  .barcode-bars {
+    position: relative;
+    cursor: none;
+    touch-action: pan-y;
+  }
+  .barcode-bars > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--foreground);
+  }
+  /* The light of the scanner, which is wider than what it reads. */
+  .barcode-bars > b {
+    position: absolute;
+    top: -10px;
+    bottom: -10px;
+    left: calc(var(--at) * 100%);
+    width: 10px;
+    border-radius: 5px;
+    background: #ff2d46;
+    box-shadow:
+      0 0 0 7px rgb(255 45 70 / 0.24),
+      0 0 34px 12px rgb(255 45 70 / 0.26);
+    translate: -50%;
+    transition: left 90ms var(--ease-out);
+  }
+  .barcode-bars > input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .barcode-bars:has(:focus-visible) {
+    outline: 3px solid var(--foreground);
+    outline-offset: 12px;
+  }
+  .barcode-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-4);
+    font-size: clamp(18px, 2vw, 30px);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .barcode-text > strong {
+    flex: 0 0 15em;
+    font-weight: var(--weight-semibold);
+  }
+  @media (max-width: 760px) {
+    .barcode-text > strong {
+      flex-basis: 100%;
+    }
+  }
+}

@@ -1,0 +1,107 @@
+@layer components {
+  /* A cinema stays dark in either theme. */
+  .recap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    background: #0c0c0d;
+    color: #ffffff;
+    color-scheme: dark;
+    --primary: #ffffff;
+    --primary-hover: #dcdcde;
+    --primary-foreground: #1c1c1e;
+    --control-background: #ffffff26;
+    --control-hover: #ffffff3d;
+  }
+  .recap-scene {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-top: 40px;
+    padding: clamp(var(--space-4), 3vw, 48px)
+      max(var(--space-4), (100% - 1240px) / 2);
+    background: var(--hue);
+    overflow: clip;
+    transition: background 500ms var(--ease-out);
+  }
+  .recap h1 {
+    font-size: clamp(var(--text-display), 5.2vw, 84px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  .recap-scene > strong {
+    margin-left: -0.04em;
+    font-size: min(19vw, 46svh);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.075em;
+    line-height: 0.86;
+    white-space: nowrap;
+    animation: recap-in 3600ms cubic-bezier(0.1, 0.9, 0.2, 1);
+  }
+  @keyframes recap-in {
+    from {
+      transform: scale(1.12);
+      transform-origin: 0 100%;
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+  }
+  .recap-foot {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-4) var(--space-6);
+    text-align: center;
+  }
+  .recap-foot > p {
+    min-height: 1.25em;
+    font-size: clamp(20px, 2.1vw, 32px);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .recap-parts {
+    display: flex;
+    gap: 6px;
+    width: min(100%, 460px);
+  }
+  .recap-parts > button {
+    flex: 1;
+    padding-block: 10px;
+    cursor: pointer;
+  }
+  .recap-parts i {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(#ffffff, #ffffff) no-repeat #ffffff40;
+    background-size: 0 100%;
+  }
+  .recap-parts [data-state] {
+    background-size: 100% 100%;
+  }
+  .recap-parts [data-state="now"]:not([data-paused]) {
+    animation: recap-part var(--takes) linear;
+  }
+  @keyframes recap-part {
+    from {
+      background-size: 0 100%;
+    }
+  }
+  .recap-parts > button:focus-visible {
+    outline: 2px solid #ffffff;
+    border-radius: 6px;
+  }
+  .recap .landing-actions {
+    margin: 0;
+  }
+  @media (max-width: 760px) {
+    .recap-foot > p {
+      min-height: 2.5em;
+    }
+  }
+}

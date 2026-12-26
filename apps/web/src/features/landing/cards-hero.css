@@ -1,0 +1,149 @@
+@layer components {
+  .cards-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(420px, 1fr);
+    height: calc(100svh - 60px);
+    min-height: 640px;
+    overflow: clip;
+  }
+  .cards-hero > .landing-claim {
+    justify-items: center;
+    padding: clamp(var(--space-3), 3svh, var(--space-8)) var(--page-gutter) 0;
+    text-align: center;
+  }
+  .hand {
+    --card-width: min(20vw, 38svh, 300px);
+    position: relative;
+    perspective: 1500px;
+  }
+  /* Held like a hand of cards, around a point far below. */
+  .hand > li {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--card-width);
+    aspect-ratio: 5 / 7.4;
+    transform: translate(-50%, -50%)
+      translate(
+        calc(var(--from-middle) * var(--card-width) * 0.84),
+        calc(var(--away) * var(--away) * 13px + 12px)
+      )
+      rotate(calc(var(--from-middle) * 6deg));
+    transition: transform 420ms var(--ease-out);
+    animation: card-deal 700ms var(--ease-glide) backwards
+      calc((var(--from-middle) + 2) * 90ms);
+  }
+  .hand > li[data-front] {
+    transform: translate(-50%, -50%)
+      translate(calc(var(--from-middle) * var(--card-width) * 0.84), -14px)
+      rotate(calc(var(--from-middle) * 2deg)) scale(1.1);
+  }
+  @keyframes card-deal {
+    from {
+      transform: translate(-50%, 90svh) rotate(20deg);
+    }
+  }
+  .day-card {
+    isolation: isolate;
+    --x: 0.5;
+    --y: 0.5;
+    position: relative;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 0.6em;
+    width: 100%;
+    height: 100%;
+    padding: 7.5%;
+    border-radius: calc(var(--card-width) * 0.09);
+    box-shadow: 0 18px 40px rgb(0 0 0 / 0.24);
+    font-size: calc(var(--card-width) * 0.058);
+    text-align: left;
+    overflow: clip;
+    cursor: pointer;
+    transform: rotateY(calc((var(--x) - 0.5) * 26deg))
+      rotateX(calc((0.5 - var(--y)) * 22deg));
+    transition: transform 160ms var(--ease-out);
+  }
+  .day-card > * {
+    pointer-events: none;
+  }
+  .day-card:focus-visible {
+    outline: 4px solid var(--foreground);
+    outline-offset: 4px;
+  }
+  /* A sheen across the foil that moves against the tilt. */
+  .day-card::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 32%,
+      rgb(255 255 255 / 0.42) 46%,
+      rgb(255 255 255 / 0.12) 52%,
+      transparent 64%
+    );
+    background-size: 260% 100%;
+    background-position: calc(100% - var(--x) * 100%) 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms;
+  }
+  .hand > li[data-front] .day-card::after {
+    opacity: 1;
+  }
+  .day-card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 1.32em;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+  }
+  .day-card-top > b {
+    font-size: 1.5em;
+    line-height: 1;
+  }
+  .day-card > svg {
+    width: 62%;
+    height: auto;
+    max-height: 100%;
+    margin: auto;
+  }
+  .day-card-date {
+    font-size: 1.85em;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.045em;
+    line-height: 1.04;
+  }
+  .day-card-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-weight: var(--weight-medium);
+  }
+  .day-card-facts b {
+    display: block;
+    font-size: 1.2em;
+    font-weight: var(--weight-semibold);
+  }
+  @media (max-width: 760px) {
+    .hand {
+      --card-width: min(56vw, 34svh);
+    }
+    .hand > li {
+      transform: translate(-50%, -50%)
+        translate(
+          calc(var(--from-middle) * 17vw),
+          calc(var(--away) * var(--away) * 9px)
+        )
+        rotate(calc(var(--from-middle) * 8deg));
+    }
+    .hand > li[data-front] {
+      transform: translate(-50%, -50%)
+        translate(calc(var(--from-middle) * 14vw), -10px)
+        rotate(calc(var(--from-middle) * 2deg)) scale(1.06);
+    }
+  }
+}

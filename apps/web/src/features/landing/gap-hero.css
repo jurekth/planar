@@ -1,0 +1,118 @@
+@layer components {
+  .gap-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(340px, 1fr);
+    gap: clamp(var(--space-6), 5svh, 56px);
+    height: calc(100svh - 60px);
+    min-height: 640px;
+    padding: var(--space-5) max(var(--page-gutter), (100% - 1240px) / 2)
+      var(--space-5);
+  }
+  .gap-hero > .landing-claim {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-8);
+    align-items: center;
+  }
+  .gap-hero > .landing-claim p {
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+    line-height: 1.45;
+  }
+  .gap-hero .landing-actions {
+    margin-top: var(--space-4);
+  }
+  .gap-days {
+    --foot: 34px;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: clamp(4px, 0.8vw, 12px);
+  }
+  .gap-days > button {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) var(--foot);
+    align-items: end;
+    color: var(--muted-foreground);
+    font-size: clamp(11px, 1.1vw, 16px);
+    font-weight: var(--weight-medium);
+    text-align: center;
+    cursor: pointer;
+  }
+  .gap-days > button > span {
+    display: flex;
+    align-items: end;
+    height: 100%;
+    border-radius: 14px;
+    transition: background 260ms;
+  }
+  .gap-days > button:hover > span {
+    background: var(--card);
+  }
+  .gap-days i {
+    width: 100%;
+    height: calc(var(--steps) * 100%);
+    border-radius: 14px;
+    transition:
+      height 620ms cubic-bezier(0.3, 1.25, 0.5, 1),
+      opacity 260ms;
+  }
+  /* A zero lies on the ground. A blank is no bar at all. */
+  .gap-days > button[data-off] i {
+    height: 6px;
+    border-radius: 3px;
+  }
+  .gap-days > button[data-off="blank"] i {
+    opacity: 0;
+  }
+  .gap-days > button[data-off="blank"] > span {
+    background: var(--card);
+  }
+  .gap-days > button:focus-visible {
+    outline: 3px solid var(--foreground);
+    outline-offset: 3px;
+    border-radius: 14px;
+  }
+  .gap-average {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--foot) + (100% - var(--foot)) * var(--average));
+    left: 0;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--foreground);
+    font-size: clamp(18px, 1.9vw, 30px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    pointer-events: none;
+    transition: bottom 620ms cubic-bezier(0.3, 1.25, 0.5, 1);
+  }
+  /* The number hangs on the line like a tag. */
+  .gap-average > span {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    padding: 0.36em 0.6em;
+    border-radius: 12px 12px 12px 3px;
+    background: var(--foreground);
+    color: var(--background);
+    white-space: nowrap;
+  }
+  @media (max-width: 860px) {
+    .gap-hero > .landing-claim {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+    .gap-days i,
+    .gap-days > button > span {
+      border-radius: 7px;
+    }
+    .gap-days > button {
+      font-size: 0;
+    }
+    .gap-days {
+      --foot: 0px;
+    }
+  }
+}

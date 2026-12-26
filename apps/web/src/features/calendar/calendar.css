@@ -1,0 +1,932 @@
+@layer components {
+  /* The page fills the window, and only the grid scrolls. */
+  .calendar {
+    container-type: inline-size;
+    height: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  .calendar-body,
+  .calendar-loading {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 28px var(--page-gutter) var(--page-gutter);
+  }
+  .calendar-loading {
+    gap: var(--space-6);
+  }
+  .calendar-body > .page-head {
+    margin-bottom: var(--space-6);
+  }
+  .calendar-loading > :first-child {
+    width: 220px;
+    height: 34px;
+  }
+  .calendar-loading > :last-child {
+    flex: 1;
+    border-radius: var(--radius-card);
+  }
+  .calendar-body > .tracker-error {
+    margin-bottom: var(--space-3);
+  }
+  .calendar-main {
+    display: flex;
+    flex: 1;
+    gap: var(--space-6);
+    min-height: 0;
+  }
+  .calendar-grid {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    user-select: none;
+  }
+  /* Beside a day: the month around it, and what else the day holds. */
+  .calendar-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-5);
+    /* Room for the focus ring, which scrolling would cut off. */
+    width: 252px;
+    margin: -6px;
+    padding: 6px;
+    overflow-y: auto;
+  }
+
+  /* Month: a tile for each day, with the events of a week laid over its seven. */
+  .calendar-month {
+    --gap: 6px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: auto;
+  }
+  .calendar-weekdays,
+  .calendar-week,
+  .calendar-lanes {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    column-gap: var(--gap);
+  }
+  .calendar-weekdays {
+    flex: none;
+    padding-bottom: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+  }
+  .calendar-weekdays span {
+    padding-left: 11px;
+  }
+  .calendar-weeks {
+    /* Events mix their color with the tile they are on. */
+    --background: var(--card);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+  .calendar-week {
+    position: relative;
+    flex: 1 0 84px;
+  }
+  .calendar-cell {
+    min-width: 0;
+    padding: 6px;
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    transition: background var(--speed-quick);
+  }
+  /* Only the month's own days have a tile, so its shape shows. */
+  .calendar-cell[data-outside] {
+    background: none;
+  }
+  @media (hover: hover) {
+    .calendar-cell:hover {
+      background: color-mix(in srgb, var(--foreground) 3%, var(--card));
+    }
+  }
+  .calendar-date,
+  .calendar-time-days span {
+    display: inline-grid;
+    place-items: center;
+    height: 24px;
+    padding-inline: 5px;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .calendar-cell[data-outside] .calendar-date {
+    color: var(--text-tertiary);
+  }
+  .calendar-date:hover,
+  .calendar-time-days button:hover span {
+    background: var(--hover-bg);
+  }
+  [aria-current="date"].calendar-date,
+  .calendar-time-days [aria-current="date"] span {
+    min-width: 24px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .calendar-lanes {
+    grid-auto-rows: 20px;
+    row-gap: 2px;
+  }
+  .calendar-week > .calendar-lanes {
+    position: absolute;
+    inset: 34px 0 0;
+    align-content: start;
+    pointer-events: none;
+  }
+  .calendar-lanes > * {
+    pointer-events: auto;
+  }
+  .calendar-more {
+    margin-inline: 5px;
+    padding-inline: 6px;
+    border-radius: var(--radius-xs);
+    color: var(--muted-foreground);
+    font-size: var(--text-micro);
+    font-weight: var(--weight-medium);
+    line-height: 20px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .calendar-more:is(:hover, [data-popup-open]) {
+    background: var(--hover-bg);
+    color: var(--foreground);
+  }
+
+  /* Events */
+  .calendar-bar,
+  .calendar-block {
+    --tint: 16%;
+    --surface: color-mix(in oklab, var(--hue) var(--tint), var(--background));
+    background: var(--surface);
+    color: color-mix(in oklab, var(--hue) 45%, var(--foreground));
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background var(--speed-quick),
+      box-shadow var(--speed-quick);
+  }
+  /* Grey weighs more than a tint of the same strength. */
+  :is(.calendar-bar, .calendar-block)[data-color="gray"] {
+    --tint: 12%;
+  }
+  :is(.calendar-bar, .calendar-block):hover {
+    --tint: 24%;
+  }
+  :is(.calendar-bar, .calendar-block)[data-past]:not([data-active]) {
+    --tint: 9%;
+    color: color-mix(in oklab, var(--hue) 25%, var(--muted-foreground));
+  }
+  .calendar-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 20px;
+    margin-inline: 5px;
+    padding-inline: 6px;
+    border-radius: var(--radius-xs);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+    line-height: 20px;
+  }
+  .calendar-bar-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .calendar-bar > time {
+    flex: none;
+    font-size: var(--text-micro);
+    font-weight: var(--weight-normal);
+    opacity: 0.8;
+  }
+  .calendar-bar[data-before] {
+    margin-left: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .calendar-bar[data-after] {
+    margin-right: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .todo-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1.5px var(--text-tertiary);
+  }
+  .todo-mark-button {
+    position: relative;
+    flex: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  /* Easier to hit than it looks. */
+  .todo-mark-button::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  .todo-mark-button:hover > .todo-mark {
+    background: var(--hover-bg);
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  .calendar-bar[data-active] .todo-mark {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  .calendar-bar[data-todo] > .calendar-bar-title {
+    text-align: left;
+    cursor: pointer;
+  }
+  .calendar-bar[data-todo="done"] > .calendar-bar-title {
+    text-decoration: line-through;
+  }
+  /* Timed events and todos are a mark and text, so whole days stand out. */
+  .calendar-bar:is([data-timed], [data-todo]) {
+    background: none;
+    color: var(--foreground);
+  }
+  .calendar-bar[data-timed]::before {
+    content: "";
+    flex: none;
+    width: 3px;
+    height: 12px;
+    border-radius: var(--radius-pill);
+    background: var(--hue);
+  }
+  .calendar-bar[data-timed] > time {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+  .calendar-bar:is([data-timed], [data-todo]):hover {
+    background: var(--hover-bg);
+  }
+  .calendar-bar:is([data-timed], [data-todo])[data-past]:not([data-active]) {
+    color: var(--muted-foreground);
+  }
+  .calendar-bar[data-timed][data-past]:not([data-active])::before {
+    opacity: 0.5;
+  }
+  .calendar-bar[data-active],
+  .calendar-bar:is([data-timed], [data-todo])[data-active] {
+    background: var(--hue);
+    color: light-dark(#ffffff, #111113);
+  }
+  .calendar-bar[data-active] > time,
+  .calendar-bar[data-timed][data-active] > time {
+    color: inherit;
+  }
+  .calendar-bar[data-active]::before {
+    background: currentColor;
+  }
+
+  /* Day and week */
+  .calendar-time {
+    --hour: 52px;
+    --line: color-mix(in srgb, var(--foreground) 6%, var(--card));
+    /* The days and hours frame the grid that scrolls between them. */
+    --frame: color-mix(in srgb, var(--foreground) 5%, var(--card));
+    --gutter: 64px;
+    height: 100%;
+    padding: 0;
+    overflow: clip;
+    background: linear-gradient(var(--frame) 30px, var(--card) 0);
+  }
+  .calendar-time > .ui-scroll-viewport {
+    /* Clears the days and all-day events that stay on top. */
+    scroll-padding-top: 112px;
+    /* The same hours stay on top when these change in height. */
+    overflow-anchor: none;
+    /* Scrolling by part of a pixel leaves a gap above the days. This hides what
+       shows through, and the panel fills it in their color. */
+    clip-path: inset(2px 0 0);
+  }
+  .calendar-time > .ui-scrollbar {
+    z-index: 4;
+    margin-block: var(--space-3);
+  }
+  .calendar-time-head {
+    --background: var(--frame);
+    --line: color-mix(in srgb, var(--foreground) 6%, var(--frame));
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    border-bottom: var(--border-width) solid var(--border);
+    background: var(--background);
+  }
+  .calendar-time-days {
+    display: grid;
+    grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+    padding: var(--space-3) 0 2px var(--gutter);
+  }
+  .calendar-time-days button {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+  .calendar-time-days span {
+    color: var(--foreground);
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+  }
+  /* Leads to events out of sight. Beside the hours, it covers none itself. */
+  .calendar-beyond {
+    position: absolute;
+    left: calc(var(--gutter) / 2);
+    gap: 3px;
+    translate: -50% 0;
+    padding-inline: 4px;
+    font-size: var(--text-micro);
+    background: color-mix(in srgb, var(--foreground) 14%, var(--card));
+    color: var(--foreground);
+  }
+  .calendar-beyond > svg {
+    width: 12px;
+    height: 12px;
+  }
+  .calendar-time-head > .calendar-beyond {
+    top: calc(100% + var(--space-2));
+  }
+  .calendar-later {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
+  .calendar-later > .calendar-beyond {
+    bottom: var(--space-3);
+  }
+  .calendar-all-day,
+  .calendar-hours {
+    display: grid;
+    grid-template-columns: var(--gutter) minmax(0, 1fr);
+  }
+  .calendar-gutter {
+    color: var(--muted-foreground);
+    font-size: var(--text-micro);
+  }
+  .calendar-all-day > .calendar-gutter {
+    padding: 6px 12px 0 0;
+    line-height: 20px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .calendar-all-day > .calendar-lanes {
+    grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+    column-gap: 0;
+    min-height: 32px;
+    max-height: 120px;
+    padding-block: 6px;
+    overflow-y: auto;
+    /* Continues the lines between the days below. */
+    background: linear-gradient(to right, var(--line) 1px, transparent 0) 0 0 /
+      calc(100% / var(--days)) 100%;
+  }
+  .calendar-hours {
+    height: calc(var(--hour) * 24);
+  }
+  .calendar-hours > .calendar-gutter {
+    position: relative;
+    background: var(--frame);
+  }
+  .calendar-hours > .calendar-gutter span {
+    position: absolute;
+    right: 12px;
+    translate: 0 -50%;
+    white-space: nowrap;
+  }
+  .calendar-hours > .calendar-gutter [data-now] {
+    right: 8px;
+    padding-inline: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--indicator-failed);
+    color: light-dark(#ffffff, #111113);
+    font-weight: var(--weight-semibold);
+    line-height: 17px;
+  }
+  .calendar-columns {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--hour) - 1px),
+      var(--line) calc(var(--hour) - 1px) var(--hour)
+    );
+  }
+  .calendar-column {
+    --spanned: 0px;
+    position: relative;
+    min-width: 0;
+    margin-inline: calc(3px + var(--spanned)) 3px;
+  }
+  /* Leaves a strip of the event that covers the whole day. */
+  .calendar-column[data-spanned] {
+    --spanned: 10px;
+  }
+  .calendar-column::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(-3px - var(--spanned));
+    border-left: var(--border-width) solid var(--line);
+  }
+  .calendar-time:not([data-days="1"]) .calendar-column[data-today]::after {
+    content: "";
+    position: absolute;
+    inset: 0 -3px 0 calc(-3px - var(--spanned));
+    background: color-mix(in srgb, var(--foreground) 2.5%, transparent);
+    pointer-events: none;
+  }
+  /* An all-day event of several days, behind the events of each. */
+  .calendar-span {
+    position: absolute;
+    inset: 0 -3px 0 calc(-3px - var(--spanned));
+    background: color-mix(in oklab, var(--hue) 9%, transparent);
+    pointer-events: none;
+  }
+  .calendar-span[data-starts] {
+    border-left: 3px solid var(--hue);
+  }
+  .calendar-span[data-past] {
+    opacity: 0.5;
+  }
+  .calendar-slot {
+    position: absolute;
+    inset-inline: 0;
+    display: flex;
+    gap: 5px;
+    padding: 5px 8px 0 9px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--hover-bg);
+    background-clip: padding-box;
+    color: var(--muted-foreground);
+    font-size: var(--text-micro);
+    font-style: normal;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .calendar-slot > svg {
+    flex: none;
+    margin-block: 1px;
+  }
+  .calendar-block {
+    position: absolute;
+    /* Over the current time, so its line never crosses a title. */
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 5px 8px 5px 14px;
+    border-radius: var(--radius-sm);
+    /* A gap of the card's own color keeps neighbours apart. */
+    border: 1px solid var(--background);
+    background-clip: padding-box;
+    /* Unlike hidden, this lets the text inside stick. */
+    overflow: clip;
+    font-size: var(--text-mini);
+    line-height: 16px;
+  }
+  /* Stays in sight while a long event scrolls by. */
+  .calendar-block-text {
+    position: sticky;
+    top: calc(var(--head) + 5px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+  .calendar-block::before {
+    content: "";
+    position: absolute;
+    inset: 5px auto 5px 5px;
+    width: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--hue);
+  }
+  /* Square where it runs on into another day. */
+  .calendar-block[data-before] {
+    border-top: 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  .calendar-block[data-after] {
+    border-bottom: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .calendar-block[data-before]::before {
+    top: 0;
+  }
+  .calendar-block[data-after]::before {
+    bottom: 0;
+  }
+  .calendar-block[data-past]:not([data-active])::before {
+    opacity: 0.5;
+  }
+  .calendar-block-text > strong {
+    max-width: 100%;
+    overflow: hidden;
+    font-weight: var(--weight-semibold);
+    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+  }
+  .calendar-block-text > :is(time, small) {
+    flex: none;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: var(--text-micro);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.85;
+  }
+  .calendar-block:is([data-size="line"], [data-size="short"]) strong {
+    white-space: nowrap;
+  }
+  .calendar-block[data-size="short"] {
+    padding-block: 2px;
+  }
+  .calendar-block[data-size="line"] {
+    border-radius: 8px;
+    padding-block: 1px;
+    padding-right: 4px;
+    line-height: 18px;
+  }
+  .calendar-block[data-size="line"] > .calendar-block-text {
+    /* The time moves to a second row, out of sight, where both don't fit. */
+    flex-flow: row wrap;
+    column-gap: 5px;
+  }
+  /* One day is wide enough to put the details in a row. */
+  .calendar-time[data-days="1"] .calendar-block-text {
+    flex-flow: row wrap;
+    column-gap: var(--space-2);
+  }
+  .calendar-time[data-days="1"] .calendar-block:not([data-size="line"]) strong {
+    flex: 0 0 100%;
+  }
+  .calendar-block-notes {
+    flex: 0 0 100%;
+    overflow: hidden;
+    font-size: var(--text-micro);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.85;
+  }
+  .calendar-block[data-active] {
+    background: var(--hue);
+    background-clip: padding-box;
+    box-shadow: var(--shadow-menu);
+    color: light-dark(#ffffff, #111113);
+  }
+  .calendar-block[data-active]::before {
+    background: currentColor;
+  }
+  .calendar-block > [data-resize] {
+    position: absolute;
+    inset: auto 0 0;
+    height: 7px;
+    cursor: ns-resize;
+  }
+  .calendar-block > [data-resize]::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 2px;
+    width: 20px;
+    height: 2px;
+    margin-inline: auto;
+    border-radius: var(--radius-pill);
+    background: currentColor;
+    opacity: 0;
+    transition: opacity var(--speed-quick);
+  }
+  @media (hover: hover) {
+    .calendar-block:hover > [data-resize]::before {
+      opacity: 0.5;
+    }
+  }
+  /* The current time: a thin line across all days, and a strong one today. */
+  .calendar-now,
+  .calendar-now-today {
+    position: absolute;
+    inset-inline: 0;
+    height: 1px;
+    translate: 0 -50%;
+    background: var(--indicator-failed);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .calendar-now-today {
+    inset-inline: calc(-3px - var(--spanned)) -3px;
+    height: 2px;
+    opacity: 1;
+  }
+  .calendar-now-today::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: inherit;
+  }
+
+  /* Panels */
+  .day-list {
+    width: 260px;
+    padding: var(--space-2);
+    overflow: auto;
+    border-radius: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+  .day-list h2 button {
+    width: 100%;
+    padding: 6px var(--space-2);
+    border-radius: var(--radius-item);
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+    text-align: left;
+    cursor: pointer;
+  }
+  .day-list h2 button:hover,
+  .day-list .menu-item:hover {
+    background: var(--hover-bg);
+  }
+  .day-list .menu-item {
+    width: 100%;
+  }
+  .day-list .menu-item > i:not(.todo-mark) {
+    flex: none;
+    width: 3px;
+    height: 14px;
+    /* Titles line up with those beside a todo's box. */
+    margin-right: 9px;
+    border-radius: var(--radius-pill);
+    background: var(--hue);
+  }
+  .day-list .menu-item > button:not(.todo-mark-button) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    height: 100%;
+    text-align: left;
+    cursor: pointer;
+  }
+  .day-list .menu-item > button > span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .day-list time {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .event-popover {
+    width: min(360px, calc(100vw - 24px));
+    max-height: var(--available-height);
+    padding: var(--space-4);
+    overflow: auto;
+    border-radius: var(--radius-card);
+  }
+  .event-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .event-rows {
+    display: grid;
+    gap: 6px;
+  }
+  .event-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--input-height);
+  }
+  .event-row > span:first-child {
+    margin-right: auto;
+    color: var(--text-secondary);
+  }
+  .event-row :is(.day-input, .ui-select-trigger, .ui-button) {
+    height: var(--input-height);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-pill);
+  }
+  .event-row .day-input {
+    font-size: var(--text-small);
+  }
+  .event-row :is(.ui-select-trigger, .ui-button-secondary):not(:hover) {
+    background: var(--track);
+  }
+  .event-form .ui-textarea {
+    min-height: 56px;
+    field-sizing: content;
+    max-height: 180px;
+  }
+  .event-form footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+  }
+  .event-form footer .ui-button {
+    height: var(--input-height);
+    padding-inline: var(--space-4);
+  }
+  .event-delete {
+    margin-right: auto;
+    color: var(--destructive);
+  }
+  .event-scopes {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+
+  /* Too narrow for a second column. */
+  @container (max-width: 899.98px) {
+    .calendar-main:has(> .calendar-side) {
+      flex-direction: column;
+      gap: 0;
+    }
+    .calendar-side {
+      order: -1;
+      width: auto;
+      margin: 0;
+      padding: 0;
+    }
+    .calendar-side > .date-calendar {
+      display: none;
+    }
+    .calendar-side > .day-links {
+      margin-bottom: var(--space-4);
+    }
+  }
+  @container (max-width: 640px) {
+    .calendar-body {
+      padding: var(--space-4) var(--space-3) var(--space-3);
+    }
+    .calendar-body > .page-head {
+      margin-bottom: var(--space-4);
+    }
+    .calendar-month {
+      --gap: 3px;
+    }
+    .calendar-new span,
+    .calendar-bar > time {
+      display: none;
+    }
+    .calendar-body > .page-head {
+      position: relative;
+    }
+    .calendar-body h2 {
+      max-width: calc(100% - 44px);
+      font-size: var(--text-section);
+    }
+    /* Beside the title, so the other controls keep to one row. */
+    .calendar-new {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: var(--input-height);
+      padding: 0;
+    }
+    .date-title {
+      min-height: var(--input-height);
+    }
+    .calendar-body .page-tools {
+      width: 100%;
+    }
+    .calendar-body .ui-segmented {
+      margin-left: auto;
+    }
+    .calendar-weekdays span {
+      padding-left: 6px;
+    }
+    .calendar-cell {
+      padding: 5px 2px;
+      border-radius: var(--radius-sm);
+    }
+    .calendar-date {
+      padding-inline: 4px;
+    }
+    .calendar-bar {
+      margin-inline: 1px;
+      padding-inline: 4px;
+      font-size: 10px;
+    }
+    /* Too narrow for a mark beside the title. */
+    .calendar-bar[data-timed]:not([data-active]) {
+      background: var(--surface);
+    }
+    .calendar-bar[data-timed]::before {
+      display: none;
+    }
+    .calendar-bar[data-todo] {
+      gap: 3px;
+    }
+    /* Among seven days, a tap that small would complete todos by mistake. */
+    :is(.calendar-month, .calendar-time[data-days="7"]) .todo-mark-button {
+      pointer-events: none;
+    }
+    .calendar-bar .todo-mark {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+    }
+    .calendar-bar-title {
+      text-overflow: clip;
+    }
+    .calendar-more {
+      margin-inline: 1px;
+      padding-inline: 4px;
+    }
+    .calendar-time {
+      --gutter: 48px;
+    }
+    .calendar-time[data-days="7"] {
+      --gutter: 42px;
+    }
+    .calendar-all-day > .calendar-gutter {
+      padding-right: 4px;
+    }
+    .calendar-hours > .calendar-gutter span {
+      right: 4px;
+    }
+    .calendar-time[data-days="7"] .calendar-block {
+      padding: 3px 2px 3px 8px;
+      font-size: 10px;
+      line-height: 12px;
+    }
+    .calendar-time[data-days="7"] .calendar-block::before {
+      inset: 3px auto 3px 3px;
+      width: 2px;
+    }
+    .calendar-time[data-days="7"] .calendar-block strong {
+      overflow-wrap: normal;
+      text-overflow: clip;
+    }
+    .calendar-time[data-days="7"] .calendar-block time {
+      display: none;
+    }
+    .calendar-time-days button {
+      font-size: var(--text-micro);
+    }
+    .calendar-column {
+      margin-inline: calc(1px + var(--spanned)) 1px;
+    }
+    .calendar-column::before {
+      left: calc(-1px - var(--spanned));
+    }
+    .calendar-column[data-spanned] {
+      --spanned: 3px;
+    }
+    .calendar-now-today {
+      inset-inline: calc(-1px - var(--spanned)) -1px;
+    }
+    .calendar-span {
+      inset-inline: calc(-1px - var(--spanned)) -1px;
+    }
+    .calendar-beyond > span {
+      display: none;
+    }
+    .calendar-time:not([data-days="1"]) .calendar-column[data-today]::after {
+      inset-inline: calc(-1px - var(--spanned)) -1px;
+    }
+    .calendar-hours > .calendar-gutter [data-now] {
+      right: 2px;
+      padding-inline: 4px;
+    }
+  }
+}

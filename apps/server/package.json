@@ -4,18 +4,14 @@
   "exports": {
     "./orpc": {
       "default": "./src/implement.ts"
-    },
-    "./product": {
-      "default": "./src/product.ts"
     }
   },
   "scripts": {
     "dev": "bun run --watch src/index.ts",
     "build": "tsdown",
+    "db:seed": "bun scripts/seed-dev.ts",
     "check-types": "tsc --noEmit",
-    "start": "node dist/index.mjs",
-    "seed:dev": "bun scripts/seed-dev.ts",
-    "test:e2e": "bun run --cwd ../git-storage build && bun run build && bun tests/run-e2e.ts"
+    "start": "node dist/index.mjs"
   },
   "dependencies": {
     "@orpc/server": "catalog:",
@@ -25,20 +21,16 @@
     "@newfront/env": "workspace:*",
     "hono": "catalog:",
     "@newfront/domain": "workspace:*",
-    "@newfront/runtime": "workspace:*",
     "drizzle-orm": "catalog:",
     "@hono/node-server": "^1.19.0",
     "dotenv": "catalog:",
-    "@newfront/git": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
     "@newfront/config": "workspace:*",
     "tsdown": "^0.21.9",
-    "typescript": "catalog:",
-    "@orpc/client": "catalog:",
-    "@orpc/contract": "catalog:"
+    "typescript": "catalog:"
   },
   "private": true
 }

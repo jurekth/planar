@@ -1,0 +1,64 @@
+/* Drawings for empty screens. They use the colors of the measures they stand for. */
+@layer components {
+  .art {
+    --art-paper: light-dark(#ffffff, #303035);
+    --art-mute: light-dark(#e7e7eb, #4a4a51);
+    --art-shade: light-dark(#1c1c3a1f, #00000073);
+    display: block;
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+    fill: none;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .art-paper {
+    fill: var(--art-paper);
+  }
+  /* Anything that floats above the drawing's ground. */
+  .art-raised {
+    filter: drop-shadow(0 1px 1px var(--art-shade))
+      drop-shadow(0 6px 10px var(--art-shade));
+  }
+  .art-mute {
+    fill: var(--art-mute);
+  }
+  .art-fill {
+    fill: var(--series);
+  }
+  .art-soft {
+    fill: color-mix(in oklab, var(--series) 18%, var(--art-paper));
+  }
+  .art-track {
+    stroke: color-mix(in oklab, var(--series) 18%, var(--art-paper));
+  }
+  .art-line {
+    stroke: var(--series);
+  }
+  .art-white {
+    stroke: #ffffff;
+  }
+  .art-metal {
+    fill: light-dark(#c3c6d1, #9a9daa);
+  }
+  .art-paint stop,
+  .art-glow {
+    stop-color: var(--series);
+  }
+  .art-paint stop:first-child {
+    stop-color: oklch(from var(--series) calc(l + 0.13) c calc(h - 6));
+  }
+
+  /* The parts settle into place one after another. */
+  .art-part {
+    animation: art-settle 600ms var(--ease-pop) backwards;
+    animation-delay: calc(var(--part, 0) * 80ms);
+  }
+  @keyframes art-settle {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+}

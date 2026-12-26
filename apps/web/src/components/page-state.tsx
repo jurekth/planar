@@ -39,12 +39,17 @@ export function PageState({
         </Button>
       )}
       {kind === "missing" && (
-        <Link
-          to="/attention"
-          className={buttonVariants({ variant: "secondary" })}
-        >
-          Go to attention
-        </Link>
+        <>
+          <Link to="/" className={buttonVariants({ variant: "secondary" })}>
+            Go home
+          </Link>
+          <Link
+            to="/dashboard"
+            className={buttonVariants({ variant: "ghost" })}
+          >
+            Go to dashboard
+          </Link>
+        </>
       )}
     </>
   );

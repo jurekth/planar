@@ -1,0 +1,140 @@
+@layer components {
+  .tug {
+    --size: min(30svh, 21vw, 300px);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    overflow: clip;
+  }
+  /* The line in the middle that the knot is pulled over. */
+  .tug::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: calc(18svh + 26px);
+    left: calc(50% - 4px);
+    width: 8px;
+    border-radius: 4px;
+    background: var(--accent);
+  }
+  .tug-rope {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: max(6vw, (100% - 1300px) / 2);
+    translate: calc(var(--at) * 13vw);
+    transition: translate 120ms var(--ease-out);
+  }
+  .tug-rope::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 9px);
+    right: 20%;
+    left: 20%;
+    height: 18px;
+    background: var(--foreground);
+  }
+  .tug-rope > * {
+    position: relative;
+  }
+  .tug-rope > i {
+    position: absolute;
+    left: 50%;
+    translate: -50%;
+    width: clamp(34px, 4.4vw, 62px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--hue);
+  }
+  .tug-rope > span {
+    display: grid;
+    place-items: center;
+    height: var(--size);
+    font-size: calc(var(--size) * 0.27);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.065em;
+    line-height: 1;
+  }
+  .tug-you {
+    width: var(--size);
+    border-radius: 50%;
+    transition: scale 200ms var(--ease-pop);
+  }
+  .tug[data-state="pulling"] .tug-you {
+    animation: tug-strain 240ms ease-in-out infinite alternate;
+  }
+  @keyframes tug-strain {
+    to {
+      transform: translateX(-5px) rotate(-5deg);
+    }
+  }
+  /* A back, two arms and a seat, in one shape. */
+  .tug-sofa > b {
+    font-weight: inherit;
+  }
+  .tug-sofa {
+    width: calc(var(--size) * 1.55);
+    border-radius: 60px 60px 30px 30px;
+    clip-path: shape(
+      from 0% 40%,
+      curve to 9% 30% with 0% 30%,
+      line to 13% 30%,
+      line to 13% 12%,
+      curve to 21% 0% with 13% 0%,
+      line to 79% 0%,
+      curve to 87% 12% with 87% 0%,
+      line to 87% 30%,
+      line to 91% 30%,
+      curve to 100% 40% with 100% 30%,
+      line to 100% 88%,
+      curve to 94% 96% with 100% 96%,
+      line to 6% 96%,
+      curve to 0% 88% with 0% 96%,
+      close
+    );
+  }
+  .tug[data-state="won"] .tug-rope {
+    translate: -17vw;
+    transition: translate 700ms var(--ease-glide);
+  }
+  .tug[data-state="lost"] .tug-rope {
+    translate: 17vw;
+    transition: translate 700ms var(--ease-glide);
+  }
+  .tug > button {
+    height: 18svh;
+    min-height: 96px;
+    border-radius: 999px;
+    font-size: min(12svh, 16vw);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.065em;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    transition: scale 90ms;
+  }
+  .tug > button:active {
+    scale: 0.985 0.92;
+  }
+  .tug > button:disabled {
+    background: var(--accent);
+    color: var(--muted-foreground);
+    cursor: default;
+  }
+  .tug > button:focus-visible {
+    outline: 4px solid var(--foreground);
+    outline-offset: -12px;
+  }
+  @media (max-width: 760px) {
+    .tug {
+      --size: 23vw;
+    }
+    .tug-sofa {
+      width: calc(var(--size) * 1.4);
+    }
+  }
+}

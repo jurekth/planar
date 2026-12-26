@@ -1,0 +1,34 @@
+@layer components {
+  .letters-more {
+    padding-block: clamp(80px, 15svh, 150px) clamp(16px, 4svh, 40px);
+    padding-inline: var(--landing-edge);
+  }
+  .letters-more > p {
+    max-width: 23em;
+    color: var(--muted-foreground);
+    font-size: clamp(24px, 2.9vw, 40px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.045em;
+    line-height: 1.12;
+    text-wrap: pretty;
+  }
+  .letters-more strong {
+    color: var(--hue);
+    font-weight: inherit;
+  }
+  .letters-close {
+    display: grid;
+    gap: var(--space-6);
+    padding-block: clamp(96px, 18svh, 180px) clamp(32px, 7svh, 72px);
+    padding-inline: var(--landing-edge);
+  }
+  .letters-close > h2 {
+    font-size: clamp(52px, 8.4vw, 120px);
+  }
+  .letters-close p {
+    max-width: 34em;
+    text-wrap: balance;
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+  }
+}

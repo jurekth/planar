@@ -1,0 +1,382 @@
+/* The public page: the app's own surfaces and type around its own screens. */
+
+/* Registered so that they glide, and everything set by them moves as one. */
+@property --turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@layer components {
+  .landing {
+    --landing-edge: max(var(--page-gutter), (100% - 1240px) / 2);
+    min-height: 100dvh;
+    background: var(--background);
+    font-size: var(--text-regular);
+  }
+  .landing > :is(header, footer) {
+    padding-inline: var(--landing-edge);
+  }
+  .landing > main {
+    outline: none;
+  }
+  .landing-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    height: 60px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+    background: color-mix(in srgb, var(--background) 88%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .landing-header > nav {
+    --control-height: var(--input-height);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .landing-links {
+    margin-inline: auto;
+  }
+  .landing-links a[data-active="true"] {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .landing-account {
+    flex-shrink: 0;
+  }
+  .landing-menu-toggle {
+    display: none;
+  }
+  .landing-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--foreground);
+    font-size: var(--text-large);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .landing-mobile-nav {
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+    position: sticky;
+    top: 60px;
+    z-index: var(--z-sticky);
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--landing-edge) var(--space-5);
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--background) 96%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .landing-mobile-links {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .landing-mobile-link {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--muted-foreground);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+  .landing-mobile-link:hover,
+  .landing-mobile-link[data-active="true"] {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .landing-mobile-actions {
+    display: grid;
+  }
+  @media (min-width: 961px) {
+    .landing-mobile-nav {
+      display: none;
+    }
+  }
+
+  /* The first screen: the claim, then as much of the day as fits. */
+  .landing-hero {
+    display: grid;
+    grid-template-rows: auto auto auto 1fr;
+    gap: var(--space-4);
+    justify-items: center;
+    min-height: calc(100svh - 60px);
+    padding-top: clamp(var(--space-6), 5svh, var(--space-16));
+    text-align: center;
+  }
+  .landing-hero > h1 {
+    padding-inline: var(--page-gutter);
+    font-size: clamp(var(--text-display), 5vw, 64px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  .landing-hero > p {
+    max-width: 36em;
+    padding-inline: var(--page-gutter);
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+    text-wrap: balance;
+  }
+  .landing-hero > a {
+    margin-top: var(--space-2);
+  }
+
+  /* Wider than what shows of it, so the day rises over the edge like a horizon. */
+  .day-dial {
+    --dial: min(1160px, 128svh, 172vw);
+    --glow: var(--hue);
+    position: relative;
+    width: 100%;
+    min-height: calc(var(--dial) * 0.46);
+    margin-top: var(--space-6);
+    overflow: clip;
+    mask-image: linear-gradient(black 72%, transparent);
+    transition: --glow 1400ms var(--ease-out);
+  }
+  /* The light of the moment, from inside the dial. */
+  .day-dial::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--dial);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--glow) 34%, transparent),
+      color-mix(in oklab, var(--glow) 12%, transparent) 54%,
+      transparent
+    );
+    translate: -50%;
+  }
+  .day-dial > div {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--dial);
+    aspect-ratio: 1;
+    margin-left: calc(var(--dial) / -2);
+    rotate: var(--turn);
+    transition: --turn 1400ms var(--ease-glide);
+  }
+  .day-dial svg {
+    display: block;
+  }
+  .day-dial > div > svg {
+    width: 100%;
+  }
+  /* Clear, so the light shows through the rings. */
+  .day-dial [data-series="neutral"] {
+    --series-soft: color-mix(in oklab, var(--foreground) 5%, transparent);
+  }
+  .day-dial g[data-color] {
+    cursor: pointer;
+  }
+  .day-dial line {
+    stroke: var(--border-strong);
+    stroke-width: 0.25;
+    stroke-linecap: round;
+  }
+  .day-dial text {
+    fill: var(--muted-foreground);
+    font-size: 2.1px;
+    font-weight: var(--weight-medium);
+    text-anchor: middle;
+  }
+  /* Set on its ring, and kept upright while the dial turns under it. */
+  .day-dial button {
+    --size: calc(var(--dial) * 0.055);
+    position: absolute;
+    top: calc(50% - var(--size) / 2);
+    left: calc(50% - var(--size) / 2);
+    display: grid;
+    place-items: center;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    color: var(--background);
+    cursor: pointer;
+    transform: rotate(var(--angle))
+      translateY(calc(var(--radius) * var(--dial) / -200))
+      rotate(calc(-1 * (var(--angle) + var(--turn))));
+  }
+  .day-dial button > svg {
+    width: 42%;
+    height: 42%;
+  }
+  .day-dial > p {
+    position: absolute;
+    inset: calc(var(--dial) * 0.31) 0 auto;
+    display: grid;
+    gap: var(--space-1);
+    justify-items: center;
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+    pointer-events: none;
+    animation: day-moment 700ms 250ms var(--ease-pop) backwards;
+  }
+  .day-dial > p > strong {
+    color: var(--foreground);
+    font-size: clamp(var(--text-title), 3.4vw, 44px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  @keyframes day-moment {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  /* The app as it stands in a window, as tall as its dashboard. */
+  .landing-preview {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    font-size: var(--text-small);
+  }
+  .landing-preview > .app-shell {
+    height: auto;
+  }
+
+  /* Launch footer */
+  .landing-footer {
+    margin-top: clamp(var(--space-12), 10svh, 96px);
+    padding-block: var(--space-12) var(--space-8);
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+  .landing-footer-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr);
+    gap: var(--space-8) var(--space-12);
+  }
+  .landing-footer-brand {
+    justify-items: start;
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+  }
+
+  .landing-footer-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-mini);
+  }
+  .landing-footer-meta a {
+    color: var(--foreground);
+    cursor: pointer;
+  }
+  .landing-footer-meta a:hover {
+    text-decoration: underline;
+  }
+  .landing-footer-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+  .landing-footer-cols h3 {
+    margin-bottom: var(--space-3);
+    color: var(--foreground);
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+  }
+  .landing-footer-cols ul {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .landing-footer-cols a {
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: color var(--speed-quick);
+  }
+  .landing-footer-cols a:hover {
+    color: var(--foreground);
+  }
+  .landing-footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    margin-top: var(--space-10);
+    padding-top: var(--space-6);
+    border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+    font-size: var(--text-mini);
+  }
+  .landing-footer-bottom p:first-child {
+    max-width: 68em;
+  }
+  .landing-footer-copy {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 960px) {
+    .landing-header > .landing-links {
+      display: none;
+    }
+    .landing-menu-toggle {
+      display: inline-flex;
+    }
+  }
+  /* Without the sidebar, the cards still fit beside each other. */
+  @media (max-width: 1100px) {
+    .landing-preview > .app-shell {
+      grid-template-columns: minmax(0, 1fr);
+      padding: var(--space-1);
+    }
+    .landing-preview .app-sidebar {
+      display: none;
+    }
+  }
+  /* Where the cards stack, one from each row is enough to show a day. */
+  @media (max-width: 930px) {
+    .landing-preview .home-row > :last-child {
+      display: none;
+    }
+    .landing-preview .score-tile:last-child {
+      grid-column: 1 / -1;
+    }
+    .landing-footer-top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 760px) {
+    .landing-header > nav {
+      --control-height: 40px;
+    }
+    .landing-header {
+      gap: var(--space-1);
+    }
+    .landing-signin-desktop {
+      display: none;
+    }
+    .landing > main .ui-button-lg {
+      height: 44px;
+    }
+    .landing-footer-cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+  }
+}

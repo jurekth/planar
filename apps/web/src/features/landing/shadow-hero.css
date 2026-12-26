@@ -1,0 +1,28 @@
+@layer components {
+  .shadow-stage {
+    padding: clamp(var(--space-5), 5svh, 56px)
+      max(var(--space-4), (100% - 1240px) / 2);
+    background: var(--hue);
+    transition: background 900ms var(--ease-out);
+  }
+  .shadow-stage > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .shadow-stage > .landing-claim {
+    position: relative;
+  }
+  .shadow-stage h1 {
+    max-width: 10em;
+  }
+  .shadow-sun {
+    position: absolute;
+    width: clamp(70px, 9vw, 150px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--off) 62%, var(--hue));
+    translate: -50% -20%;
+  }
+}

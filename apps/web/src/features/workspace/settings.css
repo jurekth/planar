@@ -10,6 +10,11 @@
     margin-inline: auto;
     padding: var(--space-10) var(--page-gutter) var(--space-16);
   }
+  .settings-title {
+    font-size: var(--text-headline);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+  }
   .settings-group {
     display: flex;
     flex-direction: column;
@@ -34,18 +39,14 @@
   .settings-card {
     display: flex;
     flex-direction: column;
-    padding: var(--space-1);
-    border: 0;
-    border-radius: var(--radius-lg);
-    background: var(--card);
+    padding-block: var(--space-1);
   }
   .settings-item {
     display: flex;
     align-items: center;
     gap: var(--space-3);
     min-height: var(--space-12);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius);
+    padding-block: var(--space-3);
   }
   .settings-item-text {
     flex: 1;
@@ -68,6 +69,7 @@
   .settings-item-control {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-2);
     flex-shrink: 0;
   }
@@ -79,48 +81,59 @@
   }
   .settings-card > .settings-item + .settings-item {
     border-top: var(--border-width) solid var(--border);
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-  .settings-member:hover {
-    background: var(--hover-bg);
-  }
-  .settings-invite {
-    flex-wrap: wrap;
-  }
-  .settings-invite form {
-    display: contents;
-  }
-  .settings-invite .ui-input {
-    flex: 1;
-    min-width: 200px;
-    width: auto;
-  }
-  .settings-segmented {
-    display: inline-flex;
-    gap: var(--space-1);
-    padding: 2px;
-    border: 0;
-    background: var(--secondary);
-    border-radius: var(--radius);
-  }
-  .settings-segmented .ui-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    height: var(--control-height);
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-sm);
-    color: var(--muted-foreground);
-    font-size: var(--text-small);
-  }
-  .settings-segmented .ui-toggle[data-pressed] {
-    background: var(--selected-bg);
-    color: var(--foreground);
   }
   .settings-kbd {
     display: inline-flex;
     gap: var(--space-1);
+  }
+  .extras-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4) var(--space-3);
+  }
+  .extras-price {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .extras-price strong {
+    font-size: var(--text-headline);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1;
+  }
+  .extras-price span {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+  .extras-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .extras-list li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+  .extras-list svg {
+    color: var(--foreground);
+    flex-shrink: 0;
+  }
+  .extras-note {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    line-height: 1.45;
+  }
+  .extras-error {
+    color: var(--destructive);
+    font-size: var(--text-mini);
   }
   @media (max-width: 760px) {
     .settings-column {

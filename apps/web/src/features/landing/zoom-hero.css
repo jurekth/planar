@@ -1,0 +1,64 @@
+@layer components {
+  .zoom-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    gap: clamp(var(--space-6), 4vw, var(--space-16));
+    min-height: calc(100svh - 60px);
+    padding: 0 var(--space-2) var(--space-2)
+      max(var(--page-gutter), (100% - 1240px) / 2);
+  }
+  .zoom-hero > .landing-claim {
+    align-content: center;
+  }
+  .zoom-hero h1 {
+    font-size: clamp(var(--text-display), 3.9vw, 64px);
+  }
+  .zoom-hero > div + div {
+    --footer: 64px;
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: clip;
+    border-radius: var(--radius-card);
+    background: light-dark(#ececef, #0f0f11);
+  }
+  .zoom-hero canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: calc(100% - var(--footer));
+    cursor: pointer;
+  }
+  .zoom-hero footer {
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    height: var(--footer);
+    padding-inline: var(--space-6) var(--space-4);
+    font-size: var(--text-regular);
+  }
+  .zoom-hero footer > strong {
+    font-weight: var(--weight-semibold);
+  }
+  @media (max-width: 860px) {
+    .zoom-hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(440px, 1fr);
+      padding-inline: var(--space-2);
+    }
+    .zoom-hero > .landing-claim {
+      padding: var(--space-8) var(--space-3) 0;
+    }
+    .zoom-hero > div + div {
+      --footer: 104px;
+    }
+    .zoom-hero footer {
+      --input-height: 40px;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-2);
+    }
+  }
+}

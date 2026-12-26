@@ -1,0 +1,114 @@
+@layer components {
+  .versus-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(440px, 1fr);
+    height: calc(100svh - 60px);
+    min-height: 640px;
+    padding: 0 var(--space-2) var(--space-2);
+  }
+  .versus-hero > .landing-claim {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: var(--space-4) max(var(--space-3), (100% - 1240px) / 2)
+      var(--space-6);
+  }
+  .versus-hero .landing-claim > a {
+    margin: 0;
+  }
+  .versus-ring {
+    position: relative;
+    display: grid;
+    overflow: clip;
+    border-radius: var(--radius-card);
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .versus-side {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    padding: clamp(var(--space-4), 2.4vw, var(--space-8));
+  }
+  /* This year lies on top, up to the line. */
+  .versus-side[data-side="now"] {
+    clip-path: inset(0 calc(100% - var(--share)) 0 0);
+  }
+  .versus-side > p {
+    font-size: clamp(18px, 1.9vw, 30px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+  }
+  .versus-side[data-side="then"] > p {
+    text-align: right;
+  }
+  .versus-side dl {
+    display: grid;
+    align-content: space-evenly;
+    text-align: center;
+  }
+  .versus-side dl > div {
+    display: grid;
+  }
+  .versus-side dd {
+    font-size: min(13vw, 11.8svh);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.06em;
+    line-height: 1.04;
+    font-variant-numeric: tabular-nums;
+  }
+  .versus-side dt {
+    font-size: clamp(16px, 1.5vw, 24px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+  }
+  .versus-ring > input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .versus-line {
+    position: absolute;
+    top: 50%;
+    left: var(--share);
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    translate: -50% -50%;
+  }
+  .versus-line::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: calc(50% - 3px);
+    width: 6px;
+    height: 200svh;
+    background: var(--background);
+  }
+  .versus-ring:has(:focus-visible) > .versus-line {
+    outline: 4px solid var(--foreground);
+  }
+  @media (max-width: 760px) {
+    .versus-hero > .landing-claim {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: var(--space-6);
+    }
+    .versus-side dd {
+      font-size: 16vw;
+    }
+    .versus-line {
+      width: 56px;
+      height: 56px;
+      font-size: 20px;
+    }
+  }
+}

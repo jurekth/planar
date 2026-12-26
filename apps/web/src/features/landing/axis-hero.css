@@ -1,0 +1,74 @@
+@layer components {
+  .axis {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-5);
+    background: var(--hue);
+    transition: background 400ms var(--ease-out);
+  }
+  .axis > h2 {
+    font-size: clamp(38px, 6.6vw, 106px);
+    font-weight: 700;
+    letter-spacing: -0.065em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .axis > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(var(--space-3), 2vw, 32px);
+  }
+  .axis figure {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--space-3);
+  }
+  .axis i {
+    display: block;
+    height: calc(var(--level) * 100%);
+    min-height: 8px;
+    border-radius: 20px 20px 6px 6px;
+    background: var(--on);
+    color: var(--off);
+    font-style: normal;
+    overflow: visible;
+  }
+  .axis b {
+    display: block;
+    padding: 0.4em 0.6em;
+    font-size: clamp(20px, 2.6vw, 42px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  /* Where the bar is lower than its number, that stands above it. */
+  .axis figure:first-child i {
+    position: relative;
+  }
+  .axis figure:first-child b {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    padding-left: 0;
+    color: var(--on);
+  }
+  .axis figcaption {
+    font-size: clamp(16px, 1.5vw, 23px);
+    font-weight: var(--weight-semibold);
+  }
+  .axis-from {
+    display: grid;
+    gap: var(--space-3);
+    width: 100%;
+    max-width: 420px;
+    margin-block: var(--space-4) var(--space-3);
+    font-size: var(--text-large);
+    font-weight: var(--weight-medium);
+  }
+  .axis-from strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}

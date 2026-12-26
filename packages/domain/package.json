@@ -4,9 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./ids": "./src/ids.ts",
-    "./value-objects": "./src/value-objects.ts"
+    ".": "./src/index.ts"
   },
   "dependencies": {
     "zod": "catalog:"

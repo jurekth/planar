@@ -7,31 +7,25 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "check-types": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "check-types": "tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@hookform/resolvers": "^5.2.2",
+    "@newfront/data": "workspace:*",
     "@newfront/domain": "workspace:*",
     "@newfront/env": "workspace:*",
     "@newfront/server": "workspace:*",
     "@newfront/ui": "workspace:*",
     "@orpc/client": "catalog:",
-    "@orpc/tanstack-query": "^1.13.14",
-    "@shikijs/langs": "catalog:",
-    "@shikijs/themes": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "better-auth": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "^7.60.0",
-    "react-markdown": "catalog:",
-    "remark-gfm": "catalog:",
-    "shiki": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -45,7 +39,6 @@
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "@newfront/config": "workspace:*",
-    "@playwright/test": "^1.58.0"
+    "@newfront/config": "workspace:*"
   }
 }

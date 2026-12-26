@@ -1,0 +1,414 @@
+@layer components {
+  .page-tools .sport-filter {
+    padding-inline: var(--space-3) var(--space-2);
+    border-radius: var(--radius-pill);
+  }
+
+  /* The week. Bars grow from one floor, with a gap between a day's workouts. */
+  .week-card,
+  .training-days {
+    display: flex;
+    flex-direction: column;
+  }
+  .week-days {
+    --plot: 128px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-top: auto;
+    padding-top: var(--space-4);
+  }
+  .week-days li {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: center;
+  }
+  .week-days li > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    gap: 2px;
+    width: 100%;
+    max-width: 56px;
+    /* Room for the figure above the tallest bar. */
+    height: calc(var(--plot) + 20px);
+  }
+  .week-days li > div > small {
+    color: var(--text-secondary);
+    font-size: var(--text-micro);
+    font-weight: var(--weight-medium);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .week-block {
+    display: grid;
+    place-items: center;
+    height: calc(var(--share) * var(--plot));
+    min-height: 8px;
+    border-radius: var(--radius-xs);
+    background: var(--series);
+    color: white;
+    overflow: hidden;
+    cursor: pointer;
+    container-type: size;
+    transition: filter var(--speed-quick);
+  }
+  .week-block:hover {
+    filter: brightness(1.08);
+  }
+  .week-block:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+  /* A short workout has no room for its icon. */
+  @container (max-height: 21px) {
+    .week-block svg {
+      display: none;
+    }
+  }
+  .week-add {
+    display: grid;
+    place-items: center;
+    height: 32px;
+    border-radius: var(--radius-xs);
+    background: var(--muted);
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition:
+      background var(--speed-quick),
+      color var(--speed-quick);
+  }
+  .week-add:is(:hover, :focus-visible) {
+    background: var(--accent);
+    color: var(--foreground);
+  }
+  .week-days li > span {
+    display: grid;
+    justify-items: center;
+    color: var(--muted-foreground);
+    font-size: var(--text-micro);
+    line-height: 1.4;
+  }
+  .week-days b {
+    color: var(--text-secondary);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+  }
+  .week-days [data-current="true"] > span,
+  .week-days [data-current="true"] b {
+    color: var(--foreground);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* Half a year of days */
+  .training-days {
+    --grid: var(--series);
+    --dot: 100%;
+  }
+  .training-days .heat-scroll {
+    margin-top: auto;
+    padding-top: var(--space-4);
+  }
+  .training-days table {
+    width: 100%;
+    min-width: 420px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .training-days th {
+    position: relative;
+    height: 22px;
+    color: var(--muted-foreground);
+    font-size: var(--text-micro);
+    font-weight: var(--weight-normal);
+    text-align: left;
+  }
+  .training-days th span {
+    position: absolute;
+    top: 0;
+    left: 2px;
+    white-space: nowrap;
+  }
+  .training-days td {
+    height: 24px;
+    padding: 0;
+  }
+  .training-days td[data-selected="true"] {
+    background: var(--accent);
+  }
+  .training-days tr:first-child > td[data-selected="true"] {
+    border-radius: 6px 6px 0 0;
+  }
+  .training-days tr:last-child > td[data-selected="true"] {
+    border-radius: 0 0 6px 6px;
+  }
+  .training-days .heat-cell {
+    min-width: 0;
+    height: 24px;
+    padding: 2px;
+  }
+  .training-days .activity-dot {
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 4px;
+  }
+
+  /* The week's workouts */
+  .sport-mark {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius);
+    background: var(--series-soft);
+    color: var(--series);
+  }
+  .workout-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 96px 72px;
+    align-items: center;
+    gap: var(--space-3);
+    /* The hover fill reaches past the text, which stays on the panel's edge. */
+    width: calc(100% + 2 * var(--space-3));
+    margin-inline: calc(-1 * var(--space-3));
+    padding: 10px var(--space-3);
+    border-radius: var(--radius-lg);
+    text-align: left;
+    cursor: pointer;
+  }
+  .workout-row:hover {
+    background: var(--muted);
+  }
+  .workout-row > :is(.workout-name, .workout-figure) {
+    display: grid;
+    min-width: 0;
+  }
+  .workout-name strong {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+  .workout-name strong > span,
+  .workout-name small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .workout-name small > span {
+    display: none;
+  }
+  .workout-name em {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding-inline: 7px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--trophy) 16%, transparent);
+    color: var(--text-secondary);
+    font-size: var(--text-micro);
+    font-style: normal;
+  }
+  .workout-name em svg {
+    color: var(--trophy);
+  }
+  :root {
+    --trophy: light-dark(#b97a00, #ffc247);
+  }
+  .workout-row small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .workout-figure {
+    justify-items: end;
+    white-space: nowrap;
+  }
+  .workout-figure strong {
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+  }
+  .workout-figure small {
+    min-height: 18px;
+  }
+
+  /* Exercises beside the selected one's progress */
+  .exercises {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-3);
+  }
+  .exercises > .panel:first-child {
+    /* As tall as the trend, whatever the number of exercises. */
+    height: 0;
+    min-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .exercise-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: calc(100% + 2 * var(--space-3));
+    margin-inline: calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
+    font-size: var(--text-small);
+    text-align: left;
+    cursor: pointer;
+  }
+  .exercise-row:hover {
+    background: var(--muted);
+  }
+  .exercise-row[aria-pressed="true"] {
+    background: var(--secondary);
+  }
+  .exercise-row > span {
+    flex: none;
+    color: var(--text-secondary);
+  }
+  .exercise-row strong {
+    overflow: hidden;
+    font-weight: var(--weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Logging one */
+  .sport-choices {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .sport-choices button {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 6px;
+    height: 74px;
+    border-radius: var(--radius-lg);
+    background: var(--track);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition: background var(--speed-quick);
+  }
+  .sport-choices button svg {
+    color: var(--series);
+  }
+  .sport-choices button:is(:hover, [aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--series) 16%, transparent);
+  }
+  .sport-trigger,
+  .sport-trigger:is(:hover, :focus-visible) {
+    margin-left: 0;
+    background: color-mix(in srgb, var(--series) 14%, transparent);
+    color: var(--series);
+  }
+  .workout-time {
+    --fill: var(--series);
+  }
+  .exercise-list {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .exercise {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--track);
+  }
+  .exercise header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .exercise header .ui-input {
+    flex: 1;
+    padding-inline: var(--space-1);
+    background: none;
+    font-weight: var(--weight-semibold);
+  }
+  .exercise ol {
+    display: grid;
+    gap: 4px;
+  }
+  .exercise li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .exercise li > span {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    text-align: center;
+  }
+  .exercise li label {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--popover);
+    cursor: text;
+  }
+  .exercise li label:focus-within {
+    outline: var(--field-focus);
+    outline-offset: -2px;
+  }
+  .exercise .figure-input {
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+    text-align: right;
+  }
+  .exercise li small {
+    color: var(--muted-foreground);
+    font-size: var(--text-micro);
+  }
+  .exercise > .ui-button {
+    justify-self: start;
+  }
+  .exercise .common-amounts .ui-button {
+    flex: none;
+    padding-inline: var(--space-3);
+  }
+  .exercise-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  @container (max-width: 860px) {
+    .exercises {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .exercises > .panel:first-child {
+      height: auto;
+      max-height: 330px;
+      min-height: 0;
+    }
+  }
+  @container (max-width: 560px) {
+    .workout-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .workout-row > .workout-figure:nth-child(3) {
+      display: none;
+    }
+    .workout-name small > span {
+      display: inline;
+    }
+    .workout-name strong {
+      flex-wrap: wrap;
+      gap: 2px var(--space-2);
+    }
+  }
+}

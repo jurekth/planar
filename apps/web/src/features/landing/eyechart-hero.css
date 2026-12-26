@@ -1,0 +1,50 @@
+@layer components {
+  .eyechart {
+    display: grid;
+    background: light-dark(#f4f1ea, #e9e5dc);
+    color: #1c1c1e;
+    container-type: inline-size;
+  }
+  .eyechart > ol {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-evenly;
+  }
+  .eyechart li {
+    position: relative;
+    /* Smaller with every line, and never wider than the chart. */
+    font-size: min(
+      calc(24cqw * pow(0.74, var(--i))),
+      calc(132cqw / var(--letters))
+    );
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.05;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .eyechart li > span {
+    filter: blur(calc(max(0, var(--i) - 1) * 1.1px));
+    transition: filter 700ms var(--ease-out) calc(var(--i) * 70ms);
+  }
+  .eyechart[data-clear] li > span {
+    filter: blur(0);
+  }
+  /* The last lines would be too small to read at all. */
+  .eyechart li:nth-child(n + 5) {
+    font-size: max(11px, calc(4cqw - (var(--i) - 4) * 0.45cqw));
+  }
+  .eyechart b {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    font-size: 15px;
+    font-weight: var(--weight-semibold);
+    opacity: 0.55;
+    translate: 0 -50%;
+  }
+  .eyechart li:nth-child(n + 4) > span {
+    margin-right: 22px;
+  }
+}

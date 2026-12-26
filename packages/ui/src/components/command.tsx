@@ -1,76 +1,80 @@
 import type { ReactNode } from "react";
 import { Combobox } from "@base-ui/react/combobox";
 import { SearchIcon } from "./icons";
-export type CommandItem = {
+type CommandItem = {
+  id: string;
   label: string;
-  run: () => void;
+  /** A short aside, such as a date. */
+  detail?: string;
   icon?: ReactNode;
-  /** Items sharing a group are listed together under its heading. */
-  group?: string;
 };
-type CommandGroup = { value: string; items: CommandItem[] };
-/** Preserves first-seen group order; ungrouped items share one unlabeled group. */
-function groupItems(items: CommandItem[]): CommandGroup[] {
-  const groups = new Map<string, CommandItem[]>();
-  for (const item of items)
-    groups.set(item.group ?? "", [
-      ...(groups.get(item.group ?? "") ?? []),
-      item,
-    ]);
-  return [...groups].map(([value, items]) => ({ value, items }));
-}
-/** An inline combobox inside Dialog delegates option focus and filtering to Base UI. */
-export function CommandList({
-  items,
+/** Items listed together under a heading. */
+type CommandGroup<Item> = { value: string; items: Item[] };
+/** An inline combobox inside Dialog delegates option focus to Base UI. */
+export function CommandList<Item extends CommandItem>({
+  query,
+  onQueryChange,
+  groups,
+  problem,
   onSelect,
 }: {
-  items: CommandItem[];
-  onSelect: (item: CommandItem) => void;
+  query: string;
+  onQueryChange: (query: string) => void;
+  /** What matches the query. */
+  groups: CommandGroup<Item>[];
+  /** Says why results may be missing. */
+  problem?: string | null;
+  onSelect: (item: Item) => void;
 }) {
   return (
-    <Combobox.Root<CommandGroup>
-      items={groupItems(items)}
+    <Combobox.Root<CommandGroup<Item>>
+      items={groups}
+      filter={null}
+      inputValue={query}
+      onInputValueChange={onQueryChange}
       open
       inline
       autoHighlight
-      itemToStringLabel={(item) => (item as unknown as CommandItem).label}
+      itemToStringLabel={(item) => (item as unknown as Item).label}
       onValueChange={(item) => {
-        if (item) onSelect(item as unknown as CommandItem);
+        if (item) onSelect(item as unknown as Item);
       }}
     >
       <div className="command-input">
         <SearchIcon size={18} />
         <Combobox.Input
           data-autofocus
-          placeholder="Search commands…"
-          aria-label="Search commands"
+          placeholder="Search…"
+          aria-label="Search"
         />
         <kbd>Esc</kbd>
       </div>
-      <Combobox.Empty className="menu-message">
-        No matching commands
-      </Combobox.Empty>
+      <Combobox.Empty className="menu-message">No results</Combobox.Empty>
+      {problem && (
+        <p role="alert" className="menu-message">
+          {problem}
+        </p>
+      )}
       <Combobox.List className="command-results">
-        {(group: CommandGroup) => (
+        {(group: CommandGroup<Item>) => (
           <Combobox.Group
             key={group.value}
             items={group.items}
             className="command-group"
           >
-            {group.value && (
-              <Combobox.GroupLabel className="command-group-label">
-                {group.value}
-              </Combobox.GroupLabel>
-            )}
+            <Combobox.GroupLabel className="command-group-label">
+              {group.value}
+            </Combobox.GroupLabel>
             <Combobox.Collection>
-              {(item: CommandItem) => (
+              {(item: Item) => (
                 <Combobox.Item
-                  key={item.label}
+                  key={item.id}
                   value={item}
                   className="command-option"
                 >
                   {item.icon}
                   <span>{item.label}</span>
+                  {item.detail && <small>{item.detail}</small>}
                 </Combobox.Item>
               )}
             </Combobox.Collection>

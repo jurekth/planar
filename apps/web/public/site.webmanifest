@@ -1,0 +1,16 @@
+{
+  "name": "Planar",
+  "short_name": "Planar",
+  "description": "Calendar, todos, habits, sleep, workouts, meals and clinical results in one private place.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#212222",
+  "theme_color": "#212222",
+  "icons": [
+    {
+      "src": "/planar.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

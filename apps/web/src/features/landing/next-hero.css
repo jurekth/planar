@@ -1,0 +1,9 @@
+@layer components {
+  .next-hero {
+    position: fixed;
+    right: max(var(--space-4), env(safe-area-inset-right));
+    bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    z-index: var(--z-sticky);
+    box-shadow: var(--shadow-menu);
+  }
+}

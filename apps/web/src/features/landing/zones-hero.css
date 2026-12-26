@@ -1,0 +1,68 @@
+@layer components {
+  .zones {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-6);
+    padding-bottom: var(--space-4);
+  }
+  .zones-hours {
+    display: flex;
+    gap: 4px;
+  }
+  .zones-hours > i {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-top: 16px;
+    border-radius: 14px;
+    font-size: clamp(12px, 1.35vw, 21px);
+    font-style: normal;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.04em;
+    text-align: center;
+    animation: zones-hour 420ms var(--ease-glide);
+  }
+  .zones-hours b {
+    font-weight: inherit;
+  }
+  @keyframes zones-hour {
+    from {
+      flex-grow: 0;
+      opacity: 0;
+    }
+  }
+  .zones-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: center;
+    padding-inline: max(var(--space-3), (100% - 1240px) / 2);
+    font-size: clamp(20px, 2vw, 30px);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .zones-foot strong {
+    font-weight: 700;
+  }
+  .zones-foot > p:last-child {
+    text-align: right;
+  }
+  @media (max-width: 760px) {
+    .zones-hours {
+      gap: 2px;
+    }
+    .zones-hours > i {
+      border-radius: 5px;
+      font-size: 0;
+    }
+    .zones-foot {
+      grid-template-columns: 1fr auto;
+      gap: var(--space-4);
+    }
+    .zones-foot > :nth-child(2) {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}

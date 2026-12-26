@@ -1,0 +1,116 @@
+@layer components {
+  /* The walls are what shows between the rooms. */
+  .flat {
+    --wall: clamp(6px, 0.85vw, 13px);
+    display: flex;
+    padding: calc(var(--wall) / 2);
+    border-radius: 14px;
+    background: var(--on);
+    color: var(--on);
+    overflow: clip;
+  }
+  .flat > div {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    transition: flex-grow 720ms var(--ease-glide);
+  }
+  .flat section {
+    position: relative;
+    container-type: size;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: calc(var(--wall) / 2);
+    background: var(--hue);
+    transition:
+      flex-grow 720ms var(--ease-glide),
+      margin 720ms var(--ease-glide),
+      opacity 300ms;
+  }
+  .flat [data-empty] {
+    margin-block: 0;
+    opacity: 0;
+  }
+  /* A door in the wall to the next wing. */
+  .flat > div:not(:last-child) > section:first-child::after {
+    content: "";
+    position: absolute;
+    top: 58%;
+    left: 100%;
+    z-index: 1;
+    width: calc(var(--wall) + 1px);
+    height: min(24%, 92px);
+    background: var(--hue);
+  }
+  .flat :is(h2, p, b) {
+    position: absolute;
+    left: clamp(7px, 1.2vw, 20px);
+    white-space: nowrap;
+  }
+  .flat h2 {
+    top: clamp(6px, 1.1vw, 18px);
+    font-size: clamp(12px, 9.5cqw, 46px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.05em;
+    line-height: 1.05;
+  }
+  .flat p {
+    bottom: clamp(6px, 1.1vw, 18px);
+    font-size: clamp(12px, 1.15vw, 18px);
+    font-weight: var(--weight-medium);
+  }
+  .flat b {
+    bottom: calc(clamp(6px, 1.1vw, 18px) + clamp(12px, 1.15vw, 18px) * 1.6);
+    font-size: clamp(18px, 14cqw, 72px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.06em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  @container (max-width: 190px) {
+    .flat p {
+      display: none;
+    }
+    .flat b {
+      bottom: clamp(6px, 1.1vw, 18px);
+    }
+  }
+  @container (max-height: 120px) {
+    .flat p {
+      display: none;
+    }
+    .flat b {
+      bottom: clamp(6px, 1.1vw, 18px);
+      font-size: 20px;
+    }
+  }
+  @container (max-height: 44px) {
+    .flat b {
+      display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .flat {
+      flex-direction: column;
+      height: 640px;
+    }
+    .flat > div {
+      flex-direction: row;
+      min-height: 0;
+    }
+    .flat [data-empty] {
+      margin: 0;
+    }
+    .flat > div:not(:last-child) > section:first-child::after {
+      top: 100%;
+      left: 58%;
+      width: 40px;
+      height: calc(var(--wall) + 1px);
+    }
+    .hero-top:has(.flat) {
+      height: auto;
+      grid-template-rows: auto auto;
+    }
+  }
+}

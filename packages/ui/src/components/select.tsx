@@ -15,9 +15,12 @@ export function Select({
   placeholder = "Select…",
   title,
   ref,
+  "data-autofocus": autofocus,
   ...props
 }: {
   ref?: Ref<HTMLButtonElement>;
+  /** Takes the focus when its dialog opens. */
+  "data-autofocus"?: boolean;
   options: readonly {
     value: string;
     label: string;
@@ -50,6 +53,7 @@ export function Select({
       <Primitive.Trigger
         ref={ref}
         data-slot="select-trigger"
+        data-autofocus={autofocus}
         data-variant={variant}
         data-has-value={(props.value ?? props.defaultValue) ? "" : undefined}
         title={title}

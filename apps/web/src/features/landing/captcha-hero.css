@@ -1,0 +1,85 @@
+@layer components {
+  .captcha-stage {
+    display: grid;
+    place-items: center;
+    background: var(--hue);
+  }
+  .captcha {
+    display: grid;
+    gap: 8px;
+    width: min(100%, 76svh, 620px);
+    padding: 10px;
+    border-radius: 26px;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .captcha > header {
+    padding: clamp(14px, 1.7vw, 24px);
+    border-radius: 18px;
+    font-size: clamp(16px, 1.4vw, 20px);
+    font-weight: var(--weight-medium);
+  }
+  .captcha h2 {
+    font-size: clamp(28px, 3.3vw, 48px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.05em;
+    line-height: 1.05;
+  }
+  .captcha > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .captcha > div > button {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    aspect-ratio: 1.42;
+    padding: clamp(9px, 1vw, 14px);
+    border-radius: 14px;
+    text-align: left;
+    font-size: clamp(13px, 1.1vw, 16px);
+    font-weight: var(--weight-medium);
+    transition:
+      scale 220ms var(--ease-glide),
+      border-radius 220ms var(--ease-glide);
+  }
+  .captcha > div > button:not([data-solid]) {
+    background: var(--secondary);
+  }
+  .captcha > div > button:not(:disabled) {
+    cursor: pointer;
+  }
+  .captcha > div > button:not(:disabled):hover {
+    background: var(--accent);
+  }
+  .captcha > div > button[aria-pressed="true"]:not([data-solid]) {
+    background: var(--foreground);
+    color: var(--background);
+    scale: 0.9;
+    border-radius: 22px;
+  }
+  .captcha > div > button:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .captcha b {
+    font-size: clamp(19px, 2.1vw, 30px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.045em;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .captcha > footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px 4px 12px;
+    font-weight: var(--weight-medium);
+  }
+  @media (max-width: 860px) {
+    .hero-side > .captcha-stage {
+      height: auto;
+    }
+  }
+}

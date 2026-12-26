@@ -1,0 +1,185 @@
+@layer components {
+  .missing-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: calc(100svh - 60px);
+    min-height: 660px;
+    overflow: clip;
+  }
+  .missing-hero > h1 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: clamp(var(--space-2), 2svh, var(--space-6)) 3.4vw 0;
+    font-weight: 750;
+    letter-spacing: -0.065em;
+    line-height: 0.95;
+  }
+  .missing-hero > h1 > span {
+    font-size: min(16.4vw, 32svh);
+    margin-left: -0.05em;
+  }
+  .missing-hero > h1 > b {
+    width: min-content;
+    font-size: min(6.5vw, 12.6svh);
+    font-weight: inherit;
+    line-height: 0.88;
+    text-align: right;
+  }
+  .missing-body {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(var(--space-6), 4vw, 64px);
+    align-items: center;
+    padding: var(--space-4) 3.4vw;
+  }
+  .missing-photo {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 1fr 1fr;
+    height: 100%;
+    max-height: 340px;
+    border-radius: 20px;
+    background: #1c1c1e;
+    overflow: clip;
+  }
+  .missing-photo > li {
+    display: grid;
+  }
+  .missing-photo i {
+    place-self: center;
+    color: #f3bf2b;
+    font-size: min(5vw, 9svh);
+    font-style: normal;
+    font-weight: var(--weight-semibold);
+    line-height: 1;
+  }
+  .missing-photo li > span {
+    display: grid;
+    align-content: space-between;
+    padding: clamp(var(--space-2), 1.2vw, var(--space-4));
+    font-size: clamp(14px, 1.35vw, 20px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    animation: missing-found 480ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .missing-photo svg {
+    width: clamp(26px, 2.8vw, 42px);
+    height: auto;
+  }
+  @keyframes missing-found {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+  .missing-text > p {
+    font-size: clamp(20px, 2.1vw, 32px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+    line-height: 1.22;
+    text-wrap: pretty;
+  }
+  .missing-text > .landing-actions {
+    margin-top: var(--space-5);
+  }
+  .missing-text a {
+    background: #1c1c1e;
+    color: #ffffff;
+  }
+  .missing-text button {
+    background: rgb(0 0 0 / 0.12);
+    color: inherit;
+  }
+  .missing-tabs {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    height: clamp(120px, 21svh, 190px);
+    border-top: 3px dashed #1c1c1e;
+  }
+  /* The page behind shows where a tab is gone. */
+  .missing-tabs > button {
+    display: grid;
+    background: var(--background);
+    color: inherit;
+    cursor: pointer;
+  }
+  .missing-tabs > button:disabled {
+    cursor: default;
+  }
+  .missing-tabs > button > span {
+    display: grid;
+    place-content: center;
+    border-inline: 1.5px dashed #1c1c1e;
+    background: var(--hue);
+    font-size: clamp(20px, 2.3vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    transform-origin: 50% 0;
+    transition: transform 260ms var(--ease-out);
+  }
+  .missing-tabs b {
+    font-weight: inherit;
+    line-height: 1.1;
+    writing-mode: vertical-rl;
+  }
+  .missing-tabs small {
+    display: block;
+    font-size: 13px;
+    font-weight: var(--weight-medium);
+    letter-spacing: 0;
+  }
+  .missing-tabs > button:not(:disabled):hover > span {
+    transform: rotate(calc(var(--lean) * 1.2deg)) translateY(9px);
+  }
+  .missing-tabs > button:focus-visible {
+    z-index: 1;
+    outline: 4px solid #1c1c1e;
+    outline-offset: -8px;
+  }
+  .missing-tabs > button[data-torn] > span {
+    visibility: hidden;
+    transform: translateY(130%) rotate(calc(var(--lean) * 14deg + 8deg));
+    transition:
+      transform 620ms cubic-bezier(0.5, -0.3, 0.9, 0.6),
+      visibility 0s 620ms;
+  }
+  @media (max-width: 760px) {
+    .missing-hero {
+      height: auto;
+      min-height: calc(100svh - 60px);
+    }
+    .missing-hero > h1 {
+      display: grid;
+      gap: 2vw;
+      padding: var(--space-4) var(--space-4) 0;
+    }
+    .missing-hero > h1 > span {
+      font-size: 24vw;
+    }
+    .missing-hero > h1 > b {
+      width: auto;
+      font-size: 14vw;
+      text-align: left;
+    }
+    .missing-body {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      padding: var(--space-5) var(--space-4);
+    }
+    .missing-photo {
+      height: 230px;
+    }
+    .missing-photo i {
+      font-size: 34px;
+    }
+    .missing-tabs {
+      height: 130px;
+    }
+    .missing-tabs small {
+      display: none;
+    }
+  }
+}

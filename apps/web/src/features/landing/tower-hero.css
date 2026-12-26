@@ -1,0 +1,120 @@
+@layer components {
+  .tower {
+    --block: min(13.4svh, 118px);
+    --wide: min(25vw, 380px);
+    margin-inline: 0;
+    padding-inline: max(var(--page-gutter), (100% - 1240px) / 2);
+    padding-top: clamp(var(--space-6), 8svh, 88px);
+    border-radius: 0;
+  }
+  .tower > .landing-claim {
+    max-width: 560px;
+  }
+  .tower-blocks {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 14px;
+    background: var(--foreground);
+  }
+  .tower-blocks > button {
+    position: absolute;
+    bottom: calc(14px + var(--i) * var(--block));
+    left: calc(74% + var(--shift) * var(--wide));
+    width: calc(var(--wide) * var(--width));
+    height: calc(var(--block) - 3px);
+    border-radius: 18px;
+    font-size: clamp(20px, 2.5vw, 40px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.05em;
+    translate: -50%;
+    transition:
+      translate 640ms cubic-bezier(0.5, 0, 0.9, 0.6),
+      rotate 640ms ease-in,
+      bottom 640ms cubic-bezier(0.55, 0, 0.9, 0.55),
+      left 640ms ease-in;
+  }
+  .tower-blocks > button:not(:disabled) {
+    cursor: pointer;
+  }
+  .tower-blocks > button:not(:disabled):hover {
+    translate: calc(-50% - 14px);
+    transition: translate 200ms var(--ease-out);
+  }
+  .tower-blocks > button:focus-visible {
+    outline: 4px solid var(--foreground);
+    outline-offset: 2px;
+    z-index: 1;
+  }
+  .tower-blocks > [data-state="pulled"] {
+    left: -40%;
+    transition: left 420ms cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  /* What stood on it ends in a heap, in the order it comes down. */
+  .tower-blocks > [data-fall] {
+    transition-delay: calc(180ms + var(--fall) * 45ms);
+  }
+  .tower-blocks > [data-fall="1"] {
+    bottom: 18px;
+    left: 44%;
+    rotate: -3deg;
+  }
+  .tower-blocks > [data-fall="2"] {
+    bottom: 18px;
+    left: 17%;
+    rotate: 3deg;
+  }
+  .tower-blocks > [data-fall="3"] {
+    bottom: calc(var(--block) + 24px);
+    left: 31%;
+    rotate: 7deg;
+  }
+  .tower-blocks > [data-fall="4"] {
+    bottom: calc(var(--block) + 26px);
+    left: 57%;
+    rotate: -5deg;
+  }
+  /* With nothing left standing, the heap takes its place. */
+  .tower-blocks[data-leveled] > [data-fall="1"] {
+    left: 77%;
+    rotate: 2deg;
+  }
+  .tower-blocks[data-leveled] > [data-fall="2"] {
+    bottom: 22px;
+    left: 48%;
+    rotate: -4deg;
+  }
+  .tower-blocks[data-leveled] > [data-fall="3"] {
+    left: 66%;
+    rotate: 11deg;
+  }
+  .tower-blocks[data-leveled] > [data-fall="4"] {
+    bottom: 16px;
+    left: 19%;
+    rotate: 1deg;
+  }
+  .tower-blocks[data-leveled] > [data-fall="5"] {
+    bottom: calc(var(--block) + 30px);
+    left: 87%;
+    rotate: -13deg;
+  }
+  @media (max-width: 860px) {
+    .tower {
+      --block: 58px;
+      --wide: 62vw;
+      height: 780px;
+    }
+    .tower-blocks > button {
+      left: calc(50% + var(--shift) * var(--wide));
+    }
+    .tower-blocks > [data-state="pulled"] {
+      left: -90%;
+    }
+    .tower-blocks > [data-state="fallen"][data-fall] {
+      bottom: calc(14px + (var(--fall) - 1) * 50px);
+      left: calc(50% + (var(--fall) - 2.5) * 9%);
+      rotate: calc((var(--fall) - 2.4) * 7deg);
+    }
+  }
+}

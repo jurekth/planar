@@ -19,7 +19,7 @@ export function getCachedSession(queryClient: QueryClient) {
 export const authEvents =
   typeof BroadcastChannel === "undefined"
     ? null
-    : new BroadcastChannel("ayumi-auth");
+    : new BroadcastChannel("planar-auth");
 export function notifyAccountChange() {
   authEvents?.postMessage("account-changed");
 }

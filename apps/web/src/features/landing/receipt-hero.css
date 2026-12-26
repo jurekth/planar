@@ -1,0 +1,135 @@
+@layer components {
+  .receipt-hero[data-color] {
+    --hue: #f7cb3e;
+  }
+  .receipt-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: var(--space-8);
+    min-height: calc(100svh - 60px - var(--space-2));
+    margin: 0 var(--space-2) var(--space-2);
+    padding-inline: max(var(--space-8), (100% - 1240px) / 2);
+    border-radius: var(--radius-card);
+    overflow: clip;
+  }
+  .receipt-hero > .landing-claim {
+    align-content: center;
+    padding-block: var(--space-10);
+  }
+  .receipt-hero .landing-claim > p {
+    max-width: 25em;
+    color: inherit;
+  }
+  .receipt-hero .ui-button-primary {
+    background: #1c1c1e;
+    color: #ffffff;
+  }
+  .receipt-hero .landing-actions > button {
+    background: rgb(0 0 0 / 0.09);
+  }
+  .receipt-hero .landing-actions > button:hover {
+    background: rgb(0 0 0 / 0.15);
+  }
+
+  .receipt-printer {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-items: start;
+    padding-bottom: var(--space-10);
+  }
+  /* The slot the paper comes out of. */
+  .receipt-printer::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    width: min(100%, 460px);
+    height: 18px;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    background: #1c1c1e;
+  }
+  .receipt {
+    --tooth: 7px;
+    grid-area: 1 / 1;
+    display: grid;
+    gap: var(--space-5);
+    width: min(100%, 400px);
+    padding: 56px var(--space-7) var(--space-8);
+    background: linear-gradient(#ececea, #ffffff 90px);
+    color: #1c1c1e;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.75;
+    /* Torn along the teeth of the printer. */
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+      conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0)
+        bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+    animation: receipt-print 1500ms steps(22) backwards;
+  }
+  .receipt[data-torn] {
+    z-index: 1;
+    animation: receipt-tear 620ms cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+  }
+  @keyframes receipt-print {
+    from {
+      transform: translateY(-101%);
+    }
+  }
+  @keyframes receipt-tear {
+    18% {
+      transform: translate(-6px, 14px) rotate(-2.5deg);
+    }
+    to {
+      transform: translate(-60px, 115svh) rotate(-16deg);
+    }
+  }
+  .receipt > header {
+    display: grid;
+    justify-items: center;
+  }
+  .receipt > header > strong {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.4;
+  }
+  .receipt > dl {
+    padding-top: var(--space-4);
+    border-top: 1.5px dashed #1c1c1e55;
+  }
+  .receipt > dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .receipt > dl:first-of-type > div:last-child {
+    margin-top: var(--space-2);
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .receipt-bars {
+    display: flex;
+    gap: 3px;
+    height: 52px;
+  }
+  .receipt-bars > i {
+    background: #1c1c1e;
+  }
+  @media (max-width: 860px) {
+    .receipt-hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+      padding-inline: var(--space-5);
+    }
+    .receipt-hero > .landing-claim {
+      padding-block: var(--space-8) var(--space-6);
+    }
+    .receipt-printer {
+      overflow: clip;
+      overflow-clip-margin: 0;
+    }
+  }
+}

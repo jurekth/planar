@@ -1,0 +1,88 @@
+@layer components {
+  .tanks-hero {
+    position: relative;
+    display: grid;
+    height: calc(100svh - 60px);
+    min-height: 640px;
+    overflow: clip;
+  }
+  .tanks-hero > .landing-claim {
+    justify-items: center;
+    grid-area: 1 / 1;
+    align-self: start;
+    padding: clamp(var(--space-4), 3svh, var(--space-8)) var(--page-gutter);
+    text-align: center;
+  }
+  .tanks {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: end;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    height: calc(100% - 210px);
+  }
+  .tanks > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* The liquid is drawn behind it. */
+  .tanks > button {
+    position: relative;
+    display: grid;
+    align-content: end;
+    justify-items: start;
+    padding: var(--space-6);
+    background: none;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  .tanks > button:focus-visible {
+    outline: 3px solid var(--foreground);
+    outline-offset: -8px;
+    border-radius: 16px;
+  }
+  .tanks svg {
+    width: 26px;
+    height: 26px;
+    margin-bottom: var(--space-3);
+  }
+  .tanks span,
+  .tanks small {
+    font-size: 19px;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+  }
+  .tanks strong {
+    font-size: clamp(26px, 2.9vw, 52px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.045em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  @media (max-width: 760px) {
+    .tanks {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      height: calc(100% - 260px);
+    }
+    .tanks > button {
+      padding: var(--space-3);
+    }
+    .tanks svg {
+      width: 20px;
+      height: 20px;
+      margin-bottom: var(--space-1);
+    }
+    .tanks span,
+    .tanks small {
+      font-size: 15px;
+    }
+    .tanks strong {
+      font-size: 22px;
+    }
+  }
+}

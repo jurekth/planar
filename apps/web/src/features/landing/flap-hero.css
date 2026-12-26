@@ -1,0 +1,89 @@
+@layer components {
+  .flap-hero {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+    min-height: calc(100svh - 60px);
+    padding: var(--space-2) var(--space-3) var(--space-8);
+  }
+  /* A machine, so it is dark in either theme. */
+  .flap-board {
+    display: grid;
+    gap: clamp(2px, 0.32vw, 6px);
+    width: min(100%, 1720px);
+    margin-inline: auto;
+    padding: clamp(var(--space-3), 2.4vw, var(--space-12));
+    border-radius: var(--radius-card);
+    background: light-dark(#17171a, #0b0b0d);
+    color: #f4f4f1;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    container-type: inline-size;
+  }
+  .flap-board > i {
+    position: relative;
+    display: grid;
+    place-items: center;
+    /* As tall as eight rows can be with the actions still on the screen. */
+    height: clamp(9cqi / 1.8, (100svh - 260px) / 8, 6.4cqi);
+    overflow: hidden;
+    border-radius: clamp(2px, 0.35vw, 6px);
+    background: linear-gradient(#303035 50%, #26262a 50%);
+    font-size: 2.9cqi;
+    font-style: normal;
+    line-height: 1;
+  }
+  /* The gap between the upper and the lower half. */
+  .flap-board > i::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 0.5px) 0 auto;
+    height: 1px;
+    background: rgb(0 0 0 / 0.55);
+  }
+  /* The half that falls. Two names for one motion, so each turn starts it anew. */
+  .flap-board > i::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 50%;
+    background: linear-gradient(#3d3d43, #1f1f23);
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+  .flap-board > i[data-turn="a"]::before {
+    animation: flap-a 80ms linear;
+  }
+  .flap-board > i[data-turn="b"]::before {
+    animation: flap-b 80ms linear;
+  }
+  @keyframes flap-a {
+    from {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes flap-b {
+    from {
+      transform: scaleY(1);
+    }
+  }
+  .flap-board > i[data-color] {
+    color-scheme: dark;
+    background: linear-gradient(
+      var(--hue) 50%,
+      color-mix(in oklab, var(--hue) 86%, black) 50%
+    );
+  }
+  .flap-hero > .landing-actions {
+    justify-content: center;
+    margin: 0;
+  }
+  @media (max-width: 760px) {
+    .flap-hero {
+      align-content: center;
+    }
+    .flap-board > i {
+      height: 13cqi;
+      font-size: 5cqi;
+    }
+  }
+}

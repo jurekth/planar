@@ -3,13 +3,11 @@ import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
-import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
-import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
 import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible";
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 import { Form as FormPrimitive } from "@base-ui/react/form";
 import { Field as FieldPrimitive } from "@base-ui/react/field";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn, stateClassName as classes } from "../lib/utils";
 import { ChevronRightIcon } from "./icons";
 
@@ -104,29 +102,18 @@ export const Tabs = {
     />
   ),
 };
-export function Toggle({ className, ...p }: TogglePrimitive.Props) {
-  return <TogglePrimitive {...p} className={classes("ui-toggle", className)} />;
-}
-export function ToggleGroup({
-  className,
-  ...p
-}: ComponentProps<typeof ToggleGroupPrimitive>) {
-  return (
-    <ToggleGroupPrimitive
-      {...p}
-      className={classes("ui-toggle-group", className)}
-    />
-  );
-}
 export const Collapsible = CollapsiblePrimitive;
 export function Disclosure({
   title,
   children,
   className,
   defaultOpen,
+  keepMounted,
 }: {
   title: ReactNode;
   children: ReactNode;
+  /** Keeps closed content in the page, so its form fields still submit. */
+  keepMounted?: boolean;
   className?: string;
   defaultOpen?: boolean;
 }) {
@@ -139,7 +126,10 @@ export function Disclosure({
         <ChevronRightIcon size={14} />
         {title}
       </CollapsiblePrimitive.Trigger>
-      <CollapsiblePrimitive.Panel className="ui-disclosure-panel">
+      <CollapsiblePrimitive.Panel
+        className="ui-disclosure-panel"
+        keepMounted={keepMounted}
+      >
         <div>{children}</div>
       </CollapsiblePrimitive.Panel>
     </CollapsiblePrimitive.Root>

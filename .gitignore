@@ -6,6 +6,8 @@ dist/
 *.log
 
 .tanstack/
+.expo/
+expo-env.d.ts
 
 .turbo/
 

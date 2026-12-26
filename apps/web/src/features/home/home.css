@@ -1,0 +1,242 @@
+@layer components {
+  .home-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .home-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-loading {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .home-loading > .ui-skeleton {
+    height: 34px;
+    border-radius: var(--radius-item);
+  }
+  .home-start {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+  }
+  .welcome {
+    display: grid;
+    flex: 1 1 auto;
+    align-content: center;
+    justify-items: center;
+    width: min(100%, 560px);
+    margin-inline: auto;
+    padding: var(--space-8) var(--page-gutter);
+    text-align: center;
+  }
+  .welcome h2 {
+    margin-top: var(--space-5);
+    font-size: var(--text-headline);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.2;
+  }
+  .welcome > p {
+    text-wrap: balance;
+    margin-top: var(--space-2);
+    color: var(--muted-foreground);
+  }
+  .welcome > ul {
+    display: grid;
+    gap: var(--space-2);
+    width: 100%;
+    margin-block: var(--space-6) var(--space-4);
+    text-align: left;
+  }
+  .welcome > small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .welcome li,
+  .health-offer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .welcome li > p,
+  .health-offer > p {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  :is(.welcome li, .health-offer) strong {
+    font-weight: var(--weight-semibold);
+  }
+  :is(.welcome li, .health-offer) small {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+  .welcome .source-icon,
+  .health-offer .source-icon {
+    flex: none;
+  }
+  .welcome .habits-icon {
+    background: linear-gradient(#34cf80, #0ba35a);
+  }
+  .home-more {
+    align-self: start;
+    margin-top: auto;
+    padding-top: var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .home-more:hover {
+    color: var(--foreground);
+  }
+
+  .agenda {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .agenda h3 {
+    margin-bottom: var(--space-1);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  /* The hover fill reaches past the text, which stays on the panel's edge. */
+  .agenda li > * {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-inline: calc(-1 * var(--space-2));
+    padding: 6px var(--space-2);
+    border-radius: var(--radius-item);
+  }
+  .agenda li > a:hover {
+    background: var(--muted);
+  }
+  .agenda li > ::before {
+    content: "";
+    flex: none;
+    align-self: stretch;
+    width: 4px;
+    min-height: 28px;
+    border-radius: var(--radius-pill);
+    background: var(--hue);
+  }
+  .agenda li > * > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .agenda :is(strong, small) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .agenda strong {
+    font-weight: var(--weight-medium);
+  }
+  .agenda :is(small, time) {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .agenda time {
+    white-space: nowrap;
+  }
+  .agenda-now {
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: color-mix(in oklab, var(--hue) 16%, transparent);
+    font-size: var(--text-micro);
+    font-weight: var(--weight-medium);
+  }
+
+  .habit-week {
+    --dot: 22px;
+  }
+  .habit-week > div,
+  .habit-week li {
+    display: grid;
+    grid-template-columns: minmax(96px, 1fr) repeat(var(--days), 26px) 76px;
+    align-items: center;
+    height: 34px;
+  }
+  .habit-week > div {
+    height: 24px;
+    color: var(--muted-foreground);
+    font-size: var(--text-micro);
+  }
+  .habit-week > div > small {
+    width: var(--dot);
+    text-align: center;
+  }
+  .habit-week > div > small:last-child {
+    width: auto;
+    text-align: right;
+  }
+  .habit-week small[data-current] {
+    color: var(--foreground);
+    font-weight: var(--weight-semibold);
+  }
+  .habit-week li > :first-child {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding-right: var(--space-2);
+  }
+  .habit-week li > :first-child > svg {
+    flex: none;
+    color: var(--hue);
+  }
+  .habit-week li > :first-child > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .habit-week li > strong {
+    overflow: hidden;
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .habit-week li > [data-empty] {
+    color: var(--text-tertiary);
+  }
+
+  @container (max-width: 1060px) {
+    /* Room for the last seven days. */
+    .habit-week {
+      --days: 7 !important;
+    }
+    .habit-week > div > small:nth-child(-n + 8),
+    .habit-week .activity-dot:nth-child(-n + 8) {
+      display: none;
+    }
+  }
+  @container (max-width: 860px) {
+    .home-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container (max-width: 700px) {
+    .home-row {
+      gap: var(--space-2);
+    }
+    .habit-week > div,
+    .habit-week li {
+      grid-template-columns: minmax(0, 1fr) repeat(var(--days), 22px) 60px;
+    }
+    /* Names need the width more than the oldest days do. */
+    .habit-week {
+      --days: 5 !important;
+      --dot: 18px;
+    }
+    .habit-week > div > small:nth-child(-n + 10),
+    .habit-week .activity-dot:nth-child(-n + 10) {
+      display: none;
+    }
+  }
+}

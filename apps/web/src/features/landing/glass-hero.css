@@ -1,0 +1,127 @@
+@layer components {
+  .glass {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(var(--space-4), 3.6svh, 36px);
+    padding: clamp(var(--space-5), 4.4svh, 48px)
+      max(var(--space-4), (100% - 1240px) / 2) var(--space-6);
+  }
+  .glass > h1 {
+    font-size: clamp(var(--text-display), 5.7vw, 92px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.055em;
+    line-height: 1;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .glass-box {
+    position: relative;
+    border: clamp(10px, 1.2vw, 18px) solid var(--on);
+    border-radius: 30px;
+    background: color-mix(in srgb, var(--on) 88%, var(--hue));
+    color: var(--off);
+  }
+  .glass-box > div {
+    display: grid;
+    align-content: center;
+    gap: clamp(var(--space-4), 4svh, 44px);
+    height: 100%;
+    padding: clamp(var(--space-4), 3vw, 48px);
+  }
+  .glass-box p {
+    font-size: clamp(16px, 1.6vw, 25px);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.02em;
+  }
+  .glass-box dl {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+  }
+  .glass-box dt {
+    font-size: clamp(16px, 1.6vw, 25px);
+    font-weight: var(--weight-semibold);
+  }
+  .glass-box dd {
+    font-size: clamp(34px, 5.3vw, 84px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.07em;
+    line-height: 1.02;
+    white-space: nowrap;
+  }
+  .glass-box > button {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+  }
+  /* The pane: milky, with light falling across it. */
+  .glass-box > button:not([data-broken]) {
+    border-radius: 14px;
+    background: linear-gradient(
+      112deg,
+      transparent 22%,
+      rgb(255 255 255 / 0.34) 0 34%,
+      transparent 0 38%,
+      rgb(255 255 255 / 0.34) 0 41%,
+      transparent 0
+    );
+    backdrop-filter: blur(16px);
+  }
+  .glass-box > button:focus-visible {
+    outline: 4px solid var(--off);
+    outline-offset: -14px;
+  }
+  .glass-box > [data-broken] {
+    pointer-events: none;
+  }
+  .glass-box svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .glass-box polygon {
+    fill: color-mix(in srgb, white 46%, var(--hue));
+    stroke: white;
+    stroke-width: 1.5;
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: glass-fall 1100ms cubic-bezier(0.5, 0, 0.9, 0.6) var(--wait);
+    animation-fill-mode: backwards;
+  }
+  @keyframes glass-fall {
+    from,
+    80% {
+      opacity: 0.8;
+    }
+    to {
+      transform: translate(var(--x), 90svh) rotate(var(--turn));
+      opacity: 0.8;
+    }
+  }
+  .glass-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-8);
+    font-size: var(--text-large);
+    font-weight: var(--weight-medium);
+  }
+  .glass-foot > p {
+    max-width: 30em;
+    line-height: 1.4;
+  }
+  .glass-foot > .landing-actions {
+    margin: 0;
+  }
+  @media (max-width: 760px) {
+    .glass-box dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .glass-box dd {
+      font-size: 48px;
+    }
+  }
+}

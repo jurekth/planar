@@ -1,0 +1,67 @@
+@layer components {
+  .letters-hero {
+    display: grid;
+    align-content: center;
+    gap: clamp(var(--space-8), 5svh, var(--space-12));
+    min-height: calc(100svh - 60px);
+    padding: var(--space-4) var(--landing-edge) var(--space-8);
+    overflow: clip;
+  }
+  .letters-hero > h1 {
+    font-size: min(14vw, 21.5svh);
+    white-space: nowrap;
+  }
+  .letters-hero > h1 > span {
+    display: block;
+  }
+  .letters-hero h1 svg {
+    transition: scale 350ms var(--ease-glide);
+  }
+  .letters-hero h1 svg:is(:hover, :focus-visible) {
+    scale: 1.05;
+  }
+  .letters-hero .letter-beat {
+    transform-origin: 14px 11px;
+    animation: letter-beat 1s ease-in-out infinite;
+  }
+  @keyframes letter-beat {
+    0%,
+    45%,
+    100% {
+      transform: scale(0.9);
+    }
+    14% {
+      transform: scale(1.18);
+    }
+    28% {
+      transform: scale(0.96);
+    }
+  }
+  .letters-hero .landing-actions {
+    gap: var(--space-5);
+    margin: 0;
+  }
+  .letters-hero p {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Keep the action and claim still when the sample value is shorter. */
+  .letters-hero p > span {
+    grid-area: 1/1;
+  }
+  .letters-hero p > [aria-hidden="true"] {
+    visibility: hidden;
+  }
+  @media (max-width: 760px) {
+    .letters-hero > h1 {
+      font-size: min(16.8vw, 21.5svh);
+    }
+    .letters-hero > .landing-actions {
+      display: grid;
+      justify-items: start;
+    }
+  }
+}

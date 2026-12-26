@@ -1,15 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet } from "@tanstack/react-router";
+import { client, orpc } from "@newfront/data/orpc";
+import { ProductWorkspaceProvider } from "@newfront/data/workspace";
 import { sessionOptions } from "./session";
 import { sessionQueryKey } from "@/lib/session-cache";
-import { client, orpc } from "@/utils/orpc";
 import { PageLoading, PageState, QueryFailure } from "@/components/page-state";
 import { SiteHeader } from "@/components/site-header";
-import {
-  Onboarding,
-  ProductWorkspaceProvider,
-  useProductWorkspace,
-} from "@/features/workspace";
 
 export function AuthenticatedLayout() {
   const queryClient = useQueryClient();
@@ -29,10 +25,23 @@ export function AuthenticatedLayout() {
   if (session.isPending) return <PageLoading label="Checking your session" />;
   if (!session.data) return <Navigate to="/login" />;
   return (
-    <BootstrapLayout key={session.data.user.id} userId={session.data.user.id} />
+    <BootstrapLayout
+      key={session.data.user.id}
+      sessionUser={session.data.user}
+    />
   );
 }
-function BootstrapLayout({ userId }: { userId: string }) {
+function BootstrapLayout({
+  sessionUser,
+}: {
+  sessionUser: {
+    id: string;
+    name: string;
+    email: string;
+    image?: string | null;
+  };
+}) {
+  const userId = sessionUser.id;
   const queryClient = useQueryClient();
   const options = orpc.workspaces.bootstrap.queryOptions();
   const bootstrap = useQuery({
@@ -42,7 +51,7 @@ function BootstrapLayout({ userId }: { userId: string }) {
       const result = await client.workspaces.bootstrap(undefined, { signal });
       // Cookies may change in another tab after the route's session check.
       // Never cache a response under a different account's key.
-      if (result.identity.id !== userId) {
+      if (result.userId !== userId) {
         await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
         throw new Error("Your account changed. Please try again.");
       }
@@ -59,21 +68,13 @@ function BootstrapLayout({ userId }: { userId: string }) {
         onRetry={() => void bootstrap.refetch()}
       />
     );
-  if (!bootstrap.data.memberships.length)
-    return <Onboarding userId={userId} name={bootstrap.data.identity.name} />;
   return (
-    <ProductWorkspaceProvider bootstrap={bootstrap.data}>
-      <ProductShell />
+    <ProductWorkspaceProvider value={bootstrap.data}>
+      <SiteHeader identity={sessionUser}>
+        <main id="main-content" tabIndex={-1}>
+          <Outlet />
+        </main>
+      </SiteHeader>
     </ProductWorkspaceProvider>
-  );
-}
-function ProductShell() {
-  const { workspace } = useProductWorkspace();
-  return (
-    <SiteHeader>
-      <main key={workspace.organisation.id} id="main-content" tabIndex={-1}>
-        <Outlet />
-      </main>
-    </SiteHeader>
   );
 }

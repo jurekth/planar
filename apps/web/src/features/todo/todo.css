@@ -1,0 +1,236 @@
+@layer components {
+  .page-tools .todo-sort {
+    height: var(--control-height);
+    padding-inline: var(--space-3);
+  }
+  .todos {
+    display: grid;
+    gap: var(--space-3);
+  }
+  /* One field, with what else to set about the todo at its end. */
+  .todo-add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px;
+    border-radius: var(--radius-lg);
+    background: var(--control-background);
+  }
+  .todo-add:has(> .ui-input:focus) {
+    outline: var(--field-focus);
+    outline-offset: -2px;
+  }
+  .todo-add > .ui-input,
+  .todo-add > .ui-input:is(:hover, :focus-visible) {
+    flex: 1 1 240px;
+    width: auto;
+    outline: none;
+    background: none;
+  }
+  .todo-add :is(.ui-button, .day-input, .ui-select-trigger) {
+    height: var(--input-height);
+    padding-inline: var(--space-3);
+  }
+  .todo-add .ui-select-trigger:not(:hover, [data-popup-open]) {
+    background: var(--track);
+  }
+  .todo-add > .ui-button {
+    margin-left: auto;
+  }
+  .todo-group > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+    min-height: var(--control-height);
+    margin-bottom: var(--space-1);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .todo-group h2 {
+    min-width: 0;
+    color: var(--foreground);
+    font-size: var(--text-regular);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+  .project-select {
+    max-width: 100%;
+  }
+  .project-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .milestone {
+    margin-top: var(--space-3);
+  }
+  .milestone > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+    padding-block: var(--space-1);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .milestone h3 {
+    min-width: 0;
+    color: var(--foreground);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .todo-row {
+    display: flex;
+    /* The hover fill reaches past the text, which stays on the panel's edge. */
+    margin-inline: calc(-1 * var(--space-3));
+    border-radius: var(--radius-lg);
+  }
+  .todo-row:hover {
+    background: var(--muted);
+  }
+  /* The whole left end of the row checks it off. */
+  .todo-check {
+    display: flex;
+    padding: 13px var(--space-2) 13px var(--space-3);
+    cursor: pointer;
+  }
+  .todo-check .ui-checkbox {
+    --icon-small: 18px;
+    cursor: pointer;
+  }
+  :is(.todo-check, .todo-done, .subtodo, .line-editor)
+    .ui-checkbox:not([data-checked]) {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--text-tertiary);
+  }
+  .todo-row > button {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 var(--space-3);
+    min-width: 0;
+    padding: 10px var(--space-3) 10px var(--space-1);
+    border-radius: var(--radius-lg);
+    text-align: left;
+    cursor: pointer;
+  }
+  .todo-name {
+    grid-row: 1;
+    grid-column: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .todo-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .todo-row small {
+    grid-row: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .todo-row > button :is(svg, time) {
+    flex: none;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .todo-urgency[data-urgency="high"] {
+    color: var(--status-failed);
+  }
+  .todo-urgency[data-urgency="medium"] {
+    color: var(--status-running);
+  }
+  .todo-row time {
+    grid-row: 1;
+    grid-column: 2;
+    white-space: nowrap;
+  }
+  .todo-row small ~ time {
+    grid-row: 1 / span 2;
+  }
+  .todo-groups {
+    display: grid;
+    gap: var(--space-3);
+  }
+  /* With room, several groups share two columns, in reading order. */
+  @container (min-width: 860px) {
+    .todo-groups:has(> :nth-child(2)) {
+      display: block;
+      columns: 2;
+      column-gap: var(--space-3);
+      margin-bottom: calc(-1 * var(--space-3));
+    }
+    .todo-groups:has(> :nth-child(2)) > .panel {
+      margin-bottom: var(--space-3);
+      break-inside: avoid;
+    }
+    .todo-groups:has(> :nth-child(2)):has(> [data-later]) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      /* The last row takes what the later todos need beyond the others. */
+      grid-template-rows: repeat(3, auto) 1fr;
+      gap: 0 var(--space-3);
+      align-items: start;
+    }
+    .todo-groups > :not([data-later]) {
+      grid-column: 1;
+    }
+    .todo-groups > [data-later]:not(:only-child) {
+      grid-row: 1 / span 4;
+      grid-column: 2;
+    }
+  }
+  .todo-row[data-done] .todo-title,
+  .subtodo[data-done] > span,
+  .line-editor [data-done] > input {
+    color: var(--muted-foreground);
+    text-decoration: line-through;
+  }
+  /* Subtodos start under the title they belong to. */
+  .subtodos {
+    padding-left: 30px;
+  }
+  .subtodo {
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: 6px var(--space-3);
+    cursor: pointer;
+  }
+  .subtodo > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .subtodo > .ui-checkbox {
+    margin-top: 2px;
+  }
+  :is(.subtodo, .line-editor) .ui-checkbox {
+    --icon-small: 16px;
+    cursor: pointer;
+  }
+  .line-editor li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .line-editor input:not([type="checkbox"]) {
+    flex: 1;
+    min-width: 0;
+    height: var(--input-height);
+    outline: none;
+  }
+  .line-editor input::placeholder {
+    color: var(--text-tertiary);
+  }
+  /* Its icon lines up with the boxes above. */
+  .line-editor > .ui-button {
+    margin-left: calc(-1 * var(--space-2));
+  }
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#1d1e20" />
+  <circle cx="960" cy="490" r="340" fill="none" stroke="#a98bff" stroke-width="24" stroke-opacity="0.22" />
+  <circle cx="960" cy="490" r="275" fill="none" stroke="#619fff" stroke-width="24" stroke-opacity="0.22" />
+  <circle cx="960" cy="490" r="210" fill="none" stroke="#ff914c" stroke-width="24" stroke-opacity="0.22" />
+  <path d="M 960 150 A 340 340 0 0 1 1245 305" fill="none" stroke="#a98bff" stroke-width="24" stroke-linecap="round" />
+  <path d="M 730 335 A 275 275 0 0 1 1060 232" fill="none" stroke="#619fff" stroke-width="24" stroke-linecap="round" />
+  <path d="M 800 355 A 210 210 0 0 1 1090 325" fill="none" stroke="#ff914c" stroke-width="24" stroke-linecap="round" />
+  <svg x="84" y="88" width="44" height="44" viewBox="0 0 32 32">
+    <path fill="#f5f5f5" d="M14.86 2.75C15.9 1.65 19.62 2.12 20.64 3.55C21.67 4.98 19.87 10.23 21.01 11.34C22.16 12.46 26.19 9.58 27.51 10.24C28.84 10.9 29.73 14.08 28.97 15.28C28.21 16.49 22.95 16.21 22.94 17.47C22.94 18.73 28.57 21.22 28.95 22.83C29.34 24.44 26.93 26.97 25.24 27.12C23.56 27.26 20.01 23.33 18.83 23.69C17.64 24.04 19.09 28.44 18.12 29.25C17.15 30.06 13.95 29.76 13 28.54C12.05 27.32 13.83 22.69 12.44 21.93C11.04 21.17 6.19 24.57 4.63 23.99C3.06 23.41 2.16 19.78 3.03 18.47C3.89 17.15 9.49 17.31 9.81 16.09C10.13 14.87 5.18 12.63 4.95 11.13C4.73 9.63 6.87 7.26 8.44 7.1C10.02 6.93 13.35 10.85 14.42 10.12C15.49 9.4 13.83 3.85 14.86 2.75ZM14.42 15.15C13.91 16.01 13.45 17.61 13.87 18.35C14.28 19.08 15.93 19.59 16.91 19.57C17.89 19.55 19.37 18.97 19.77 18.24C20.17 17.51 19.78 16.05 19.31 15.21C18.83 14.36 17.72 13.19 16.91 13.18C16.09 13.17 14.93 14.29 14.42 15.15Z" />
+  </svg>
+  <text x="144" y="120" fill="#ececef" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="30" font-weight="600">Planar</text>
+  <text x="84" y="295" fill="#f3f3f5" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="72" font-weight="600" letter-spacing="-2.5">Your whole life</text>
+  <text x="84" y="378" fill="#f3f3f5" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="72" font-weight="600" letter-spacing="-2.5">in one place.</text>
+  <text x="84" y="452" fill="#a6a7ad" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="28">Calendar, todos, habits, sleep, workouts and meals — private by design.</text>
+</svg>
+r, todos, habits, sleep, workouts and meals — private by design.</text>
+</svg>

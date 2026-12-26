@@ -1,0 +1,27 @@
+@layer components {
+  .day-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .day-links .ui-pill {
+    max-width: 100%;
+    padding-inline: var(--space-3);
+  }
+  .day-links > .ui-skeleton {
+    width: 96px;
+    height: var(--control-height-sm);
+    border-radius: var(--radius-pill);
+  }
+  .day-links .ui-pill > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .day-links > [role="alert"] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+}

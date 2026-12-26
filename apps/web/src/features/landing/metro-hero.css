@@ -1,0 +1,133 @@
+@layer components {
+  .metro-hero {
+    position: relative;
+    height: calc(100svh - 60px);
+    min-height: 600px;
+    overflow: clip;
+  }
+  .metro-hero > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .metro-hero > svg path {
+    fill: none;
+    stroke: var(--hue);
+    stroke-width: 15;
+    stroke-linecap: round;
+  }
+  /* A gap in the color that runs along it. */
+  .metro-hero > svg .train {
+    stroke: var(--background);
+    stroke-width: 5;
+    stroke-dasharray: 26 474;
+    animation: metro-train 17s linear infinite;
+  }
+  .metro-hero g:nth-child(even) > .train {
+    animation-direction: reverse;
+    animation-duration: 21s;
+  }
+  @keyframes metro-train {
+    to {
+      stroke-dashoffset: -500;
+    }
+  }
+  .metro-hero .station > circle {
+    fill: var(--background);
+    stroke: var(--foreground);
+    stroke-width: 4;
+  }
+  .metro-hero .station[data-interchange] > circle {
+    stroke-width: 5;
+  }
+  .metro-hero text {
+    fill: var(--foreground);
+    font-size: 15px;
+    font-weight: var(--weight-medium);
+  }
+  .metro-hero .station[data-interchange] > text {
+    font-weight: var(--weight-semibold);
+  }
+  .metro-hero .hub > rect {
+    fill: var(--background);
+    stroke: var(--foreground);
+    stroke-width: 7;
+  }
+  .metro-hero .hub > text {
+    font-size: 26px;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+  }
+  .metro-hero :is(g, button) {
+    transition: opacity var(--speed-regular) var(--ease-out);
+  }
+  .metro-hero g[data-dim] {
+    opacity: 0.14;
+  }
+  .metro-hero button[data-dim] {
+    opacity: 0.35;
+  }
+
+  .metro-hero > .landing-claim {
+    position: relative;
+    width: min(46%, 620px);
+    margin-left: max(var(--page-gutter), (100% - 1240px) / 2);
+    padding-top: clamp(var(--space-5), 6svh, var(--space-16));
+    pointer-events: none;
+  }
+  .metro-hero > .landing-claim > * {
+    pointer-events: auto;
+  }
+  .metro-hero ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    max-width: 440px;
+  }
+  .metro-hero button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding-inline: 10px 12px;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+  }
+  .metro-hero button[aria-pressed="true"] {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+  /* The part around the one station, under the claim and at a size to read. */
+  @media (max-width: 860px) {
+    .metro-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(440px, 1fr);
+      height: auto;
+      min-height: calc(100svh - 60px);
+    }
+    .metro-hero > .landing-claim {
+      grid-row: 1;
+      width: auto;
+      margin-inline: var(--page-gutter);
+    }
+    .metro-hero button {
+      height: 40px;
+    }
+    .metro-hero > svg {
+      position: relative;
+      inset: auto;
+      grid-row: 2;
+      left: calc(50% - 900px * 0.88);
+      top: -290px;
+      /* What lies above the station would run through the claim. */
+      clip-path: inset(300px 0 0);
+      width: calc(1440px * 0.88);
+      height: calc(840px * 0.88);
+      margin-bottom: -290px;
+    }
+  }
+}

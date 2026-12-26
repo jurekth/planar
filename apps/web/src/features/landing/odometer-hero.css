@@ -1,0 +1,83 @@
+@layer components {
+  .odometer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: clamp(var(--space-4), 3.4svh, 36px);
+  }
+  .odometer-drums {
+    --row: min(28vw, 42svh);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: clamp(4px, 0.7vw, 10px);
+    padding: clamp(6px, 0.9vw, 14px);
+    border-radius: 30px;
+    background: #1c1c1e;
+    color: #ffffff;
+  }
+  .odometer-drums > div {
+    display: grid;
+    align-items: center;
+    border-radius: 18px;
+    background: linear-gradient(#161618, #3a3a3e 50%, #161618);
+    overflow: clip;
+  }
+  /* The last drum counts single days, and is set apart like in a car. */
+  .odometer-drums > div:last-child {
+    background: linear-gradient(#b9bcc2, #ffffff 50%, #b9bcc2);
+    color: #1c1c1e;
+  }
+  .odometer-drums span {
+    display: block;
+    height: var(--row);
+  }
+  .odometer-drums b {
+    display: grid;
+    place-items: center;
+    height: var(--row);
+    font-size: min(18vw, 40svh);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    translate: 0 calc(var(--digit) * var(--row) * -1);
+    transition: translate 1100ms cubic-bezier(0.3, 1.12, 0.5, 1);
+  }
+  .odometer > dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) clamp(var(--space-8), 6vw, 96px);
+  }
+  .odometer dd {
+    font-size: clamp(24px, 3vw, 48px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.055em;
+    line-height: 1.05;
+  }
+  .odometer dt {
+    font-size: clamp(15px, 1.3vw, 20px);
+    font-weight: var(--weight-medium);
+  }
+  .odometer-born {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-large);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+  .odometer-born > input {
+    --input-height: 40px;
+    width: 190px;
+    font-size: var(--text-large);
+  }
+  @media (max-width: 760px) {
+    .odometer-drums {
+      --row: 220px;
+      border-radius: 18px;
+    }
+    .odometer-drums > div {
+      border-radius: 10px;
+    }
+  }
+}

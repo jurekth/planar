@@ -1,0 +1,160 @@
+@layer components {
+  .paper-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    min-height: calc(100svh - 60px);
+    padding: 0 max(var(--page-gutter), (100% - 1240px) / 2) var(--space-6);
+    container-type: inline-size;
+  }
+  /* The name of the paper, as wide as the page. */
+  .paper-hero > h1 {
+    padding-bottom: 0.17em;
+    font-size: 17.1cqi;
+    font-weight: 800;
+    letter-spacing: -0.07em;
+    line-height: 0.86;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .paper-line {
+    display: flex;
+    justify-content: space-between;
+    padding-block: var(--space-2);
+    border-block: 2px solid var(--foreground);
+    font-size: var(--text-regular);
+    font-weight: var(--weight-semibold);
+  }
+  .paper-edition {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    animation: paper-print 500ms var(--ease-out);
+  }
+  @keyframes paper-print {
+    from {
+      opacity: 0;
+      translate: 0 -10px;
+    }
+  }
+  .paper-stories {
+    display: grid;
+    grid-template-columns: minmax(0, 2.3fr) repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr auto;
+    column-gap: var(--space-10);
+  }
+  .paper-stories > article {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding-block: var(--space-4);
+    font-size: var(--text-regular);
+    line-height: 1.5;
+  }
+  .paper-stories > article:first-child {
+    grid-row: span 2;
+    gap: var(--space-4);
+  }
+  /* A rule between the columns, in the middle of their gap. */
+  .paper-stories > article:not(:first-child) {
+    position: relative;
+  }
+  .paper-stories > article:not(:first-child)::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 calc(var(--space-10) / -2);
+    width: 1px;
+    background: var(--border-strong);
+  }
+  .paper-stories > article:nth-child(n + 4) {
+    border-top: 1px solid var(--border-strong);
+  }
+  /* The chart takes the height its neighbors leave. */
+  .paper-stories > article:nth-child(2) {
+    grid-template-rows: auto 1fr auto;
+    align-content: stretch;
+  }
+  .paper-stories h2 {
+    font-size: clamp(32px, min(5.4vw, 8.6svh), 80px);
+    font-weight: 750;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+  .paper-stories > article:first-child > p {
+    columns: 2;
+    column-gap: var(--space-6);
+    font-size: 19px;
+  }
+  .paper-stories h3 {
+    font-size: var(--text-section);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+  .paper-stories strong {
+    font-size: 44px;
+    font-weight: 750;
+    letter-spacing: -0.05em;
+    line-height: 1.05;
+  }
+  .paper-stories b {
+    font-weight: 700;
+  }
+  .paper-bars {
+    display: flex;
+    align-items: end;
+    gap: 3px;
+    min-height: 74px;
+    height: 100%;
+  }
+  .paper-bars > i {
+    flex: 1;
+    background: color-mix(in oklab, var(--foreground) 24%, var(--background));
+  }
+  .paper-bars > i:last-child {
+    background: var(--foreground);
+  }
+  .paper-hero > .landing-actions {
+    margin: 0;
+    padding-top: var(--space-4);
+    border-top: 2px solid var(--foreground);
+  }
+  .paper-hero > .landing-actions > p {
+    margin-right: auto;
+    font-size: var(--text-large);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+  }
+  @media (max-width: 860px) {
+    .paper-stories {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-6);
+    }
+    .paper-stories > article:first-child {
+      grid-area: auto / span 2;
+    }
+    .paper-stories > article:not(:first-child) {
+      border-top: 1px solid var(--border-strong);
+    }
+    .paper-stories > article:nth-child(even)::before {
+      display: none;
+    }
+    .paper-stories > article:not(:first-child)::before {
+      left: calc(var(--space-6) / -2);
+    }
+    .paper-stories strong {
+      font-size: 34px;
+    }
+    .paper-hero > .landing-actions > p {
+      width: 100%;
+    }
+  }
+  @media (max-width: 560px) {
+    .paper-stories > article:first-child > p {
+      columns: 1;
+    }
+    .paper-line > span:first-child {
+      display: none;
+    }
+  }
+}

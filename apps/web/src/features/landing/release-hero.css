@@ -1,0 +1,92 @@
+@layer components {
+  .release {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-6) clamp(var(--space-6), 4vw, 64px);
+    padding: clamp(var(--space-5), 5svh, 56px)
+      max(var(--space-4), (100% - 1240px) / 2) clamp(var(--space-5), 5svh, 56px);
+    background: var(--hue);
+    transition: background 500ms var(--ease-out);
+  }
+  .release > strong {
+    grid-column: 1;
+    align-self: end;
+    margin-left: -0.05em;
+    font-size: min(16.2vw, 235px, 46svh);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.09em;
+    line-height: 0.76;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    animation: release-in 520ms var(--ease-glide);
+  }
+  @keyframes release-in {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+  }
+  .release > section {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-5);
+    padding: clamp(var(--space-5), 2.6vw, 38px);
+    border-radius: 30px;
+    background: var(--on);
+    color: var(--off);
+  }
+  .release header {
+    --control-height: 40px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .release header > button {
+    color: inherit;
+  }
+  .release header > button:not(:disabled):hover {
+    background: color-mix(in srgb, var(--off) 16%, transparent);
+  }
+  .release h2 {
+    flex: 1;
+    font-size: clamp(16px, 1.4vw, 21px);
+    font-weight: var(--weight-semibold);
+  }
+  .release ul {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(4px, 1.1svh, 14px);
+    animation: release-in 520ms var(--ease-glide);
+  }
+  .release li {
+    padding-block: var(--space-2);
+    font-size: clamp(20px, 2.15vw, 33px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.045em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .release li + li {
+    border-top: 2px solid color-mix(in srgb, var(--off) 16%, transparent);
+    padding-top: var(--space-3);
+  }
+  @media (max-width: 860px) {
+    .release {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      height: auto;
+    }
+    .release > strong {
+      font-size: 32vw;
+      margin-block: var(--space-4);
+    }
+    .release > section {
+      grid-row: auto;
+      grid-column: 1;
+      min-height: 480px;
+    }
+  }
+}

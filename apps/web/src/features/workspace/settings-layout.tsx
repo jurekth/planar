@@ -1,20 +1,19 @@
 import type { ReactNode } from "react";
-import { ViewHeader } from "@/components/view-layout";
 import "./settings.css";
-/** A settings page: Linear's centred column under the page header. */
+/** A settings page: centred column with a single page title. */
 export function SettingsPage({
   title,
-  breadcrumb = "Settings",
   children,
 }: {
   title: string;
-  breadcrumb?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section>
-      <ViewHeader title={title} breadcrumb={breadcrumb} />
-      <div className="settings-column">{children}</div>
+    <section aria-label={title}>
+      <div className="settings-column">
+        <h1 className="settings-title">{title}</h1>
+        {children}
+      </div>
     </section>
   );
 }
@@ -39,7 +38,7 @@ export function SettingsGroup({
         </div>
         {actions}
       </header>
-      <div className="settings-card">{children}</div>
+      <div className="panel settings-card">{children}</div>
     </section>
   );
 }

@@ -1,0 +1,79 @@
+@layer components {
+  .mixer {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .mixer > label {
+    position: relative;
+    display: grid;
+    align-content: space-between;
+    padding: clamp(var(--space-3), 1.6vw, 26px);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    color: var(--foreground);
+    overflow: clip;
+  }
+  /* The level. What lies on it changes color where it ends. */
+  .mixer i {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(12% + var(--level) * 88%);
+    border-radius: var(--radius-card);
+    background: var(--hue);
+    transition: height 90ms linear;
+  }
+  .mixer i::before {
+    content: "";
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    width: 44px;
+    height: 7px;
+    border-radius: 4px;
+    background: var(--on);
+    translate: -50%;
+  }
+  .mixer strong {
+    z-index: 1;
+    font-size: clamp(20px, 3vw, 50px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.055em;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .mixer span {
+    z-index: 1;
+    color: var(--on);
+    font-size: clamp(14px, 1.6vw, 25px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .mixer input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ns-resize;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    touch-action: none;
+  }
+  .mixer > label:has(:focus-visible) {
+    outline: 4px solid var(--foreground);
+    outline-offset: -4px;
+  }
+  @media (max-width: 760px) {
+    .mixer {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: minmax(0, 1fr);
+    }
+    .hero-top:has(.mixer) {
+      height: 900px;
+    }
+  }
+}

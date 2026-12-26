@@ -1,0 +1,117 @@
+@layer components {
+  .face-hero {
+    --look-x: 0;
+    --look-y: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(260px, 1fr) auto auto;
+    justify-items: center;
+    gap: var(--space-4);
+    height: calc(100svh - 60px - var(--space-2));
+    min-height: 620px;
+    margin: 0 var(--space-2) var(--space-2);
+    padding: clamp(var(--space-5), 4svh, var(--space-10)) var(--space-4)
+      var(--space-6);
+    border-radius: var(--radius-card);
+    background: var(--hue);
+    overflow: clip;
+    transition: background 500ms var(--ease-out);
+  }
+  .face-hero > .landing-claim {
+    justify-items: center;
+    text-align: center;
+  }
+  .face-hero > .landing-claim > p {
+    min-height: 1.45em;
+    color: inherit;
+    font-weight: var(--weight-medium);
+  }
+  .face {
+    --face: min(56svh, 62vw, 620px);
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: calc(var(--face) * 1.5);
+    /* The features turn towards the pointer, the eyes further than the mouth. */
+    translate: calc(var(--look-x) * 46px) calc(var(--look-y) * 30px);
+    transition: translate 260ms var(--ease-out);
+  }
+  .face > i {
+    position: absolute;
+    top: 6%;
+    left: 24%;
+    width: calc(var(--face) * 0.17);
+    height: calc(var(--face) * (0.24 + var(--joy) * 0.035));
+    border-radius: 50%;
+    background: currentColor;
+    translate: calc(-50% + var(--look-x) * 54px) calc(var(--look-y) * 34px);
+    animation: face-blink 4.6s infinite;
+  }
+  .face > i + i {
+    left: 76%;
+  }
+  @keyframes face-blink {
+    0%,
+    94%,
+    100% {
+      transform: scaleY(1);
+    }
+    97% {
+      transform: scaleY(0.06);
+    }
+  }
+  .face > svg {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 74%;
+    height: 56%;
+    overflow: visible;
+    translate: -50%;
+  }
+  .face path {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 15;
+    stroke-linejoin: round;
+  }
+  .face-moods {
+    display: flex;
+    gap: 6px;
+    z-index: 1;
+  }
+  .face-moods > button {
+    height: 56px;
+    padding-inline: clamp(12px, 2vw, 28px);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--on) 20%, transparent);
+    font-size: clamp(15px, 1.5vw, 21px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    transition:
+      background var(--speed-regular),
+      color var(--speed-regular);
+  }
+  .face-moods > button:hover {
+    background: color-mix(in srgb, var(--on) 36%, transparent);
+  }
+  .face-moods > button[data-now] {
+    background: var(--on);
+    color: var(--off);
+  }
+  .face-moods > button:focus-visible {
+    outline: 3px solid var(--on);
+    outline-offset: 3px;
+  }
+  .face-hero > a {
+    background: transparent;
+    color: var(--on);
+    font-size: var(--text-regular);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .face-hero > a:hover:not([data-disabled]) {
+    background: color-mix(in srgb, var(--on) 14%, transparent);
+  }
+}

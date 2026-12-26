@@ -5,13 +5,11 @@
   "type": "module",
   "exports": {
     "./server": "./src/server.ts",
-    "./worker": "./src/worker.ts",
     "./web": "./src/web.ts"
   },
   "dependencies": {
     "@t3-oss/env-core": "^0.13.1",
-    "zod": "catalog:",
-    "@newfront/domain": "workspace:*"
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

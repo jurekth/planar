@@ -43,7 +43,8 @@ export function IconButton({
   label,
   className,
   ...props
-}: Omit<Primitive.Props, "aria-label"> & { label: string }) {
+}: Omit<Primitive.Props, "aria-label"> &
+  Pick<VariantProps<typeof buttonVariants>, "variant"> & { label: string }) {
   return (
     <Button
       variant="ghost"

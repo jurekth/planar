@@ -2,60 +2,31 @@ import { Form } from "@newfront/ui/components/primitives";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { credentials, type Credentials } from "@newfront/domain";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { authClient } from "@/lib/auth-client";
 import { clearAccountData, sessionQueryKey } from "@/lib/session-cache";
 import { notifyAccountChange } from "./session";
+import { PlanarMark } from "@/components/planar-mark";
 import { Button } from "@newfront/ui/components/button";
 import { Input } from "@newfront/ui/components/input";
 
-const schema = z.object({
-  name: z.string(),
-  email: z.email("Enter a valid email address"),
-  password: z
-    .string()
-    .min(8, "Use at least 8 characters")
-    .max(128, "Use no more than 128 characters"),
-});
-type Values = z.infer<typeof schema>;
-
-export function LoginForm() {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  return (
-    <EmailForm
-      key={mode}
-      mode={mode}
-      switchMode={() => setMode(mode === "signin" ? "signup" : "signin")}
-    />
-  );
-}
-function EmailForm({
-  mode,
-  switchMode,
-}: {
-  mode: "signin" | "signup";
-  switchMode: () => void;
-}) {
+export function LoginForm({ mode }: { mode: "signin" | "signup" }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const router = useRouter();
   const [error, setError] = useState("");
-  const form = useForm<Values>({
-    resolver: zodResolver(schema),
+  const form = useForm<Credentials>({
+    resolver: zodResolver(credentials[mode]),
     defaultValues: { name: "", email: "", password: "" },
   });
   const signup = mode === "signup";
   const onSubmit = form.handleSubmit(async (values) => {
     setError("");
-    if (signup && values.name.trim().length < 2) {
-      form.setError("name", { message: "Use at least 2 characters" });
-      return;
-    }
     try {
       const result = signup
-        ? await authClient.signUp.email({ ...values, name: values.name.trim() })
+        ? await authClient.signUp.email(values)
         : await authClient.signIn.email({
             email: values.email,
             password: values.password,
@@ -69,18 +40,20 @@ function EmailForm({
       notifyAccountChange();
       await router.invalidate();
       await navigate({
-        to: "/my-issues",
+        to: "/dashboard",
       });
     } catch {
-      setError("Couldn't reach Ayumi. Check your connection and try again.");
+      setError("Couldn't reach Planar. Check your connection and try again.");
     }
   });
   return (
     <main className="auth-screen">
       <section className="auth-panel" aria-labelledby="auth-title">
-        <div className="auth-brand">Ayumi</div>
+        <Link to="/" className="auth-mark" aria-label="Planar home page">
+          <PlanarMark size={40} />
+        </Link>
         <h1 id="auth-title">
-          {signup ? "Create your account" : "Sign in to Ayumi"}
+          {signup ? "Create your account" : "Sign in to Planar"}
         </h1>
         <Form onSubmit={onSubmit} className="space-y-4 mt-6">
           {signup && (
@@ -149,10 +122,22 @@ function EmailForm({
           variant="link"
           className="mt-4"
           disabled={form.formState.isSubmitting}
-          onClick={switchMode}
+          onClick={() =>
+            void navigate({
+              to: "/login",
+              search: signup ? {} : { mode: "signup" },
+            })
+          }
         >
           {signup ? "Already have an account? Sign in" : "Create an account"}
         </Button>
+        <p className="auth-legal">
+          {signup
+            ? "By creating an account you agree to our "
+            : "Private by design. Read our "}
+          <Link to="/terms">Terms</Link> and{" "}
+          <Link to="/privacy">Privacy policy</Link>.
+        </p>
       </section>
     </main>
   );

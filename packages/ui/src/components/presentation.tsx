@@ -10,19 +10,23 @@ export function Kbd(props: ComponentProps<"kbd">) {
  */
 export function EmptyState({
   icon,
+  art,
   title,
   description,
   action,
   role,
 }: {
   icon?: ReactNode;
+  /** A drawing in place of the icon. */
+  art?: ReactNode;
   title: string;
-  description?: string;
+  description?: ReactNode;
   action?: ReactNode;
   role?: "alert" | "status";
 }) {
   return (
     <div role={role} className="empty-state">
+      {art && <div className="empty-state-art">{art}</div>}
       {icon && <div className="empty-state-icon">{icon}</div>}
       <h2>{title}</h2>
       {description && <p>{description}</p>}

@@ -1,0 +1,149 @@
+@layer components {
+  .timer-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(400px, 1fr);
+    height: calc(100svh - 60px);
+    min-height: 640px;
+    padding: 0 var(--space-2) var(--space-2);
+  }
+  .timer-hero > .landing-claim {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-8);
+    align-items: center;
+    padding: var(--space-5) max(var(--space-3), (100% - 1240px) / 2)
+      var(--space-6);
+  }
+  .timer-hero > .landing-claim > div {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+  }
+  .timer-hero > .landing-claim p {
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+    line-height: 1.45;
+  }
+  .timer-stage {
+    /* Room for a hand at the end of the bar. */
+    --grip: 56px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    padding: clamp(var(--space-4), 2.6vw, 40px);
+    border-radius: var(--radius-card);
+    background: var(--hue);
+    transition: background 400ms var(--ease-out);
+  }
+  .timer-stage > output {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-6);
+  }
+  .timer-stage strong {
+    white-space: nowrap;
+    font-size: min(24vw, 42svh);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.07em;
+    line-height: 0.9;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-stage strong > i {
+    display: inline-block;
+    font-style: normal;
+    translate: 0 -0.09em;
+  }
+  .timer-stage output > span {
+    width: 9em;
+    font-size: clamp(22px, 2.7vw, 42px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .timer-bar {
+    position: relative;
+    height: clamp(72px, 13svh, 116px);
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--on) 18%, transparent);
+  }
+  .timer-bar > i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    width: calc(var(--grip) + (100% - var(--grip)) * var(--share));
+    padding-right: 20px;
+    border-radius: 24px;
+    background: var(--on);
+    color: var(--off);
+    font-style: normal;
+  }
+  /* Two lines to take hold of. */
+  .timer-bar > i::after {
+    content: "";
+    width: 16px;
+    height: 34%;
+    border-inline: 5px solid;
+    opacity: 0.5;
+  }
+  .timer-bar b {
+    position: absolute;
+    right: var(--grip);
+    padding-right: 12px;
+    font-size: clamp(18px, 1.9vw, 30px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    opacity: clamp(0, (var(--share) - 0.12) * 20, 1);
+  }
+  .timer-bar > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .timer-bar > input::-webkit-slider-thumb {
+    appearance: none;
+    width: 56px;
+    height: 120px;
+  }
+  .timer-bar:has(:focus-visible) {
+    outline: 3px solid var(--on);
+    outline-offset: 4px;
+  }
+  .timer-ticks {
+    position: relative;
+    height: 1.4em;
+    margin-top: var(--space-3);
+    font-size: clamp(13px, 1.2vw, 18px);
+    font-weight: var(--weight-semibold);
+  }
+  .timer-ticks > span {
+    position: absolute;
+    left: calc(var(--at) * (100% - var(--grip)));
+    white-space: nowrap;
+  }
+  @media (max-width: 760px) {
+    .timer-hero > .landing-claim {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+      padding-top: var(--space-6);
+    }
+    .timer-stage strong {
+      font-size: 33vw;
+    }
+    .timer-stage > output {
+      align-content: center;
+    }
+    .timer-bar b {
+      opacity: clamp(0, (var(--share) - 0.3) * 20, 1);
+    }
+  }
+}

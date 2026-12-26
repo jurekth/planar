@@ -1,0 +1,1808 @@
+/* Health, sleep and insights build on the dashboard's frame and grid.
+   Everything sits on borderless panels a tone apart from the page. */
+
+/* Colors: a measure keeps its color across rings, cards, trends and grids. */
+@layer components {
+  [data-series="recovery"],
+  [data-series="hrv"] {
+    --series: light-dark(#00a385, #24cfad);
+  }
+  [data-series="restingHeartRate"] {
+    --series: light-dark(#dc2f3c, #ff5f66);
+  }
+  [data-series="activityScore"],
+  [data-series="strain"],
+  [data-series="stress"],
+  [data-series="steps"],
+  [data-series="activeMinutes"] {
+    --series: light-dark(#ef681d, #ff914c);
+  }
+  [data-series="sleepScore"],
+  [data-series="sleepMinutes"],
+  [data-series="bedtimeMinutes"],
+  [data-series="efficiency"] {
+    --series: light-dark(#7c4ae8, #a98bff);
+  }
+  [data-series="deepMinutes"] {
+    --series: light-dark(#4c1fb8, #6d45e8);
+  }
+  [data-series="remMinutes"] {
+    --series: light-dark(#9b5cf0, #a97bff);
+  }
+  [data-series="lightMinutes"] {
+    --series: light-dark(#cbb5fa, #5d5286);
+  }
+  [data-series="awakeMinutes"] {
+    --series: #707580;
+  }
+  [data-series="habit"] {
+    --series: light-dark(#14994f, #45cf83);
+  }
+  /* Within one habit, its own color. */
+  [data-color] [data-series="habit"] {
+    --series: var(--hue);
+  }
+  [data-series="neutral"] {
+    --series: var(--data-slate);
+  }
+  [data-series="biologicalAge"] {
+    --series: light-dark(#246ff5, #619fff);
+  }
+  [data-series="body"] {
+    --series: light-dark(#0b7f9e, #5cb8d6);
+  }
+  [data-series="nutritionScore"] {
+    --series: light-dark(#5f9410, #a5d64c);
+  }
+  [data-series="nutritionFair"] {
+    --series: light-dark(#b89000, #edcb3e);
+  }
+  [data-series="nutritionLow"] {
+    --series: light-dark(#d9780a, #f7a035);
+  }
+  [data-series="energy"] {
+    --series: light-dark(#0b8fb3, #3cc3e2);
+  }
+  [data-series="mood"] {
+    --series: light-dark(#e2527f, #ff86a6);
+  }
+  [data-series="protein"] {
+    --series: light-dark(#7145e9, #a78aff);
+  }
+  [data-series="carbs"] {
+    --series: light-dark(#e73392, #ff67b6);
+  }
+  [data-series="fat"] {
+    --series: light-dark(#fa6145, #ff886a);
+  }
+  /* Sports. Any two stay apart with impaired color vision. */
+  [data-series="footSports"] {
+    --series: light-dark(#ef681d, #ec7430);
+  }
+  [data-series="glideSports"] {
+    --series: light-dark(#1a9fc4, #22a9c8);
+  }
+  [data-series="powerSports"] {
+    --series: light-dark(#6a35dc, #8b66f0);
+  }
+  [data-series="playSports"] {
+    --series: light-dark(#d6408f, #ea6aa3);
+  }
+  :root {
+    --in-range: light-dark(#08a357, #40d888);
+  }
+  [data-series="inRange"] {
+    --series: var(--in-range);
+  }
+  [data-series="outsideRange"] {
+    --series: light-dark(#d47b00, #ffb620);
+  }
+  [data-series] {
+    --series-soft: color-mix(in oklab, var(--series) 14%, var(--card));
+    --series-light: oklch(from var(--series) calc(l + 0.1) c h);
+  }
+  /* Grey weighs more than a tint of the same strength. */
+  .kpi:is([data-series="neutral"], [data-series="awakeMinutes"]) {
+    --series-soft: color-mix(in oklab, var(--series) 9%, var(--card));
+  }
+}
+
+/* Page */
+@layer components {
+  .tracker[data-wide="true"] .dashboard-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    width: min(100%, 1280px);
+    padding-bottom: var(--space-12);
+  }
+  .list-loading {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .list-loading > * {
+    height: 40px;
+    border-radius: var(--radius-lg);
+  }
+  .list-loading > .loading-title {
+    width: 140px;
+    height: 34px;
+    margin-bottom: var(--space-5);
+  }
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+  .page-head :is(h1, h2) {
+    font-size: var(--text-headline);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.2;
+  }
+  .page-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .hero > :only-child {
+    grid-column: 1 / -1;
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    min-height: var(--control-height-sm);
+    margin-bottom: var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  /* A text button lines up by its label, not its hover fill. */
+  .card-head > :is(.ui-button, .ui-select-trigger) {
+    margin-right: calc(-1 * var(--space-2));
+  }
+  .card-head .heat-key {
+    margin: 0;
+  }
+  a.card-label > svg:last-child {
+    color: var(--text-tertiary);
+    transition: translate var(--speed-quick);
+  }
+  a.card-label:hover > svg:last-child {
+    translate: 2px;
+  }
+  .card-label {
+    font-variant-numeric: proportional-nums;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--foreground);
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-compact);
+  }
+  .card-label svg {
+    flex: none;
+    color: var(--series);
+  }
+  .card-label .date-title > svg {
+    color: var(--muted-foreground);
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: var(--space-5) 0 var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .section-head h2 {
+    color: var(--foreground);
+    font-size: var(--text-section);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+  }
+  .screen-loading :is(.hero, .kpis) > .ui-skeleton,
+  .score-tiles > .ui-skeleton {
+    height: 112px;
+    border-radius: var(--radius-card);
+    background: var(--card);
+  }
+  .screen-loading .hero > .ui-skeleton {
+    height: 230px;
+  }
+  .loading-title {
+    width: 140px;
+    height: 34px;
+    margin-bottom: var(--space-3);
+    background: var(--card);
+  }
+  /* On a panel the grid needs no band of its own, and its text meets the panel's edge. */
+  .panel .dashboard-activity thead th {
+    height: 36px;
+    background: var(--background);
+  }
+  .panel > .heat-scroll:has(.dashboard-activity) {
+    margin-inline: calc(-1 * var(--space-3));
+  }
+  .source-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: linear-gradient(#ff6b85, #ef3560);
+    color: white;
+  }
+  .tracker-empty {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+  .tracker-empty a {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .tracker-error {
+    color: var(--destructive);
+  }
+  .rows > li + li {
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* Figures */
+@layer components {
+  .value,
+  .hero-figure,
+  .gauge {
+    font-variant-numeric: proportional-nums;
+  }
+  .value small {
+    margin-inline: 1px;
+    color: var(--muted-foreground);
+    font-size: 0.62em;
+    font-weight: var(--weight-medium);
+    letter-spacing: normal;
+  }
+  .hero-figure {
+    display: grid;
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+  .hero-figure strong {
+    color: var(--foreground);
+    font-size: 44px;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  .hero-figure > small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .hero-figure strong > small {
+    color: var(--muted-foreground);
+    font-size: var(--text-section);
+    font-weight: var(--weight-medium);
+    letter-spacing: normal;
+  }
+
+  .kpis,
+  .score-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  /* Sources that measure less fill whole rows of three instead. */
+  :is(.kpis, .score-tiles):where(
+    :has(> :nth-child(3):last-child, > :nth-child(6):last-child)
+  ) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kpi {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+  button.kpi[aria-pressed="true"] {
+    background: var(--series-soft);
+  }
+  .kpi-figure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-2);
+    white-space: nowrap;
+  }
+  .kpi-figure strong {
+    font-size: var(--text-title);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.25;
+  }
+  .kpi-figure > small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .sparkline {
+    position: relative;
+    align-self: end;
+    height: 36px;
+    margin: 0 4px 6px 0;
+  }
+  .sparkline svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    /* Older days recede, so the eye lands on the latest. */
+    mask: linear-gradient(to right, rgb(0 0 0 / 0.25), black 80%) no-clip;
+  }
+  .sparkline path,
+  .trend-line,
+  .age-chart path {
+    fill: none;
+    stroke: var(--series);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .sparkline i,
+  .trend-plot i,
+  .age-chart i {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    translate: -50% -50%;
+    border-radius: var(--radius-pill);
+    background: var(--series);
+    box-shadow: 0 0 0 2px var(--card);
+  }
+  .sparkline i {
+    left: 100%;
+  }
+
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: var(--space-3);
+  }
+  .figures dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .figures dt::before,
+  .age-chart figcaption span::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--series);
+  }
+  .figures dd {
+    padding-left: 14px;
+    font-size: var(--text-large);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.35;
+  }
+  .figures dd > small {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-normal);
+    letter-spacing: normal;
+  }
+
+  .arc circle {
+    fill: none;
+  }
+  .arc :not(.arc-value) {
+    stroke: var(--series-soft);
+  }
+  .arc .arc-value {
+    transition: stroke-dasharray var(--speed-slow) var(--ease-out);
+  }
+  .gauge {
+    position: relative;
+  }
+  .gauge > svg {
+    display: block;
+    width: 100%;
+  }
+  .gauge > p {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .gauge strong {
+    color: var(--foreground);
+    font-size: 44px;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  .meter {
+    display: block;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--series-soft);
+    overflow: hidden;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--series);
+  }
+
+  .score-parts {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .score-parts > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 6px var(--space-3);
+  }
+  .score-parts dt {
+    font-weight: var(--weight-medium);
+    font-size: var(--text-small);
+    line-height: 1.4;
+  }
+  .score-parts small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-normal);
+  }
+  .score-parts dt small {
+    display: block;
+  }
+  .score-parts dd {
+    font-weight: var(--weight-semibold);
+  }
+  .score-parts .meter {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Dashboard scores */
+@layer components {
+  .score-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+  .score-text {
+    display: grid;
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+  .score-text strong {
+    color: var(--foreground);
+    font-size: var(--text-headline);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.2;
+  }
+  .score-text small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-normal);
+  }
+  .score-day::before {
+    content: " · ";
+  }
+  .score-tile .gauge {
+    flex: none;
+    width: 60px;
+  }
+  .score-tiles:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Health */
+@layer components {
+  .hero > .rings:only-child {
+    grid-template-columns: minmax(0, 164px) minmax(0, 1fr);
+    gap: var(--space-7);
+  }
+  .hero > .rings:only-child .ring-rows {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .rings {
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-6);
+  }
+  .ring-rows {
+    display: grid;
+    gap: 2px;
+  }
+  .ring-rows > * {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    text-align: left;
+  }
+  .ring-rows .sparkline {
+    place-self: center end;
+    width: min(100%, 120px);
+    height: 28px;
+    margin: 0;
+    border-right: var(--space-1) solid transparent;
+  }
+  .ring-rows button {
+    cursor: pointer;
+  }
+  .ring-rows > ::before {
+    content: "";
+    width: 4px;
+    height: 32px;
+    border-radius: var(--radius-pill);
+    background: var(--series);
+  }
+  .ring-rows button:hover {
+    background: var(--muted);
+  }
+  .ring-rows button[aria-pressed="true"] {
+    background: var(--series-soft);
+  }
+  .ring-rows :is(button > span, dt) {
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    line-height: 1.4;
+  }
+  .ring-rows :is(button > span, dt) small {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-normal);
+  }
+  .ring-rows :is(strong, dd) {
+    font-size: var(--text-title);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: proportional-nums;
+    letter-spacing: var(--tracking-title);
+  }
+
+  .age-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .age-tools {
+    display: flex;
+    /* The labels line up with the card's edges. */
+    margin-inline: calc(-1 * var(--space-2));
+    gap: var(--space-1);
+  }
+  .age-methods {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .age-methods .ui-radio-option {
+    cursor: pointer;
+  }
+  .age-methods .ui-radio-option small {
+    display: block;
+    margin-top: 2px;
+  }
+  .age-prompt {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    margin-block: auto;
+  }
+  .age-prompt p {
+    max-width: 44ch;
+    color: var(--text-secondary);
+  }
+  .age-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-6);
+    margin-block: auto;
+  }
+  .age-chart > div {
+    position: relative;
+    height: 96px;
+    margin-inline: 4px;
+  }
+  .age-chart svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .age-chart .age-gap {
+    stroke: none;
+    fill: var(--series);
+    opacity: 0.1;
+  }
+  .age-chart .age-calendar {
+    stroke: var(--data-slate);
+    stroke-dasharray: 4 4;
+    stroke-width: 1.5;
+  }
+  .age-chart figcaption {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .age-chart figcaption span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .age-chart figcaption span:last-child::before {
+    background: var(--data-slate);
+  }
+  .age-details {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+  .age-details p {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+
+  .trend-figure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+    margin-bottom: var(--space-5);
+  }
+  .trend-figure strong {
+    font-size: var(--text-title);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.25;
+  }
+  .trend-figure > small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .trend-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+    margin: calc(-1 * var(--space-3)) 0 var(--space-5);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .trend-key li::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--series);
+  }
+  .trend-key strong {
+    color: var(--foreground);
+    font-weight: var(--weight-semibold);
+  }
+  .trend {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .trend-plot {
+    position: relative;
+    height: 190px;
+    margin-right: 4px;
+    border-radius: var(--radius-xs);
+    touch-action: pan-y;
+    cursor: crosshair;
+    user-select: none;
+  }
+  .trend-plot svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .trend-plot rect {
+    fill: var(--in-range);
+    opacity: 0.16;
+  }
+  .trend-plot line {
+    stroke: var(--border);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  /* What was going on behind the heart rate. */
+  .heart-span {
+    position: absolute;
+    inset-block: 0;
+    border-radius: var(--radius-xs);
+    background: color-mix(in oklab, var(--series) 13%, transparent);
+    pointer-events: none;
+  }
+  .heart-band {
+    fill: color-mix(in oklab, var(--series) 24%, transparent);
+  }
+  .heart-loading {
+    height: 340px;
+    border-radius: var(--radius-card);
+    background: var(--card);
+  }
+  .trend-average {
+    position: absolute;
+    inset-inline: 0;
+    border: 0;
+    border-top: 1.5px dashed
+      color-mix(in oklab, var(--data-slate) 70%, transparent);
+    pointer-events: none;
+  }
+  .trend-bar {
+    position: absolute;
+    bottom: 0;
+    translate: -50%;
+    border-radius: 6px 6px 3px 3px;
+    background: linear-gradient(var(--series), var(--series-light));
+    transition: opacity var(--speed-quick);
+    pointer-events: none;
+  }
+  .trend-bar[data-stacked="true"] {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    overflow: hidden;
+    background: none;
+  }
+  .trend-bar b {
+    flex: 0 1 0;
+    background: var(--series);
+  }
+  .trend-bar[data-dimmed="true"] {
+    opacity: 0.35;
+  }
+  .trend-plot i {
+    pointer-events: none;
+  }
+  .trend-plot i[data-current="true"] {
+    width: 11px;
+    height: 11px;
+  }
+  .trend-cursor {
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background: var(--series);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .trend-scale,
+  .trend-dates {
+    display: flex;
+    justify-content: space-between;
+  }
+  .trend-scale[data-inset="true"] {
+    padding-block: 19px;
+  }
+  .trend-scale {
+    flex-direction: column;
+    text-align: right;
+  }
+  .body-tools {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .body-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    margin-top: var(--space-4);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .body-facts strong {
+    color: var(--foreground);
+    font-weight: var(--weight-semibold);
+  }
+  .body-facts .ui-button {
+    margin-left: auto;
+    margin-right: calc(-1 * var(--space-2));
+  }
+  .trend-panel > h3 {
+    margin: var(--space-6) 0 var(--space-3);
+  }
+  .trend-panel .score-parts {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-4) var(--space-6);
+  }
+  .unusual {
+    --track: 200px;
+  }
+  /* The hover fill reaches past the text, which stays on the panel's edge. */
+  .unusual ul {
+    margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  }
+  .unusual button {
+    display: grid;
+    grid-template-columns: 92px auto minmax(0, 1fr) auto 64px var(--track);
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-row);
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+    text-align: left;
+    cursor: pointer;
+  }
+  .unusual button:hover {
+    background: var(--muted);
+  }
+  .unusual button[aria-pressed="true"] {
+    background: var(--series-soft);
+  }
+  .unusual time {
+    color: var(--muted-foreground);
+  }
+  .unusual button > svg {
+    color: var(--series);
+  }
+  .unusual-label {
+    color: var(--foreground);
+  }
+  .unusual strong {
+    color: var(--foreground);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: proportional-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .unusual-delta {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-variant-numeric: proportional-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  /* The band in the middle is the usual range; the mark is the day. */
+  .unusual-track {
+    position: relative;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+        color-mix(in oklab, var(--data-slate) 45%, transparent) 0 0
+      )
+      center / 25% 100% no-repeat
+      color-mix(in oklab, var(--data-slate) 16%, transparent);
+  }
+  .unusual-track i {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    translate: -50% -50%;
+    border-radius: var(--radius-pill);
+    background: var(--series);
+  }
+}
+
+/* Sleep */
+@layer components {
+  .sleep-score {
+    display: grid;
+    grid-template-columns: minmax(0, 170px) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-7);
+  }
+  .night {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .night > .card-head {
+    margin: 0;
+  }
+  .night-stages {
+    display: flex;
+    gap: 2px;
+    height: 24px;
+  }
+  .night-stages i,
+  .sleep-bar i {
+    flex-basis: 0;
+    border-radius: var(--radius-xs);
+    background: var(--series);
+  }
+  :is(.night > .night-stages, .sleep-bar) i:first-child {
+    border-start-start-radius: var(--radius-sm);
+    border-end-start-radius: var(--radius-sm);
+  }
+  :is(.night > .night-stages, .sleep-bar) i:last-child {
+    border-start-end-radius: var(--radius-sm);
+    border-end-end-radius: var(--radius-sm);
+  }
+  .schedule {
+    width: 100%;
+    min-width: calc(60px + var(--days) * 24px);
+    table-layout: fixed;
+    /* Collapsed borders would let scrolled lines show beside the clock. */
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .schedule th {
+    font-weight: var(--weight-medium);
+  }
+  .schedule tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 60px;
+    background: var(--background);
+  }
+  .schedule tbody > tr > * {
+    height: 320px;
+    border-block: 10px solid transparent;
+  }
+  .schedule tbody th span {
+    position: absolute;
+    left: 0;
+    translate: 0 -50%;
+    white-space: nowrap;
+  }
+  .schedule td {
+    position: relative;
+  }
+  .schedule hr {
+    position: absolute;
+    inset-inline: 0;
+    border-color: var(--border);
+  }
+  .schedule .heat-cell {
+    position: absolute;
+    inset: 0;
+    min-width: 0;
+    height: 100%;
+    touch-action: pan-y;
+  }
+  .schedule .heat-cell i {
+    position: absolute;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    width: min(24px, 70%);
+    overflow: hidden;
+    translate: -50%;
+    border-radius: var(--radius-sm);
+  }
+  .schedule .heat-cell b {
+    flex-basis: 0;
+    background: color-mix(in oklab, var(--series) 50%, var(--background));
+    transition: background var(--speed-quick);
+  }
+  .schedule .heat-cell:hover b {
+    background: color-mix(in oklab, var(--series) 75%, var(--background));
+  }
+  /* A drawn line rather than a gap, so the pointer never falls between two. */
+  .schedule .heat-cell b + b {
+    box-shadow: inset 0 1px var(--background);
+  }
+  .schedule .heat-cell[aria-pressed="true"] b,
+  .schedule .heat-cell b:hover {
+    background: var(--series);
+  }
+  .schedule .heat-cell[aria-pressed="true"] b:hover {
+    background: var(--series-light);
+  }
+  .schedule .heat-cell:focus-visible i {
+    outline: 1.5px solid var(--foreground);
+    outline-offset: 2px;
+  }
+  .schedule tfoot th {
+    padding-top: var(--space-2);
+  }
+  .schedule tfoot small {
+    display: block;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .schedule tfoot th[data-current="true"] {
+    color: var(--foreground);
+    font-weight: var(--weight-semibold);
+  }
+
+  .sleep-nights :is(th, td):nth-child(n + 3) {
+    width: 76px;
+    padding-right: var(--row-padding);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .sleep-nights thead th:nth-child(2) {
+    text-align: left;
+  }
+  .sleep-nights tr > :first-child {
+    --label: 120px;
+  }
+  .sleep-nights .day-label {
+    width: 84px;
+  }
+  .sleep-nights .heat-cell {
+    justify-items: start;
+  }
+  .sleep-bar {
+    display: flex;
+    gap: 2px;
+    height: 18px;
+  }
+  .sleep-nights .heat-cell:focus-visible .sleep-bar {
+    outline: 1.5px solid var(--foreground);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+  }
+}
+
+/* Meals and clinical results */
+@layer components {
+  .meal-row,
+  .result-row,
+  .flagged button,
+  .clinical-detail li button {
+    display: grid;
+    align-items: center;
+    gap: var(--space-4);
+    /* The hover fill reaches past the text, which stays on the panel's edge. */
+    width: calc(100% + 2 * var(--space-3));
+    margin-inline: calc(-1 * var(--space-3));
+    padding: 10px var(--space-3);
+    border-radius: var(--radius-lg);
+    text-align: left;
+    cursor: pointer;
+  }
+  .meal-row:hover,
+  .result-row:hover,
+  .flagged button:hover,
+  .clinical-detail li button:is(:hover, [aria-current="date"]) {
+    background: var(--muted);
+  }
+  .meal-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .result-row {
+    grid-template-columns: minmax(0, 1fr) 110px 92px;
+  }
+  .meal-row strong,
+  .result-row strong {
+    display: block;
+    overflow: hidden;
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    line-height: 1.4;
+    text-overflow: ellipsis;
+  }
+  .meal-row small,
+  .result-row small,
+  .result-row time {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .meal-row > :last-child,
+  .result-row > :last-child {
+    grid-column: -2;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .meal-row > :last-child,
+  .result-row .value {
+    font-weight: var(--weight-semibold);
+  }
+  .result-row :is(.value, time) {
+    display: block;
+    line-height: 1.4;
+  }
+  .result-row > :first-child small {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 4px;
+  }
+  .range-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .range-status svg {
+    color: var(--series);
+  }
+  .range-bar {
+    position: relative;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+  }
+  .range-bar b {
+    position: absolute;
+    inset-block: 0;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--in-range) 35%, var(--card));
+  }
+  /* The band replaces the fill, and the thumb says how the result compares. */
+  .result-value {
+    --fill: var(--series, var(--data-slate));
+  }
+  .result-value .amount-figure {
+    justify-content: center;
+  }
+  .result-value .ui-slider-fill {
+    display: none;
+  }
+  .result-value b {
+    position: absolute;
+    inset-block: 0;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--in-range) 30%, transparent);
+  }
+  .report-range {
+    margin-left: auto;
+    font-variant-numeric: proportional-nums;
+  }
+  .range-bar i {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    translate: -50% -50%;
+    border-radius: var(--radius-pill);
+    background: var(--series);
+    box-shadow: 0 0 0 2px var(--card);
+  }
+  .summary-bar {
+    height: 8px;
+    margin-block: var(--space-3) var(--space-2);
+  }
+  .summary-bar i {
+    border-radius: var(--radius-pill);
+  }
+  .flagged {
+    font-size: var(--text-small);
+  }
+  .flagged button {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    padding-block: 6px;
+  }
+  .flagged .range-status {
+    width: 64px;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .clinical-detail {
+    padding: var(--space-4);
+  }
+  /* The dialog is the surface here. */
+  .clinical-detail .trend-panel {
+    padding: 0;
+    background: none;
+    --card: var(--popover);
+  }
+  .clinical-detail ul {
+    margin-top: var(--space-4);
+  }
+  .clinical-detail li button {
+    grid-template-columns: 1fr auto 110px;
+  }
+
+  .nutrition,
+  .result-groups {
+    columns: 3;
+    column-gap: var(--space-3);
+  }
+  .result-groups {
+    columns: 2;
+  }
+  :is(.nutrition, .result-groups) > .panel {
+    margin-bottom: var(--space-3);
+    break-inside: avoid;
+  }
+  .nutrition h3 {
+    margin-bottom: var(--space-2);
+  }
+  .nutrition li {
+    display: grid;
+    grid-template-columns: 1fr auto 40px;
+    align-items: baseline;
+    gap: 6px var(--space-2);
+    padding-block: 7px;
+    font-size: var(--text-small);
+  }
+  .nutrition li > small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    text-align: right;
+  }
+  .nutrition .meter {
+    grid-column: 1 / -1;
+    height: 4px;
+  }
+}
+
+/* Tables */
+@layer components {
+  .tracker-table {
+    width: 100%;
+    table-layout: fixed;
+    border-spacing: 0;
+    border-collapse: separate;
+    font-size: var(--text-small);
+  }
+  .tracker-table :is(th, td) {
+    height: 42px;
+    padding-inline: var(--space-3) 0;
+    border-top: 1px solid var(--border);
+    text-align: right;
+    font-weight: var(--weight-normal);
+  }
+  .tracker-table :is(th, td):first-child {
+    padding-left: 0;
+    text-align: left;
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .tracker-table thead th {
+    height: 28px;
+    border-top: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-medium);
+  }
+  .tracker-table + .tracker-empty {
+    margin-top: var(--space-3);
+    font-size: var(--text-mini);
+  }
+}
+
+/* Rings, meters and bars fill once, as they appear. */
+@layer components {
+  .arc-value {
+    animation: arc-fill 900ms var(--ease-out) backwards;
+  }
+  .meter i {
+    animation: meter-fill 700ms var(--ease-out) backwards;
+    transform-origin: left;
+  }
+  .trend-bar {
+    animation: bar-fill 600ms var(--ease-glide) backwards;
+    transform-origin: bottom;
+  }
+  .trend-draw {
+    animation: draw 600ms var(--ease-glide) backwards;
+    transform-origin: 0 100%;
+  }
+  .ring-rows button,
+  .meal-row,
+  .result-row,
+  .flagged button,
+  .clinical-detail li button {
+    transition: background var(--speed-quick);
+  }
+}
+@keyframes arc-fill {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes draw {
+  from {
+    opacity: 0;
+    transform: scaleY(0.7);
+  }
+}
+@keyframes meter-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bar-fill {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* Narrow */
+@layer components {
+  @container (max-width: 960px) {
+    .ring-rows .sparkline {
+      display: none;
+    }
+    .ring-rows > * {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+  }
+  @container (max-width: 860px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .kpis,
+    .score-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .nutrition {
+      columns: 2;
+    }
+    .result-groups {
+      columns: 1;
+    }
+  }
+  @container (max-width: 700px) {
+    .tracker[data-wide="true"] .dashboard-body {
+      gap: var(--space-2);
+    }
+    .hero,
+    .kpis,
+    .score-tiles {
+      gap: var(--space-2);
+    }
+    .panel {
+      padding: var(--space-4);
+    }
+    .kpi,
+    .score-tile {
+      padding: var(--space-3);
+    }
+    /* A time of day and its spread share the line. */
+    .kpi-figure strong {
+      font-size: var(--text-section);
+    }
+    /* The day takes a line of its own. */
+    .score-day {
+      display: block;
+    }
+    .score-day::before {
+      content: none;
+    }
+    .flagged button {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0;
+    }
+    .flagged .range-status {
+      grid-row: 2;
+    }
+    .page-head :is(h1, h2) {
+      font-size: var(--text-title);
+    }
+    /* Keeps the longest day on one line. */
+    .page-head :is(h1, h2):has(.date-title) {
+      font-size: var(--text-section);
+    }
+    .page-tools .ui-segmented button {
+      padding-inline: 8px;
+    }
+    .hero > .rings:only-child {
+      grid-template-columns: minmax(0, 128px) minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+    .hero > .rings:only-child .ring-rows {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .unusual button {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+    .unusual button > time {
+      grid-column: 2 / -1;
+      font-size: var(--text-micro);
+    }
+    .unusual button > svg {
+      grid-area: 1 / 1;
+    }
+    .unusual-label {
+      grid-column: 2;
+    }
+    .unusual-track {
+      grid-column: 2 / -1;
+      margin-block: var(--space-1);
+    }
+    .rings,
+    .sleep-score {
+      grid-template-columns: minmax(0, 128px) minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+    .gauge strong {
+      font-size: var(--text-headline);
+    }
+    .ring-rows > * {
+      padding-inline: var(--space-2);
+      gap: var(--space-2);
+    }
+    .result-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-2) var(--space-3);
+    }
+    .result-row > :last-child {
+      grid-row: 1;
+    }
+    .result-row > .range-bar {
+      grid-column: 1 / -1;
+    }
+    .nutrition {
+      columns: 1;
+    }
+    .sleep-nights :is(th, td):nth-child(n + 3) {
+      width: 58px;
+      padding-right: 6px;
+    }
+    .sleep-nights tr > :first-child {
+      --label: 100px;
+      padding-right: var(--space-2);
+    }
+    .sleep-nights .day-label {
+      width: auto;
+    }
+    .tracker-table {
+      table-layout: auto;
+    }
+    .tracker-table :is(th, td):not(:first-child) {
+      white-space: nowrap;
+    }
+  }
+  /* Two cards abreast leave no room for a line beside the figure. */
+  @container (max-width: 480px) {
+    .kpi {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: var(--space-2);
+    }
+  }
+}
+
+/* Insights. The period in a sentence, then a card for each finding. */
+@layer components {
+  .insight-summary {
+    max-width: 34em;
+    margin-bottom: var(--space-5);
+    color: var(--muted-foreground);
+    font-size: var(--text-title);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .insight-summary strong {
+    color: var(--series, var(--foreground));
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+  .insights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  /* The last row stretches, so it never leaves a gap. */
+  .insight {
+    display: flex;
+    flex: 1 1 min(100%, 300px);
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  /* Four fill two rows rather than leave one alone. */
+  .insight:first-child:nth-last-child(4),
+  .insight:first-child:nth-last-child(4) ~ * {
+    flex-basis: min(100%, 40%);
+  }
+  .insight-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-pill);
+    background: var(--series-soft);
+    color: var(--series);
+  }
+  .insight > p {
+    font-size: var(--text-section);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .insight > p > span {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: var(--text-regular);
+  }
+  .insight > p strong {
+    color: var(--series);
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+  .insight-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .insight-tiles > li {
+    flex: 1 1 min(100%, 300px);
+  }
+  .usual p {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: 6px;
+  }
+  .standout {
+    display: grid;
+    align-content: space-between;
+    gap: var(--space-1);
+  }
+  .standout > p {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+  .standout > p > span {
+    white-space: nowrap;
+    color: var(--foreground);
+    font-weight: var(--weight-medium);
+  }
+  .standout > strong {
+    font-size: var(--text-headline);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.25;
+  }
+  .standout-days {
+    display: flex;
+    align-items: end;
+    gap: 1px;
+    height: 44px;
+    margin-top: var(--space-2);
+  }
+  .standout-days i {
+    flex: 1;
+    min-height: 2px;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--series) 28%, var(--card));
+  }
+  .standout-days i[data-best="true"] {
+    flex: none;
+    width: 6px;
+    background: var(--series);
+  }
+  .usual {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-8);
+  }
+  .usual > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+  .usual strong {
+    font-size: var(--text-large);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+  }
+  .usual > li > div {
+    grid-column: 1 / -1;
+  }
+  .usual p {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-normal);
+  }
+  .usual-range {
+    position: relative;
+    display: block;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--series-soft);
+  }
+  .usual-range b {
+    position: absolute;
+    inset-block: 0;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--series) 50%, var(--card));
+  }
+  .usual-range i {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: var(--radius-pill);
+    background: var(--series);
+    box-shadow: 0 0 0 3px var(--card);
+    translate: -50% -50%;
+  }
+  .insight figure {
+    margin-top: auto;
+    padding-top: var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .insight figcaption {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--space-2);
+  }
+  .insight figcaption[data-centered="true"] > span {
+    flex: 1;
+    text-align: center;
+  }
+  .insight-plot {
+    position: relative;
+    height: 80px;
+    border-radius: var(--radius-xs);
+    touch-action: pan-y;
+  }
+  .insight-plot:focus-visible {
+    outline: 2px solid var(--series);
+    outline-offset: 4px;
+  }
+  .insight-plot > i {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in oklab, var(--series) 45%, var(--card));
+    translate: -50% 50%;
+  }
+  .insight-plot > i[data-strong="true"] {
+    background: var(--series);
+  }
+  [data-week] .insight-plot > i {
+    z-index: 1;
+    width: 9px;
+    height: 9px;
+    box-shadow: 0 0 0 2px var(--card);
+  }
+  .insight-plot > i[data-pointed="true"] {
+    width: 10px;
+    height: 10px;
+    background: var(--series);
+  }
+  .insight-plot > svg {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .insight-plot line {
+    stroke: var(--series);
+    stroke-width: 2.5px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .insight-plot path {
+    fill: none;
+    stroke: color-mix(in oklab, var(--series) 45%, var(--card));
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+  .insight-plot > hr {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    border: 0;
+    border-top: 2px solid var(--series);
+    translate: 0 50%;
+  }
+  .insight-band {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    border-radius: var(--radius-md);
+    background: var(--series-soft);
+  }
+  .insight-tip {
+    position: absolute;
+    z-index: 2;
+    bottom: calc(var(--bottom) + 12px);
+    left: calc(var(--left) + 12px);
+    display: grid;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--foreground);
+    color: var(--background);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .insight-tip[data-before="true"] {
+    right: calc(100% - var(--left) + 12px);
+    left: auto;
+  }
+  .insight-tip small {
+    opacity: 0.7;
+  }
+  .insight-tip strong {
+    font-weight: var(--weight-semibold);
+  }
+
+  .insight-progress {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    margin-block: var(--space-3);
+  }
+  .insight-progress i {
+    width: 14px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+  }
+  .insight-progress i[data-done] {
+    background: var(--foreground);
+  }
+  .insight-methods {
+    flex-basis: 100%;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  @container (max-width: 600px) {
+    .usual {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container (max-width: 700px) {
+    .insights {
+      gap: var(--space-2);
+    }
+    .insight-summary {
+      font-size: var(--text-section);
+    }
+    .section-head {
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+  }
+}

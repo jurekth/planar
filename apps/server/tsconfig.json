@@ -7,5 +7,5 @@
     },
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "tsdown.config.ts"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "tsdown.config.ts"]
 }

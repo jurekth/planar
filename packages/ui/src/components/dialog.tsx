@@ -1,4 +1,9 @@
-import { useRef, type ComponentProps, type ReactNode } from "react";
+import {
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Dialog as Primitive } from "@base-ui/react/dialog";
 import { CloseIcon, ChevronRightIcon } from "./icons";
 import { Switch } from "./primitives";
@@ -15,6 +20,7 @@ import { cn } from "../lib/utils";
  */
 export function Dialog({
   title,
+  pending = false,
   children,
   onClose,
   className = "",
@@ -24,6 +30,7 @@ export function Dialog({
   context,
 }: {
   title: string;
+  pending?: boolean;
   children: ReactNode;
   onClose: () => void;
   className?: string;
@@ -38,12 +45,15 @@ export function Dialog({
   return (
     <Primitive.Root
       defaultOpen
+      onOpenChange={(open, details) => {
+        if (!open && pending) details.cancel();
+      }}
       onOpenChangeComplete={(open) => {
         if (!open) onClose();
       }}
     >
       <Primitive.Portal>
-        <Primitive.Backdrop className="dialog-backdrop" />
+        <Primitive.Backdrop forceRender className="dialog-backdrop" />
         <Primitive.Popup
           ref={popup}
           className={cn("app-dialog", className)}
@@ -53,7 +63,14 @@ export function Dialog({
             popup.current?.querySelector<HTMLElement>("[data-autofocus]") ??
             true
           }
-          finalFocus={returnFocus}
+          finalFocus={() =>
+            // What opened it can be gone, for instance once it was deleted, and
+            // Safari doesn't focus the button that was clicked.
+            returnFocus.current?.isConnected &&
+            returnFocus.current !== document.body
+              ? returnFocus.current
+              : document.querySelector("main")
+          }
         >
           <div className="dialog-heading">
             {variant === "compose" ? (
@@ -69,12 +86,64 @@ export function Dialog({
             ) : (
               <Primitive.Title>{title}</Primitive.Title>
             )}
-            <Primitive.Close className="icon-button" aria-label="Close dialog">
+            <Primitive.Close
+              disabled={pending}
+              className="icon-button"
+              aria-label="Close dialog"
+            >
               <CloseIcon />
             </Primitive.Close>
           </div>
           <div className="dialog-content">{children}</div>
           {footer && <footer className="dialog-footer">{footer}</footer>}
+        </Primitive.Popup>
+      </Primitive.Portal>
+    </Primitive.Root>
+  );
+}
+
+/**
+ * A panel that takes over the page, leaving a margin of it in view, or none with
+ * `fill`. It lays out its own content and way out.
+ */
+export function ExpandedDialog({
+  title,
+  fill,
+  className,
+  returnFocus,
+  onClose,
+  children,
+}: {
+  /** Read aloud rather than shown. */
+  title: string;
+  fill: boolean;
+  className: string;
+  returnFocus: RefObject<HTMLElement | null>;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const popup = useRef<HTMLDivElement>(null);
+  return (
+    <Primitive.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <Primitive.Portal>
+        <Primitive.Backdrop className="dialog-backdrop" />
+        <Primitive.Popup
+          className={cn("expanded-dialog", className)}
+          data-fill={fill}
+          ref={popup}
+          aria-label={title}
+          initialFocus={() =>
+            popup.current?.querySelector<HTMLElement>("[data-autofocus]") ??
+            true
+          }
+          finalFocus={returnFocus}
+        >
+          {children}
         </Primitive.Popup>
       </Primitive.Portal>
     </Primitive.Root>
@@ -91,7 +160,7 @@ export function DialogBody({ children }: { children: ReactNode }) {
   return <div className="dialog-body">{children}</div>;
 }
 
-/** Row of property chips (`Select variant="pill"`, `PropertyChip`). */
+/** Row of property chips (`Select variant="pill"`). */
 export function DialogProperties({ children }: { children: ReactNode }) {
   return <div className="dialog-properties">{children}</div>;
 }

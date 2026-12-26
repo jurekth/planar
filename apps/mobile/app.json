@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Planar",
+    "slug": "planar",
+    "icon": "./assets/icon.png",
+    "version": "0.0.0",
+    "scheme": "planar",
+    "platforms": ["android"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.newfront.planar",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1d1e20"
+      }
+    }
+  }
+}

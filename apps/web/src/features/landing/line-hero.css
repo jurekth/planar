@@ -1,0 +1,52 @@
+@layer components {
+  .line-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    min-height: calc(100svh - 60px);
+    padding-block: clamp(var(--space-6), 7svh, 80px) var(--space-8);
+    overflow: clip;
+  }
+  .line-hero > .landing-claim {
+    justify-items: center;
+    padding-inline: var(--page-gutter);
+    text-align: center;
+  }
+  .line-hero > div + div {
+    align-self: center;
+  }
+  .line-hero svg {
+    display: block;
+    max-width: none;
+    overflow: visible;
+  }
+  .line-hero path {
+    fill: none;
+    stroke: color-mix(in oklab, var(--foreground) 7%, transparent);
+    stroke-width: 17;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .line-hero path[stroke] {
+    stroke: url(#line-colors);
+  }
+  .line-hero circle {
+    fill: var(--foreground);
+  }
+  .line-hero text {
+    fill: var(--foreground);
+    font-size: 19px;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+    text-anchor: middle;
+    opacity: 0;
+    translate: 0 8px;
+    transition:
+      opacity 400ms var(--ease-out),
+      translate 400ms var(--ease-glide);
+  }
+  .line-hero text[data-drawn] {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

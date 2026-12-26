@@ -1,0 +1,416 @@
+/* Panels and dialogs that change data. A value is tapped, slid or nudged first, and
+   typed only when that is quicker. */
+@layer components {
+  :root {
+    --fill: var(--primary);
+  }
+  .time-editor {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-3) var(--space-5) var(--space-5);
+  }
+  .time-editor > label:not(.editor-row) {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .time-editor legend {
+    margin-bottom: var(--space-2);
+    font-weight: var(--weight-medium);
+  }
+  .time-editor p {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .time-editor [role="alert"] {
+    color: var(--destructive);
+  }
+  .editor-remove {
+    margin-right: auto;
+    color: var(--destructive);
+  }
+  .editor-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .editor-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .icon-trigger {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    height: 38px;
+    margin-left: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition:
+      background var(--speed-quick),
+      color var(--speed-quick);
+  }
+  .icon-trigger:is(:hover, [data-popup-open]) {
+    background: var(--track);
+    color: var(--foreground);
+  }
+  .icon-trigger svg:first-child {
+    color: var(--hue);
+  }
+  .icon-trigger svg:last-child {
+    color: var(--muted-foreground);
+  }
+  .icon-grid {
+    display: grid;
+    padding: var(--space-2);
+  }
+  .icon-grid button {
+    display: grid;
+    place-items: center;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .icon-grid button:hover {
+    background: var(--track);
+    color: var(--foreground);
+  }
+  .icon-grid button[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .archived {
+    padding: 0 var(--space-5) var(--space-5);
+  }
+  .archived li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 48px;
+  }
+  .archived li > span {
+    flex: 1;
+    font-weight: var(--weight-medium);
+  }
+  .archived li > svg {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+
+  /* One entry */
+  .entry-popover:has(.entry-panel) {
+    width: min(320px, calc(100vw - 24px));
+  }
+  .entry-panel {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .entry-panel > header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .entry-panel > header > div {
+    min-width: 0;
+  }
+  .entry-panel > header > .ui-button {
+    flex: none;
+    margin: 0 calc(-1 * var(--space-2)) 0 auto;
+    color: var(--muted-foreground);
+  }
+  .entry-panel h2 {
+    overflow: hidden;
+    font-size: var(--text-regular);
+    font-weight: var(--weight-semibold);
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .entry-panel header small,
+  .entry-panel > p {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .entry-icon {
+    flex: none;
+    color: var(--text-secondary);
+  }
+  .entry-panel > footer {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .entry-panel > footer .ui-button {
+    height: var(--control-height-lg);
+  }
+  .entry-panel > footer [type="submit"] {
+    flex: 1;
+  }
+
+  .amount {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .amount-figure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  /* Level with the figure rather than the note under it. */
+  .amount-figure > .ui-button {
+    margin-bottom: 18px;
+  }
+  .amount-figure > div {
+    display: grid;
+    justify-items: center;
+    min-width: 0;
+  }
+  .amount-figure label {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    max-width: 100%;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius);
+    cursor: text;
+    transition: background var(--speed-quick);
+  }
+  .amount-figure label:hover,
+  .amount-figure label:focus-within {
+    background: var(--track);
+  }
+  :is(.amount-figure, .entry-amount) label:focus-within {
+    outline: var(--field-focus);
+    outline-offset: -2px;
+  }
+  .amount-figure label > span {
+    color: var(--muted-foreground);
+    font-size: var(--text-regular);
+    font-weight: var(--weight-medium);
+  }
+  .amount-figure small {
+    min-height: 18px;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .amount-figure small[data-problem="true"] {
+    color: var(--destructive);
+  }
+  .figure-input {
+    field-sizing: content;
+    min-width: 1ch;
+    max-width: 100%;
+    outline: none;
+    background: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .figure-input::placeholder {
+    color: var(--text-tertiary);
+    opacity: 0.6;
+  }
+  .figure-input[aria-invalid="true"] {
+    color: var(--destructive);
+  }
+  .amount .figure-input {
+    font-size: var(--text-display);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: 1.25;
+    text-align: center;
+  }
+  .amount-mark {
+    position: absolute;
+    top: 50%;
+    width: 4px;
+    height: 4px;
+    translate: -50% -50%;
+    border-radius: var(--radius-pill);
+    background: var(--foreground);
+    opacity: 0.35;
+  }
+  .amount-mark[data-passed="true"] {
+    background: white;
+    opacity: 0.8;
+  }
+  .common-amounts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .common-amounts .ui-button {
+    flex: 1;
+    padding-inline: var(--space-2);
+    font-size: var(--text-mini);
+    font-variant-numeric: tabular-nums;
+  }
+  .amount-figure .ui-button-secondary:not(:hover),
+  .common-amounts .ui-button-secondary:not(:hover) {
+    background: var(--track);
+  }
+  .common-amounts .ui-button[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  /* One entry */
+  .entry {
+    display: grid;
+    gap: var(--space-2);
+    width: 208px;
+  }
+  .entry header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .entry h2 {
+    overflow: hidden;
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .entry :is(header span, p) {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .entry > .ui-button {
+    justify-self: start;
+    margin: 0 0 calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+  }
+  .entry-amount {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .entry-amount label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    height: var(--input-height);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius);
+    background: var(--track);
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+    cursor: text;
+  }
+  .entry-amount .figure-input {
+    flex: 1;
+    width: 0;
+    color: var(--foreground);
+    font-weight: var(--weight-medium);
+  }
+  .entry-common {
+    display: flex;
+    gap: var(--space-1);
+  }
+  .entry-common .ui-button {
+    flex: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .choices {
+    display: flex;
+    gap: 6px;
+  }
+  .choice {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    aspect-ratio: auto;
+    height: 34px;
+    border-radius: var(--radius);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition:
+      background var(--speed-regular),
+      color var(--speed-regular),
+      scale var(--speed-regular) var(--ease-glide);
+  }
+  .choice:not([aria-pressed="true"]) {
+    background: var(--track);
+    color: var(--text-secondary);
+  }
+  .choice:not([aria-pressed="true"], :disabled):hover {
+    background: color-mix(in srgb, var(--hue) 16%, transparent);
+    color: var(--foreground);
+  }
+  .choice:active {
+    scale: 0.95;
+  }
+
+  /* One field of several lines, each a label with its value at the far edge */
+  .figure-rows {
+    border-radius: var(--radius);
+    background: var(--control-background);
+  }
+  .figure-rows label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(30px, auto);
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius);
+    font-size: var(--text-small);
+    cursor: text;
+  }
+  /* Drawn between the lines, clear of their rounded corners. */
+  .figure-rows > * + * {
+    background: linear-gradient(var(--accent), var(--accent)) top center /
+      calc(100% - 2 * var(--space-3)) 1px no-repeat;
+  }
+  .figure-rows input {
+    width: 100%;
+    outline: none;
+    background: none;
+    font-weight: var(--weight-semibold);
+    text-align: right;
+  }
+  .figure-rows small:empty {
+    display: none;
+  }
+  .figure-rows input:is(:last-child, :has(+ small:empty)) {
+    grid-column: 2 / -1;
+  }
+  .figure-rows input:not(.figure-input) {
+    grid-column: 2 / -1;
+    font-weight: var(--weight-normal);
+  }
+  .figure-rows .ui-select-trigger {
+    grid-column: 2 / -1;
+    justify-self: end;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-pill);
+  }
+  .figure-rows .ui-select-trigger:not(:hover, [data-popup-open]) {
+    background: var(--track);
+  }
+  .figure-rows .date-field {
+    grid-column: 2 / -1;
+    justify-self: end;
+  }
+  .figure-rows label:has(> input:focus) {
+    outline: var(--field-focus);
+    outline-offset: -2px;
+  }
+  .figure-rows small {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+}

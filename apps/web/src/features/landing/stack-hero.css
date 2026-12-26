@@ -1,0 +1,99 @@
+@layer components {
+  .stack-hero {
+    display: grid;
+    grid-template-rows: auto minmax(420px, 1fr) auto;
+    height: calc(100svh - 60px);
+    min-height: 660px;
+    padding: clamp(var(--space-4), 3svh, var(--space-8)) var(--page-gutter)
+      var(--space-8);
+    overflow: clip;
+  }
+  .stack-hero > .landing-claim {
+    justify-items: center;
+    text-align: center;
+  }
+  .stack {
+    /* How far each day looks out over the one before it. */
+    --step: clamp(16px, 3.3svh, 36px);
+    position: relative;
+    perspective: 1100px;
+    perspective-origin: 50% 0;
+  }
+  .stack > article {
+    --width: min(100%, 780px, 88svh);
+    position: absolute;
+    bottom: var(--space-6);
+    left: calc(50% - var(--width) / 2);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-4);
+    width: var(--width);
+    height: min(340px, 40svh);
+    padding: var(--space-7) var(--space-8);
+    border-radius: 28px;
+    box-shadow: 0 -8px 28px rgb(0 0 0 / 0.2);
+    will-change: transform;
+  }
+  .stack > article > header {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--text-section);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+  .stack > article > strong {
+    align-self: center;
+    font-size: clamp(32px, 4.4vw, 60px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  .stack dl {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    gap: var(--space-4);
+    font-size: 19px;
+    font-weight: var(--weight-semibold);
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Over the days that fly past. */
+  .stack-track {
+    position: relative;
+    z-index: 1000;
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr) auto;
+    gap: var(--space-5);
+    align-items: center;
+    width: min(100%, 780px);
+    margin-inline: auto;
+    font-weight: var(--weight-medium);
+  }
+  .stack-track > .ui-slider {
+    --fill: var(--foreground);
+  }
+  @media (max-width: 760px) {
+    .stack {
+      --step: 16px;
+    }
+    .stack > article {
+      padding: var(--space-5);
+    }
+    .stack dl {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2) var(--space-6);
+      font-size: 17px;
+    }
+    .stack-track {
+      grid-template-columns: 1fr auto;
+      gap: var(--space-2);
+    }
+    .stack-track > .ui-slider {
+      --thumb-size: 28px;
+      grid-area: 2 / 1 / auto / span 2;
+    }
+  }
+}

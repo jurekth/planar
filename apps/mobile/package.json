@@ -1,0 +1,50 @@
+{
+  "name": "@newfront/mobile",
+  "private": true,
+  "version": "0.0.0",
+  "main": "src/index.ts",
+  "scripts": {
+    "start": "bun scripts/start.ts",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@better-auth/expo": "1.7.18",
+    "@expo-google-fonts/inter": "^0.4.0",
+    "@newfront/api": "workspace:*",
+    "@newfront/data": "workspace:*",
+    "@newfront/domain": "workspace:*",
+    "@newfront/server": "workspace:*",
+    "@newfront/ui": "workspace:*",
+    "@orpc/client": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "better-auth": "catalog:",
+    "expo": "~58.1.5",
+    "expo-audio": "~58.0.12",
+    "expo-camera": "~58.0.15",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-keep-awake": "~58.0.4",
+    "expo-linking": "~58.0.18",
+    "expo-network": "~58.0.6",
+    "expo-notifications": "~58.1.12",
+    "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.25",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "expo-web-browser": "~58.1.0",
+    "react": "catalog:",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0"
+  },
+  "devDependencies": {
+    "@newfront/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "toqr": "^0.1.1",
+    "typescript": "catalog:"
+  }
+}

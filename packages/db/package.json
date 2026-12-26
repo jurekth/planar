@@ -7,8 +7,7 @@
     },
     "./schema/*": {
       "default": "./src/schema/*.ts"
-    },
-    "./migrate": "./src/migrate.ts"
+    }
   },
   "scripts": {
     "db:push": "drizzle-kit push",

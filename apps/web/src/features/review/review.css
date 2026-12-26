@@ -1,0 +1,381 @@
+/* A shape's color, registered so that it can change gradually within a gradient. */
+@property --fill {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@layer components {
+  /* Seven days side by side. Everything is measured by the stage, so that the
+     shapes know their size at once while the days still change their width. */
+  .review-stage {
+    --gap: 8px;
+    --labels: 64px;
+    display: flex;
+    flex: 1;
+    gap: var(--gap);
+    width: 100%;
+    container-type: size;
+  }
+  .review-stage li {
+    --tall: calc(100cqh - var(--labels));
+    --day-width: calc((100cqw - 6 * var(--gap)) * var(--share));
+    display: grid;
+    flex: none;
+    width: var(--day-width);
+    transition: width 1.1s var(--ease-glide) calc(var(--day) * 45ms);
+  }
+  .review-stage li > * {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-radius: var(--radius);
+    text-align: left;
+    outline-offset: 5px;
+  }
+  .review-shapes {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    height: var(--tall);
+    margin-bottom: var(--space-4);
+    transition: opacity 500ms var(--ease-out);
+  }
+  .review-stage [data-aside="true"] .review-shapes {
+    opacity: 0.25;
+  }
+  .review-shapes + span {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+  .review-stage strong {
+    font-size: var(--text-large);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .review-stage i {
+    --width: var(--day-width);
+    --curve: calc(var(--width) / 2);
+    --corner: var(--radius-lg);
+    --fill: var(--series, transparent);
+    flex: none;
+    width: var(--width);
+    height: var(--height, 0px);
+    margin-bottom: var(--lift, 0px);
+    overflow: hidden;
+    border-radius: var(--curve);
+    background: linear-gradient(
+      oklch(from var(--fill) calc(l + 0.075) c h),
+      var(--fill)
+    );
+    color: var(--background);
+    font-style: normal;
+    /* Unhurried, one day after another. */
+    transition: 1.1s var(--ease-glide) calc(var(--day) * 45ms);
+    transition-property: width, height, margin-bottom, border-radius, --fill;
+  }
+  /* They rise from the ground when they first appear. */
+  @starting-style {
+    .review-stage i {
+      height: 0;
+      margin-bottom: 0;
+    }
+  }
+  .review-stage [data-color] {
+    --series: var(--hue);
+  }
+  .review-stage [data-form="arch"] {
+    border-radius: var(--curve) var(--curve) var(--corner) var(--corner);
+  }
+  .review-stage [data-form="leaf"] {
+    border-radius: var(--curve) var(--corner);
+  }
+  .review-stage [data-form="leaf"][data-turned="true"] {
+    border-radius: var(--corner) var(--curve);
+  }
+  .review-stage [data-form="block"] {
+    border-radius: var(--radius-card);
+  }
+  .review-stage [data-nothing="true"] {
+    height: var(--tall);
+    background: var(--track);
+  }
+  /* Discs leave room to rise, and pills stay slender. */
+  .review-stage:is([data-picture="sleep"], [data-picture="movement"]) i {
+    --width: min(var(--day-width), 0.32 * var(--tall));
+  }
+  .review-stage[data-picture="mood"] i {
+    --width: min(var(--day-width), 0.48 * var(--tall));
+  }
+  /* A day without a mood is a small disc, as far up as an okay one. */
+  .review-stage[data-picture="mood"] [data-nothing="true"] {
+    height: var(--width);
+    margin-bottom: calc((var(--tall) - var(--width)) / 2);
+  }
+
+  .review-stage i > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: var(--text-large);
+    font-weight: var(--weight-semibold);
+    animation: review-appear 700ms var(--ease-out) 500ms backwards;
+  }
+  .review-stage i svg {
+    width: min(34%, 84px);
+    height: auto;
+  }
+  /* The disc is the face, so the icon fills it and leaves out its own outline. */
+  .review-stage[data-picture="mood"] i svg {
+    flex: none;
+    width: 120%;
+    stroke-width: 1;
+  }
+  .review-stage[data-picture="mood"] i svg > circle:first-child {
+    display: none;
+  }
+  .review-stage i b {
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .review-stage[data-picture="done"] i > span {
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: clamp(var(--space-4), 1.7vw, var(--space-7));
+  }
+  .review-stage[data-picture="done"] i svg {
+    width: clamp(28px, 3.4vw, 52px);
+    margin: -4px;
+  }
+  .review-stage[data-picture="done"] i b {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    font-size: clamp(var(--text-regular), 1.7vw, var(--text-headline));
+    letter-spacing: var(--tracking-title);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  @keyframes review-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .review-cover {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    height: max(520px, 100dvh - 206px);
+  }
+  .review-told {
+    display: grid;
+  }
+  .review-told > * {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .review-told > [data-told="true"] {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 350ms var(--ease-out);
+  }
+  .review-told .insight-summary {
+    max-width: 38em;
+  }
+  .review-cover .review-stage {
+    margin-top: var(--space-8);
+  }
+  .review-loading {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .review-loading > :nth-child(2) {
+    width: min(720px, 100%);
+    height: 68px;
+    border-radius: var(--radius-lg);
+  }
+  .review-loading > :nth-child(3) {
+    height: max(320px, 100dvh - 340px);
+    border-radius: var(--radius-card);
+  }
+  .review-nothing {
+    padding-block: var(--space-5);
+    color: var(--muted-foreground);
+    font-size: var(--text-regular);
+  }
+
+  .expanded-dialog.review-story {
+    overflow: hidden;
+    transition: opacity 500ms var(--ease-out);
+  }
+  .review-story:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+  .review-story[data-ending-style] {
+    transition-duration: var(--speed-regular);
+  }
+  .review-frame {
+    --edge: clamp(var(--space-5), 5vw, 80px);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .review-frame > header {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--edge) 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+  .review-frame > header > span {
+    margin-right: auto;
+  }
+  .review-frame > header .ui-button {
+    width: 40px;
+    height: 40px;
+  }
+  .review-frame > header .ui-button:last-child {
+    margin-right: -12px;
+  }
+  .review-progress {
+    display: flex;
+    gap: var(--space-1);
+    width: 100%;
+    margin-bottom: var(--space-2);
+  }
+  .review-progress i {
+    flex: 1;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--track);
+    transition: background 600ms var(--ease-out);
+  }
+  .review-progress i[data-read="true"] {
+    background: var(--foreground);
+  }
+
+  .review-page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: clamp(var(--space-4), 4vh, var(--space-10)) var(--edge)
+      clamp(var(--space-5), 4vh, var(--space-10));
+    overflow: hidden auto;
+  }
+  .review-page > .review-stage {
+    min-height: 260px;
+    margin-top: clamp(var(--space-6), 5vh, var(--space-12));
+  }
+  .review-words > * {
+    animation: review-appear 900ms var(--ease-out) backwards;
+  }
+  .review-words > :nth-child(2) {
+    animation-delay: 250ms;
+  }
+  .review-words h2 {
+    font-size: clamp(30px, 4.2vw, 56px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .review-words h2 strong {
+    color: var(--hue, var(--series));
+    font-weight: inherit;
+  }
+  .review-words > p:not(.insight-summary) {
+    max-width: 44em;
+    margin-top: var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-large);
+    text-wrap: pretty;
+  }
+  .review-words .insight-summary {
+    font-size: clamp(24px, 2.8vw, 38px);
+    line-height: 1.32;
+  }
+  .review-words .insight-summary button {
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+  }
+  .review-words .insight-summary button:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
+  }
+  .review-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-6);
+    margin-top: var(--space-3);
+    font-size: var(--text-large);
+  }
+  .review-legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .review-legend svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--hue, var(--series));
+  }
+  .review-legend strong {
+    font-weight: var(--weight-medium);
+  }
+  .review-legend span {
+    color: var(--muted-foreground);
+  }
+
+  /* The blocks name the todos themselves. */
+  @media (min-width: 901px) {
+    .review-legend[data-chapter="done"] {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+  /* Too narrow for words inside the shapes. */
+  @media (max-width: 900px) {
+    .review-stage i b {
+      display: none;
+    }
+    .review-stage[data-picture="done"] i > span {
+      align-items: center;
+    }
+  }
+  @media (max-width: 640px) {
+    .review-stage {
+      --gap: 4px;
+      --labels: 50px;
+    }
+    .review-shapes + span {
+      font-size: var(--text-mini);
+    }
+    .review-stage strong {
+      font-size: var(--text-micro);
+    }
+    .review-words > p:not(.insight-summary),
+    .review-legend {
+      font-size: var(--text-regular);
+    }
+  }
+}

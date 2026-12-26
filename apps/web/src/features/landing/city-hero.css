@@ -1,0 +1,26 @@
+@layer components {
+  .city-hero {
+    position: relative;
+    height: calc(100svh - 60px);
+    min-height: 620px;
+    padding: clamp(var(--space-5), 5svh, var(--space-12))
+      max(var(--page-gutter), (100% - 1240px) / 2);
+    overflow: clip;
+  }
+  .city-hero > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .city-hero > .landing-claim {
+    position: relative;
+    max-width: 600px;
+  }
+  /* As tall for a short figure as for the sentence it replaces. */
+  .city-hero > .landing-claim > p {
+    max-width: 20em;
+    min-height: 2lh;
+    font-variant-numeric: tabular-nums;
+  }
+}

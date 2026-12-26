@@ -1,0 +1,81 @@
+@layer components {
+  .punch-stage {
+    display: grid;
+    place-items: center;
+  }
+  .punch {
+    display: grid;
+    gap: clamp(var(--space-4), 3.4svh, 34px);
+    width: min(100%, 760px);
+    padding: clamp(var(--space-4), 2.8vw, 42px);
+    border-radius: 34px;
+    background: #f3bf2b;
+    color: #1c1c1e;
+    rotate: -3deg;
+    transition: rotate 620ms cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  .punch[data-full] {
+    rotate: 3deg;
+  }
+  .punch > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: clamp(16px, 1.6vw, 25px);
+    font-weight: var(--weight-semibold);
+  }
+  .punch strong {
+    font-weight: var(--weight-semibold);
+    font-size: clamp(38px, 5vw, 78px);
+    letter-spacing: -0.06em;
+    line-height: 1;
+  }
+  .punch > ol {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(8px, 1.1vw, 18px);
+  }
+  .punch li > button {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #1c1c1e1c;
+    font-size: clamp(16px, 2.1vw, 32px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.04em;
+    transition: background 200ms;
+  }
+  .punch li > button:not(:disabled) {
+    background: #1c1c1e33;
+    cursor: pointer;
+  }
+  .punch li > button:not(:disabled):hover {
+    background: #1c1c1e55;
+  }
+  .punch li > button[data-done] {
+    background: #1c1c1e;
+    color: #f3bf2b;
+    rotate: calc(var(--turn) * 1deg - 20deg);
+    animation: punch-hit 360ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  @keyframes punch-hit {
+    from {
+      transform: scale(1.7);
+      opacity: 0;
+    }
+  }
+  .punch li svg {
+    width: 52%;
+    height: 52%;
+  }
+  .punch button:focus-visible {
+    outline: 4px solid #1c1c1e;
+    outline-offset: 4px;
+  }
+  .punch > p {
+    font-size: clamp(14px, 1.25vw, 19px);
+    font-weight: var(--weight-medium);
+  }
+}

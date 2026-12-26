@@ -1,0 +1,75 @@
+@layer components {
+  .eat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-4);
+    padding: 0 max(var(--space-3), (100% - 1360px) / 2) var(--space-2);
+  }
+  .eat > svg {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .eat text {
+    font-size: 624px;
+    font-weight: 800;
+  }
+  .eat rect {
+    fill: var(--hue);
+    transition: fill 260ms var(--ease-out);
+  }
+  .eat rect[data-shown] {
+    fill: var(--foreground);
+  }
+  .eat-foods {
+    display: flex;
+    gap: 4px;
+  }
+  .eat-foods > button {
+    display: grid;
+    flex-basis: 0;
+    min-width: 0;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-weight: var(--weight-semibold);
+    text-align: left;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .eat-foods > [aria-pressed="true"] {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .eat-foods span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .eat-foods b {
+    font-size: clamp(18px, 1.9vw, 28px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.05em;
+    line-height: 1.1;
+  }
+  .eat-foods > button:focus-visible {
+    outline: 3px solid var(--foreground);
+    outline-offset: 2px;
+  }
+  .hero-top:has(.eat) h1 {
+    min-height: 2em;
+  }
+  @media (max-width: 760px) {
+    .eat-foods {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .hero-top:has(.eat) {
+      height: auto;
+      grid-template-rows: auto auto;
+    }
+    .eat > svg {
+      height: 240px;
+    }
+  }
+}

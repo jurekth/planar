@@ -1,0 +1,45 @@
+@layer components {
+  .hero-stage.scratch {
+    padding: 0;
+  }
+  .scratch > dl {
+    user-select: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 100%;
+    padding: clamp(var(--space-4), 3vw, 48px);
+    gap: var(--space-4) var(--space-8);
+  }
+  .scratch dl > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .scratch dt {
+    font-size: clamp(16px, 1.6vw, 24px);
+    font-weight: var(--weight-semibold);
+  }
+  .scratch dd {
+    font-size: min(11vw, 21svh);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.075em;
+    line-height: 0.95;
+    white-space: nowrap;
+  }
+  .scratch > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+    transition: opacity 500ms;
+  }
+  .scratch > canvas:active {
+    cursor: grabbing;
+  }
+  .scratch > canvas[data-done] {
+    opacity: 0;
+    pointer-events: none;
+  }
+}

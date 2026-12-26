@@ -1,7 +1,0 @@
-{
-  "extends": "@newfront/config/tsconfig.base.json",
-  "compilerOptions": {
-    "noEmit": true
-  },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "tsdown.config.ts"]
-}

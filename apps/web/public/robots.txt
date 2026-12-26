@@ -1,0 +1,27 @@
+User-agent: *
+Allow: /
+Allow: /features
+Allow: /mobile
+Allow: /pricing
+Allow: /changelog
+Allow: /faq
+Allow: /privacy
+Allow: /terms
+Allow: /contact
+Disallow: /dashboard
+Disallow: /calendar
+Disallow: /todo
+Disallow: /habits
+Disallow: /health
+Disallow: /sleep
+Disallow: /workouts
+Disallow: /meals
+Disallow: /clinical
+Disallow: /goals
+Disallow: /insights
+Disallow: /review
+Disallow: /people
+Disallow: /connections
+Disallow: /preferences
+
+Sitemap: https://getplanar.app/sitemap.xml

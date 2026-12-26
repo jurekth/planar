@@ -1,36 +1,43 @@
-/* Base palette measured from Linear's product UI, 2026-11-13; dark tones softened.
-   Ayumi's blue brand accent is shared by controls, selection and focus states. */
+/* The light theme uses neutral surfaces and charcoal controls. */
 :root {
   color-scheme: light;
   --font-sans:
     "Inter Variable", "SF Pro Display", -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", "SFMono-Regular", Consolas, monospace;
-  --background: lch(96% 0.5 282);
-  --foreground: lch(18% 0 282);
-  --text-secondary: lch(30% 1.25 282);
-  --muted-foreground: lch(40% 1.25 282);
-  --text-tertiary: lch(42% 1.25 282);
-  --sidebar: lch(92.5% 0.5 282);
-  --card: lch(98.8% 0.5 282);
-  --popover: lch(99.4% 0.5 282);
-  --secondary: lch(94% 0.5 282);
-  --muted: lch(94.44% 0.5 282);
-  --accent: lch(90.94% 0.5 282);
-  --selected: lch(90% 0.5 282);
-  --border: lch(95.24% 0 282);
-  --input: lch(88.49% 0 282);
-  --border-strong: lch(84.44% 0 282);
-  --primary: #3263b2;
+  --background: #ffffff;
+  --foreground: #1c1c1e;
+  --text-secondary: #424245;
+  --muted-foreground: #656568;
+  --text-tertiary: #707073;
+  --sidebar: #f6f6f6;
+  --card: #f5f5f7;
+  --popover: #ffffff;
+  --secondary: #f1f1f2;
+  --muted: #f7f7f7;
+  --accent: #eaeaec;
+  --selected: #e5e5e6;
+  --border: #e9e9ea;
+  --input: #dcdcdc;
+  --border-strong: #cfcfd0;
+  --primary: #202021;
+  --primary-hover: #383839;
   --primary-foreground: #ffffff;
   --ring: var(--primary);
+  /* Marks the field being typed in, wherever it sits. */
+  --field-focus: 2px solid
+    color-mix(in srgb, var(--foreground) 30%, transparent);
   /* Controls separate from page/card surfaces; floating panels use a recessed fill. */
+  /* A choice slides as a raised thumb along a track, on any surface. */
+  --track: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --thumb: #ffffff;
+  --shadow-thumb: 0 1px 2px #00000014, 0 2px 8px #0000000f;
   --control-background: var(--secondary);
   --control-hover: var(--accent);
   --control-active: var(--selected);
-  --control-inset: lch(94% 0.5 282);
-  --control-inset-hover: lch(92% 0.5 282);
-  --control-inset-active: lch(90% 0.5 282);
+  --control-inset: #f3f3f3;
+  --control-inset-hover: #ededed;
+  --control-inset-active: #e6e6e6;
   --status-backlog: #85858a;
   --status-queued: #a7a9b0;
   --status-running: #825f00;
@@ -79,10 +86,11 @@
   --space-12: 48px;
   --space-16: 64px;
   --space-unit: var(--space-1);
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius: 8px;
-  --radius-lg: 12px;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius: 12px;
+  --radius-lg: 14px;
+  --radius-card: 22px;
   --radius-pill: 9999px;
   --border-width: 1px;
   --sidebar-width: 244px;
@@ -98,6 +106,7 @@
   --input-height: 32px;
   --icon-size: 16px;
   --icon-small: 14px;
+  --icon-tone: 0.16;
   --avatar-size: 20px;
   --scrollbar-width: 10px;
   --form-width: 360px;
@@ -108,13 +117,13 @@
      content still lines up with the page gutter (inset + padding = gutter). */
   --row-inset: 8px;
   --row-padding: 12px;
-  --radius-row: 8px;
-  --radius-item: 6px;
+  --radius-row: 12px;
+  --radius-item: 10px;
   --menu-inset: 4px;
   --hover-bg: color-mix(in srgb, var(--foreground) 5%, transparent);
   --selected-bg: var(--selected);
   --command-width: 640px;
-  --dialog-radius: 16px;
+  --dialog-radius: 22px;
   --inspector-width: 280px;
   --settings-nav-width: 200px;
   --content-width: 720px;
@@ -125,6 +134,7 @@
   --text-large: 18px;
   --text-section: 20px;
   --text-title: 24px;
+  --text-headline: 28px;
   --text-display: 36px;
   --line-compact: 20px;
   --line-body: 1.6;
@@ -133,11 +143,13 @@
   --weight-semibold: 600;
   --tracking-body: normal;
   --tracking-title: -0.02em;
-  --speed-quick: 100ms;
+  --speed-quick: 160ms;
   --speed-regular: 250ms;
   --speed-slow: 350ms;
   --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-pop: cubic-bezier(0.215, 0.61, 0.355, 1);
+  /* Leaves at once and settles gently, for things that move or resize. */
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
   --z-sidebar: 10;
   --z-sticky: 20;
   --z-modal: 50;
@@ -163,8 +175,10 @@
   --border: lch(22% 1.48 272);
   --input: lch(30% 1.48 272);
   --border-strong: lch(32% 1.48 272);
-  --primary: #60a5fa;
-  --primary-foreground: #142943;
+  --primary: #e6e6e6;
+  --primary-hover: #ffffff;
+  --primary-foreground: #1c1c1c;
+  --thumb: lch(30% 1.48 272);
   --control-inset: lch(15.5% 0.85 272);
   --control-inset-hover: lch(18% 1.3 272);
   --control-inset-active: lch(22% 3 272);
@@ -179,6 +193,103 @@
   --indicator-verified: var(--status-verified);
   --overlay: rgb(0 0 0 / 40%);
   --shadow-menu: 0 3px 8px #00000020, 0 2px 5px #00000020, 0 1px 1px #00000020;
+}
+:root[data-theme="oled"] {
+  --background: #000000;
+  --foreground: #f2f2f5;
+  --text-secondary: #cfcfd6;
+  --muted-foreground: #9696a0;
+  --text-tertiary: #7e7e88;
+  --sidebar: #000000;
+  --card: #0c0c0e;
+  --popover: #141418;
+  --secondary: #18181d;
+  --muted: #101014;
+  --accent: #1e1e24;
+  --selected: #25252e;
+  --border: #1f1f24;
+  --input: #2c2c34;
+  --border-strong: #34343e;
+  --primary: #ffffff;
+  --primary-hover: #e5e5ea;
+  --primary-foreground: #000000;
+  --thumb: #303038;
+  --control-inset: #101014;
+  --control-inset-hover: #18181e;
+  --control-inset-active: #22222b;
+  --overlay: rgb(0 0 0 / 65%);
+}
+:root[data-theme="paper"] {
+  --background: #faf7f0;
+  --foreground: #221e18;
+  --text-secondary: #494238;
+  --muted-foreground: #6e6659;
+  --text-tertiary: #7b7264;
+  --sidebar: #f1ece0;
+  --card: #f2ede1;
+  --popover: #fbf8f2;
+  --secondary: #eae3d4;
+  --muted: #f4efe4;
+  --accent: #e4dccb;
+  --selected: #ddd4c0;
+  --border: #e3dbca;
+  --input: #d2c8b4;
+  --border-strong: #c4b9a3;
+  --primary: #2a241c;
+  --primary-hover: #42392d;
+  --primary-foreground: #faf7f0;
+  --thumb: #fbf8f2;
+  --control-inset: #ede7d9;
+  --control-inset-hover: #e5decb;
+  --control-inset-active: #dcd3be;
+}
+:root[data-theme="midnight"] {
+  --background: #0d1320;
+  --foreground: #e2e8f4;
+  --text-secondary: #c2cde2;
+  --muted-foreground: #8f9fb9;
+  --text-tertiary: #7b8ca8;
+  --sidebar: #090e18;
+  --card: #141c2d;
+  --popover: #1a2438;
+  --secondary: #1d283f;
+  --muted: var(--card);
+  --accent: #22304c;
+  --selected: #283859;
+  --border: #202d45;
+  --input: #2d3e5e;
+  --border-strong: #34476b;
+  --primary: #eef3fc;
+  --primary-hover: #ffffff;
+  --primary-foreground: #0d1320;
+  --thumb: #2f4062;
+  --control-inset: #111827;
+  --control-inset-hover: #182236;
+  --control-inset-active: #202e48;
+}
+:root[data-theme="forest"] {
+  --background: #0f1613;
+  --foreground: #e1eae4;
+  --text-secondary: #bfd0c5;
+  --muted-foreground: #8ea396;
+  --text-tertiary: #7b9083;
+  --sidebar: #0b110e;
+  --card: #16201b;
+  --popover: #1c2822;
+  --secondary: #1f2d26;
+  --muted: var(--card);
+  --accent: #24352c;
+  --selected: #2a3e34;
+  --border: #223129;
+  --input: #304439;
+  --border-strong: #385043;
+  --primary: #ebf3ee;
+  --primary-hover: #ffffff;
+  --primary-foreground: #0f1613;
+  --thumb: #31473b;
+  --control-inset: #131c18;
+  --control-inset-hover: #1a2620;
+  --control-inset-active: #22322a;
 }
 @layer base {
   html {

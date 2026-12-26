@@ -10,6 +10,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/expo": "1.7.18",
     "@newfront/db": "workspace:*",
     "better-auth": "catalog:"
   },

@@ -26,7 +26,7 @@ export function ConfirmDialog({
       }}
     >
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="dialog-backdrop" />
+        <AlertDialog.Backdrop forceRender className="dialog-backdrop" />
         <AlertDialog.Popup className="app-dialog" data-size="sm">
           <div className="confirmation-body">
             <AlertDialog.Title>{title}</AlertDialog.Title>

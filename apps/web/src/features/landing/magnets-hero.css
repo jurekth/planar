@@ -1,0 +1,75 @@
+@layer components {
+  .magnets {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(var(--space-5), 4svh, 48px);
+    padding: clamp(var(--space-5), 5svh, 56px)
+      max(var(--space-16), (100% - 1240px) / 2) var(--space-6)
+      max(var(--space-4), (100% - 1240px) / 2);
+  }
+  .magnets-door {
+    display: grid;
+    align-content: space-between;
+    gap: var(--space-6);
+  }
+  .magnets-door > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(8px, 1vw, 16px);
+  }
+  .magnets-door button {
+    position: relative;
+    padding: 0.16em 0.42em 0.24em;
+    border-radius: 0.2em;
+    background: #ffffff;
+    box-shadow: 0 3px 0 rgb(0 0 0 / 0.28);
+    color: #1c1c1e;
+    font-size: clamp(16px, 1.75vw, 28px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    rotate: var(--turn);
+    translate: var(--x) var(--y);
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+  .magnets-door > div:first-child {
+    max-width: 1100px;
+  }
+  .magnets-door > div:first-child > button {
+    font-size: clamp(27px, 5vw, 80px);
+    letter-spacing: -0.055em;
+    line-height: 1.05;
+  }
+  .magnets-door button:active {
+    box-shadow: 0 14px 22px rgb(0 0 0 / 0.34);
+    scale: 1.05;
+    cursor: grabbing;
+  }
+  .magnets-door button:focus-visible {
+    outline: 4px solid #1c1c1e;
+    outline-offset: 3px;
+  }
+  .magnets-handle {
+    position: absolute;
+    top: 9%;
+    right: 26px;
+    width: 26px;
+    height: 46%;
+    border-radius: 13px;
+    background: var(--on);
+  }
+  @media (max-width: 760px) {
+    .magnets {
+      height: auto;
+      padding-right: 50px;
+      padding-bottom: 80px;
+    }
+    .magnets-handle {
+      right: 14px;
+      width: 16px;
+    }
+  }
+}

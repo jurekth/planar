@@ -1,12 +1,10 @@
 # Engineering philosophy
 
-## Current product direction takes precedence
+## Current product
 
-The user's tags, triggers, and workflows addendum supersedes earlier conflicting product and implementation decisions. Follow [product.md](product.md) and [architecture.md](architecture.md): generic tags replace special type/priority/risk/triage fields; triggers start user-defined workflows; the workflow editor is first-class and outline-first with an alternate graph; optional Projects, Agents, and Automation belong in the requested navigation. There is no fixed work lifecycle or experimental-editor restriction. Workspace ownership and tenant isolation remain mandatory.
+Planar is a personal life tracker. Follow [product.md](product.md) and [architecture.md](architecture.md). Reuse the dashboard and shared UI. Keep each account’s time records private to its personal workspace.
 
-The authorized implementation includes frontend, backend APIs, shared domain/API contracts, and database schema changes for the tags/triggers/workflows model. Replace obsolete task lifecycle models and endpoints throughout their callers. Existing application data does not need to be preserved; the local development database may be recreated. Backwards compatibility, legacy migrations, adapters, and historical data mapping are not requirements. This does not authorize modifying unrelated databases or services.
-
-Workflow execution is in scope. Follow [docs/execution-plan.md](docs/execution-plan.md): one generic Temporal interpreter workflow drives a pure interpreter core (`packages/runtime`); the Temporal CLI dev server runs locally; agents run through opencode via `@opencode-ai/sdk` behind the swappable `AgentRuntime` port; other effects use env-selected adapters behind narrow ports. Agents propose and Action nodes commit shared changes ([workflow-ideas.md](workflow-ideas.md)). Do not build a second orchestrator. Until a capability is implemented, its commands return typed `unavailable` or `unsupported_action` results. Never fabricate successful runs, node outputs, agent work, or external effects. Simulated adapters (scripted agent, log notifier) and fixtures must be typed, opt-in, marked `simulated` in persisted data, labelled in the UI, and refused in production. Testing follows the minimal-testing policy below. Browser-based visual verification remains mandatory for UI changes.
+The web app doesn’t need to be usable on a phone. Phones use the app in `apps/mobile`. Design and check web screens for desktop windows only.
 
 ## Build the right design
 
@@ -55,25 +53,13 @@ Solve the underlying problem rather than patching its symptom. Carry a change th
 
 Preserve important invariants, especially permissions, state transitions, concurrency and recovery. Verify affected user flows in the browser and report material limitations honestly. Follow the minimal-testing policy below.
 
-## Prioritize the main product experience
+## Verification
 
-Prioritize completing the main product features, especially workspace tasks, feedback, previews, and acceptance. Underlying execution, hosting, and infrastructure do not need exhaustive implementations before the product flow can progress. Use small, explicit abstractions where necessary, with visible unsupported or failed states. Never fabricate successful builds, checks, integrations, or publications; preserve authorization, tenant isolation, durable state, and revision integrity.
+Run `bun run validate` for code changes. Keep testing minimal. Verify the affected flows in the browser, including editing, saving, reloading and clearing entries.
 
-## No compatibility constraints
+## Keep the UI polished
 
-Never consider backwards compatibility when making design or implementation decisions. Do not preserve obsolete interfaces, schemas, fixtures, or data models. The development database may be dropped and recreated when necessary; prefer a clean schema over legacy migrations, compatibility shims, or historical data mapping. This authorization does not extend to unrelated databases or services.
-
-## Test minimally
-
-Add automated tests only where they are necessary and browser verification cannot reach: the pure workflow interpreter core (`packages/runtime`) and Temporal replay of recorded histories, as described in [docs/execution-plan.md](docs/execution-plan.md) §13. Keep them small and targeted. Do not build UI test suites or broad integration suites. Build, lint, and type checks may be used for code changes; none of these replace visual verification. Documentation-only changes need no runs. Report unverified behavior honestly.
-
-## Use Linear as the sole UI reference
-
-Linear (linear.app) is the sole reference for how the UI should look and feel. Base visual and interaction decisions on Linear: layout, typography, spacing, density, colors, icons, navigation, controls, motion, and feedback. Do not introduce competing design references or invent a separate visual style.
-
-Before changing a UI pattern, inspect the closest relevant Linear product screen or interaction and identify the specific pattern being followed. Use concrete screenshots or observed behavior rather than a remembered impression of Linear or its marketing pages. Treat the Linear account as read-only. Name the specific Linear screen or interaction used in the handoff so the design reference is explicit. Reuse existing components and tokens that implement that pattern. If a reference is unavailable, state that limitation and keep changes to established patterns and the requested behavior; do not claim an invented design matches Linear.
-
-The UI must always look good. Visual polish is a requirement for completion, including loading, empty, error, disabled, and responsive states. Keep every screen cohesive, readable, balanced, and consistent with Linear's level of craft. Fix awkward spacing, misalignment, clutter, poor contrast, overflow, and inconsistent interactions before handing work back. Functional correctness alone is not sufficient.
+The UI must always look good. Visual polish is a requirement for completion, including loading, empty, error, disabled, and responsive states. Keep every screen cohesive, readable and balanced. Fix awkward spacing, misalignment, clutter, poor contrast, overflow, and inconsistent interactions before handing work back. Functional correctness alone is not sufficient.
 
 ## Make UX changes for a concrete reason
 
@@ -91,42 +77,30 @@ Do not add slogans, marketing copy, decorative headings, redundant subtitles, or
 
 ### Chrome MCP connection
 
-Try Chrome MCP first for browser work. Always use the existing WSL Chromium **Work** profile: user data directory `/home/jurek/.config/chromium`, profile directory `Default`. Connect MCP to the normally started browser so manual sign-ins and agent browsing share the same persistent session. Preserve its tabs and profile data. Do not switch to a temporary profile, an MCP-launched automation browser, or Windows Chrome.
+Try Chrome MCP first for browser work. Use the dedicated Windows Chrome **Agent** profile: user data directory `C:\Users\jurek\.config\chrome-agent`, debugging port `9334`. It is persistent, so sign-ins survive restarts, and agents connect without an approval prompt. Agent sessions share this browser: open your own tab, close it when finished, and leave other tabs and the profile data alone.
 
-If Chromium is not running, start it with:
+If `http://127.0.0.1:9334/json/version` gets no response, start the browser:
 
-```sh
-/usr/bin/chromium --user-data-dir=/home/jurek/.config/chromium --profile-directory=Default
+```powershell
+Start-Process "C:\Program Files\Google\Chrome\Application\chrome.exe" -ArgumentList "--user-data-dir=$env:USERPROFILE\.config\chrome-agent","--remote-debugging-port=9334","--no-first-run"
 ```
 
-The user must enable remote debugging once at `chrome://inspect/#remote-debugging` in this profile and approve the browser's connection prompt when shown. Do not bypass this approval. The entry in `~/.codex/config.toml` is:
+`.mcp.json` (Claude), `~/.codex/config.toml` (Codex) and T3 Code's project MCP config all attach to it with `chrome-devtools-mcp@latest --browserUrl=http://127.0.0.1:9334`. Restart the agent session after changing a config file.
 
-```toml
-[mcp_servers.chrome-devtools]
-command = "/usr/bin/npx"
-args = ["-y", "chrome-devtools-mcp@latest", "--autoConnect", "--userDataDir=/home/jurek/.config/chromium"]
-```
+Any local process can control this browser while it runs. Sign in only to accounts agents need, and never expose the port beyond `127.0.0.1`. Do not connect to the user's personal Chrome profile (`%LOCALAPPDATA%\Google\Chrome\User Data`) or a temporary profile.
 
-This configuration already persists automatic attachment to the Work profile. Remote-debugging enablement and connection approval belong to Chromium, not MCP configuration: there is no `--autoConnect` option that enables the browser setting or accepts its prompt. Do not ask the user to repeat setup when attachment succeeds. If attachment fails, first check whether Chromium is running and inspect the connection error. Start the Work profile with the command above if necessary, then retry MCP before asking the user to enable debugging or approve a pending prompt. Do not edit Chromium profile preference files or add a remote-debugging port to bypass browser approval.
-
-Restart the Codex session after changing its MCP configuration. If connection fails, inspect the local MCP diagnostics and whether remote debugging is enabled in the Work profile. Report any unresolved failure instead of switching profiles or browsers.
+If attachment fails, check that the browser is running and inspect the connection error, then retry. Report any unresolved failure instead of switching profiles or browsers.
 
 ### Verification requirements
 
-Before implementing UI changes, open the affected screens and capture the existing state. After implementing them, use the browser feature to capture screenshots and inspect the result before handing the work back. Compare before and after for layout, readability, overflow, information density, and fidelity to the selected Linear reference. Exercise affected interactions and check task completion steps, action discoverability, keyboard access, and the visible states affected by the change. Explain any added step or removed capability in terms of the requested outcome. Fix visible and interaction problems and capture another screenshot after corrections. Do not treat source inspection or successful compilation as visual verification.
+Before implementing UI changes, open the affected screens and capture the existing state. After implementing them, use the browser feature to capture screenshots and inspect the result before handing the work back. Compare before and after for layout, readability, overflow, and information density. Exercise affected interactions and check task completion steps, action discoverability, keyboard access, and the visible states affected by the change. Explain any added step or removed capability in terms of the requested outcome. Fix visible and interaction problems and capture another screenshot after corrections. Do not treat source inspection or successful compilation as visual verification.
 
 Browser-based visual verification is required regardless of automated tests. If browser access is unavailable, report that limitation explicitly; never claim visual verification without inspecting screenshots.
 
-## Workspace-first organization
+## Local development
 
-Everything belongs directly to the workspace. Do not impose a fixed App, Project, or other mandatory organizational hierarchy. Repositories are workspace resources, not task ownership or access boundaries. Tasks and agents can work across repositories and projects within their workspace. Any future grouping must be optional and must not restrict agent context or execution. Workspace membership remains the tenant and authorization boundary.
+Use the local development account `dev@mail.com` with password `12345678` only on the local server. `bun run db:seed` creates it and fills every screen with sample data. It runs after `bun run db:migrate` and `bun run db:push` and before `bun run dev`.
 
-## Local dev account and fixtures
+A feature that stores data is finished only when the seed covers it. Extend `apps/server/scripts/dev-data.ts` in the same change, including the states worth seeing, then run `bun run db:seed` and check the screen with that data. Run it again after any change to the schema or to stored content.
 
-`dev@mail.com` with password `12345678` is the local development account. Whenever the development database is created or recreated, create this account and seed it before doing browser work:
-
-1. Create the user: `POST /api/auth/sign-up/email` on the local server with `Origin: http://127.0.0.1:3001`, or use "Create an account" on `/login`.
-2. Sign in once in the browser. The workspace is created on first sign-in, and seeding requires it.
-3. Seed: `bun run --cwd apps/server seed:dev dev@mail.com`.
-
-The seed ([apps/server/scripts/seed-dev.ts](apps/server/scripts/seed-dev.ts)) is opt-in and adds example issues, tags and **fabricated** workflow runs, all labelled "[dev fixture]". The fabricated runs never executed; they exist only so the UI can be reviewed with data. Runs started from the app execute for real through the worker (scripted agents are simulated and labelled). Re-running replaces the previous fixtures. It refuses to run when `NODE_ENV=production`. These credentials are for the local development database only; never use them elsewhere.
+The seed resets the items it created and leaves everything else alone. Clear other entries created for verification. To see an empty state, create a separate local account.

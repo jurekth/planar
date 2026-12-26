@@ -1,0 +1,71 @@
+@layer components {
+  .percent-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-5);
+    height: calc(100svh - 60px);
+    min-height: 560px;
+    padding: 0 var(--space-2) var(--space-5);
+  }
+  /* The same words twice. Those on the color show as far as the time has come. */
+  .percent {
+    position: relative;
+    display: grid;
+    overflow: clip;
+    border-radius: var(--radius-card);
+    background: var(--card);
+    font-weight: var(--weight-semibold);
+  }
+  .percent > * {
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: center;
+    padding-inline: clamp(var(--space-4), 3.4vw, 64px);
+  }
+  .percent > div {
+    clip-path: inset(0 calc(100% - var(--share)) 0 0);
+    background: var(--hue);
+    animation: percent-fill 1100ms var(--ease-glide);
+  }
+  @keyframes percent-fill {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+  .percent > * > span {
+    display: grid;
+    letter-spacing: -0.055em;
+  }
+  .percent > * > span > span {
+    font-size: min(9.5vw, 17svh);
+    line-height: 1.05;
+  }
+  .percent strong {
+    /* As large as lets every digit fit. */
+    font-size: min(160vw / (var(--digits) + 4), 40svh);
+    font-weight: inherit;
+    letter-spacing: -0.075em;
+    line-height: 0.95;
+    margin-left: -0.04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .percent-hero > .landing-actions {
+    margin: 0;
+    padding-inline: max(var(--space-3), (100% - 1240px) / 2);
+  }
+  .percent-hero > .landing-actions > p {
+    margin-right: auto;
+    font-size: var(--text-large);
+    font-weight: var(--weight-medium);
+  }
+  @media (max-width: 760px) {
+    .percent > * > span > span {
+      font-size: 15vw;
+    }
+    .percent strong {
+      font-size: calc(152vw / (var(--digits) + 4));
+    }
+  }
+}

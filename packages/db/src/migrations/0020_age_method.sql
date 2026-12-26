@@ -1,0 +1,1 @@
+ALTER TABLE "workspace" ADD COLUMN "age_method" text DEFAULT 'blood' NOT NULL;

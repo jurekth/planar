@@ -1,0 +1,115 @@
+@layer components {
+  /* Taller than the screen, so that the year surrounds the claim. */
+  .ring-hero {
+    --ring: max(560px, min(1240px, 138svh, 100vw));
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: calc(100svh - 60px);
+    min-height: 480px;
+    overflow: clip;
+    text-align: center;
+    touch-action: pan-y;
+  }
+  .ring-hero > svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--ring);
+    height: var(--ring);
+    translate: -50% -50%;
+  }
+  /* The year runs on past the edges rather than being cut there. */
+  .ring-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      var(--background),
+      transparent 12%,
+      transparent 84%,
+      var(--background)
+    );
+    pointer-events: none;
+  }
+  .ring-hero line {
+    stroke: var(--hue);
+    stroke-width: 0.52;
+    stroke-linecap: round;
+  }
+  .ring-hero circle {
+    fill: var(--hue);
+  }
+  .ring-hero line[data-soft] {
+    stroke: color-mix(in oklab, var(--hue) 38%, var(--background));
+  }
+  .ring-hero line.ring-hand {
+    stroke: var(--foreground);
+    stroke-width: 0.3;
+  }
+  .ring-hero text {
+    fill: var(--muted-foreground);
+    font-size: 1.9px;
+    font-weight: var(--weight-medium);
+    text-anchor: middle;
+  }
+  .ring-hero .ray {
+    animation: ring-ray 900ms calc(var(--i) * 4ms) var(--ease-glide) backwards;
+  }
+  @keyframes ring-ray {
+    from {
+      opacity: 0;
+      scale: 0.7;
+    }
+  }
+  .ring-hero > div {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
+    width: calc(var(--ring) * 0.42);
+  }
+  .ring-hero h1 {
+    font-size: calc(var(--ring) * 0.054);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  /* Set in columns, so the text stands still while its figures change. */
+  .ring-hero p {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px var(--space-3);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .ring-hero p > strong {
+    grid-column: 1 / -1;
+    font-weight: var(--weight-semibold);
+  }
+  .ring-hero p > span {
+    min-width: 92px;
+    color: var(--muted-foreground);
+    text-align: left;
+  }
+  .ring-hero p > span:first-of-type {
+    text-align: right;
+  }
+  .ring-hero p > span::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--hue);
+  }
+  @media (max-width: 760px) {
+    .ring-hero text {
+      font-size: 3.2px;
+    }
+  }
+}

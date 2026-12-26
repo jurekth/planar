@@ -1,0 +1,99 @@
+@layer components {
+  .clock-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-5);
+    height: calc(100svh - 60px - var(--space-2));
+    min-height: 560px;
+    margin: 0 var(--space-2) var(--space-2);
+    padding: clamp(var(--space-5), 3.4vw, var(--space-12));
+    border-radius: var(--radius-card);
+    overflow: clip;
+  }
+  .clock-hero > .landing-claim {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .clock-hero h1 {
+    max-width: 8em;
+    font-size: clamp(28px, 3.6vw, 56px);
+  }
+  .clock-hero .landing-claim > a {
+    margin-top: 0;
+    background: var(--on);
+    color: var(--off);
+  }
+  .clock-hero > p {
+    display: grid;
+    align-content: end;
+    font-weight: var(--weight-semibold);
+  }
+  .clock-hero > p > span {
+    font-size: clamp(22px, 3vw, 48px);
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock-hero > p > strong {
+    display: flex;
+    align-items: baseline;
+    margin-left: -0.055em;
+    font-size: min(32vw, 56svh);
+    font-weight: inherit;
+    letter-spacing: -0.075em;
+    line-height: 0.92;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock-hero > p small {
+    margin-left: 0.5em;
+    font-size: 0.2em;
+    letter-spacing: -0.03em;
+  }
+
+  .clock-day {
+    position: relative;
+    display: flex;
+    gap: 3px;
+    height: 44px;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .clock-day > i {
+    flex-basis: 0;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--on) 26%, transparent);
+    transition: background var(--speed-regular);
+  }
+  .clock-day > i[data-now] {
+    background: var(--on);
+  }
+  .clock-day::after {
+    content: "";
+    position: absolute;
+    inset: -7px auto -7px calc(var(--at) * 100%);
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--off);
+    box-shadow: 0 0 0 3px var(--hue);
+  }
+  .clock-day > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .clock-day:has(:focus-visible) {
+    border-radius: 8px;
+    outline: 2px solid var(--on);
+    outline-offset: 8px;
+  }
+  @media (max-width: 760px) {
+    .clock-hero > p > strong {
+      font-size: 29vw;
+      line-height: 1.05;
+    }
+  }
+}

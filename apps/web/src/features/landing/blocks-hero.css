@@ -1,0 +1,143 @@
+@layer components {
+  .blocks-hero {
+    --gap: 4px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    height: calc(100svh - 60px);
+    min-height: 660px;
+    padding: 0 var(--space-3) var(--space-3);
+  }
+  .blocks-hero > ol {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding-block: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-regular);
+    text-align: center;
+  }
+  .blocks-hero > ol strong {
+    margin-left: 6px;
+    color: var(--foreground);
+    font-weight: var(--weight-semibold);
+  }
+  .blocks-week {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow: clip;
+    border-radius: var(--radius-card);
+  }
+  /* The empty columns, to press for something new. */
+  .blocks-week > button {
+    margin-inline: calc(var(--gap) / 2);
+    border-radius: var(--radius-sm);
+    background: color-mix(in oklab, var(--foreground) 4%, transparent);
+    cursor: pointer;
+    transition: background var(--speed-quick);
+  }
+  .blocks-week > button:hover {
+    background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  }
+  .blocks-week > button:focus-visible {
+    outline-offset: -3px;
+    outline-width: 3px;
+  }
+  .week-block {
+    position: absolute;
+    top: calc(var(--from) * 100% + var(--gap) / 2);
+    left: calc(var(--day) * 100% / 7 + var(--gap) / 2);
+    display: grid;
+    align-content: start;
+    width: calc(100% / 7 - var(--gap));
+    height: calc(var(--length) * 100% - var(--gap));
+    padding: clamp(6px, 0.9vw, 14px);
+    overflow: hidden;
+    border-radius: 14px;
+    font-size: clamp(12px, 1.15vw, 18px);
+    line-height: 1.2;
+    pointer-events: none;
+    animation: block-fall 760ms backwards;
+  }
+  @keyframes block-fall {
+    from {
+      top: calc(var(--length) * -100%);
+    }
+  }
+  .week-block > strong {
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+  }
+  .week-block > span {
+    font-weight: var(--weight-medium);
+  }
+  .week-block[data-short] {
+    align-content: center;
+    padding-block: 0;
+  }
+  .week-block[data-short] > strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The claim is the one appointment that was already there. */
+  .blocks-week > .landing-claim {
+    position: absolute;
+    top: calc(3.5 / 15 * 100% + var(--gap) / 2);
+    left: calc(100% / 7 + var(--gap) / 2);
+    width: calc(400% / 7 - var(--gap));
+    height: calc(6 / 15 * 100% - var(--gap));
+    align-content: center;
+    padding: clamp(var(--space-4), 3vw, var(--space-10));
+    border-radius: 20px;
+    background: var(--background);
+  }
+  .blocks-hero .landing-claim > h1 {
+    font-size: clamp(var(--text-display), 5.4vw, 92px);
+  }
+  @media (max-width: 860px) {
+    .blocks-hero {
+      height: auto;
+    }
+    .blocks-week {
+      grid-template-rows: auto 560px;
+      overflow: visible;
+      border-radius: 0;
+    }
+    .blocks-hero > ol {
+      display: none;
+    }
+    .blocks-week > .landing-claim {
+      position: static;
+      grid-column: span 7;
+      grid-row: 1;
+      width: auto;
+      height: auto;
+      padding: var(--space-8) var(--space-2) var(--space-6);
+    }
+    .blocks-week > button {
+      grid-row: 2;
+    }
+    .week-block {
+      top: auto;
+      bottom: calc(560px * (1 - var(--from) - var(--length)) + 2px);
+      height: calc(var(--length) * 560px - var(--gap));
+      padding: 4px;
+      border-radius: 8px;
+      font-size: 10px;
+      letter-spacing: -0.02em;
+    }
+    .week-block > span {
+      display: none;
+    }
+    .week-block[data-short] > strong {
+      white-space: normal;
+    }
+    @keyframes block-fall {
+      from {
+        opacity: 0;
+        translate: 0 -200px;
+      }
+    }
+  }
+}

@@ -1,0 +1,209 @@
+@layer components {
+  .goals {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .goals header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .goals h2,
+  .goal-course h2 {
+    color: var(--foreground);
+    font-size: var(--text-regular);
+    font-weight: var(--weight-semibold);
+  }
+  .goal {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) minmax(0, 1fr) 132px 100px;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    /* The hover fill reaches past the text, which stays on the panel's edge. */
+    width: calc(100% + 2 * var(--space-3));
+    min-height: 44px;
+    margin-inline: calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
+    font-size: var(--text-small);
+    text-align: left;
+    cursor: pointer;
+  }
+  .goal:hover {
+    background: var(--hover-bg);
+  }
+  .goal svg,
+  .goal-course header svg {
+    color: var(--series);
+  }
+  .goal-name {
+    min-width: 0;
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .goal-name:last-child {
+    grid-column: 2 / -1;
+  }
+  .goal-name small {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+    font-weight: var(--weight-normal);
+  }
+  .goal-standing,
+  .goal-outcome {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .goal-outcome {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .goal-outcome svg {
+    display: inline;
+    margin-right: 3px;
+    vertical-align: -2px;
+  }
+  /* The meter takes a line of its own under the name and the figures. */
+  @container (max-width: 700px) {
+    .goal {
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+      align-items: start;
+      row-gap: 6px;
+      padding-block: 10px;
+    }
+    .goal > svg {
+      margin-top: 2px;
+    }
+    .goal .meter {
+      grid-row: 2;
+      grid-column: 2 / -1;
+    }
+    .goal-outcome {
+      grid-row: 3;
+      grid-column: 2 / -1;
+      text-align: left;
+    }
+  }
+
+  .figure-rows .goal-date {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding-inline: var(--space-3);
+    font-size: var(--text-small);
+  }
+
+  .goal-courses {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: var(--space-3);
+  }
+  .goal-course {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-5);
+    height: 100%;
+  }
+  .goal-course header {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .goal-course h2 {
+    overflow-wrap: anywhere;
+  }
+  .goal-course strong {
+    color: var(--foreground);
+    font-size: var(--text-regular);
+    font-weight: var(--weight-semibold);
+  }
+  .goal-course header p {
+    grid-column: 2;
+  }
+  .goal-course header :is(strong, span) {
+    text-align: right;
+  }
+  .goal-course figure {
+    color: var(--muted-foreground);
+    font-size: var(--text-mini);
+  }
+  .goal-course figcaption {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--space-2);
+  }
+  .goal-past,
+  .goal-climb {
+    position: relative;
+    height: 80px;
+  }
+  /* The line to reach. */
+  .goal-course hr {
+    position: absolute;
+    inset-inline: 0;
+    border: 0;
+    border-top: 1.5px dashed
+      color-mix(in oklab, var(--foreground) 40%, transparent);
+    translate: 0 50%;
+  }
+  .goal-past {
+    display: flex;
+    align-items: end;
+    gap: 4px;
+  }
+  .goal-past[data-many] {
+    gap: 1px;
+  }
+  .goal-past i {
+    flex: 1;
+    min-height: 2px;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--series) 28%, var(--card));
+  }
+  .goal-past i[data-reached] {
+    background: var(--series);
+  }
+  .goal-climb {
+    border-bottom: 1px solid var(--series-soft);
+  }
+  .goal-climb svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .goal-climb path {
+    fill: var(--series-soft);
+  }
+  .goal-climb path[data-line] {
+    fill: none;
+    stroke: var(--series);
+    stroke-width: 2px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .goal-climb path[data-lead] {
+    stroke-dasharray: 1 5;
+  }
+  .goal-climb i {
+    position: absolute;
+    z-index: 1;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--series);
+    box-shadow: 0 0 0 3px var(--card);
+    translate: -50% 50%;
+  }
+}

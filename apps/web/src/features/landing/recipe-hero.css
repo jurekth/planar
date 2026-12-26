@@ -1,0 +1,58 @@
+@layer components {
+  .recipe-stage {
+    display: grid;
+    place-items: center;
+    background: var(--hue);
+    transition: background 400ms var(--ease-out);
+  }
+  .recipe {
+    display: grid;
+    gap: clamp(var(--space-4), 3.4svh, 36px);
+    width: min(100%, 720px);
+    padding: clamp(var(--space-5), 3.2vw, 50px);
+    border-radius: 14px;
+    background: #ffffff;
+    color: #1c1c1e;
+    font-size: clamp(16px, 1.4vw, 21px);
+    font-weight: var(--weight-medium);
+    line-height: 1.4;
+    rotate: 1.6deg;
+    animation: recipe-in 560ms cubic-bezier(0.2, 1.2, 0.4, 1);
+  }
+  @keyframes recipe-in {
+    from {
+      transform: translateY(60px) rotate(-5deg);
+      opacity: 0;
+    }
+  }
+  .recipe h2 {
+    font-size: clamp(38px, 5.5vw, 88px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.07em;
+    line-height: 0.95;
+  }
+  .recipe header > p {
+    margin-top: var(--space-3);
+  }
+  .recipe li {
+    display: grid;
+    grid-template-columns: 5.4em minmax(0, 1fr);
+    align-items: baseline;
+    padding-block: clamp(6px, 1svh, 12px);
+    border-top: 2px solid #1c1c1e1f;
+    font-size: clamp(17px, 1.75vw, 27px);
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+  .recipe li > b {
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 860px) {
+    .hero-side > .recipe-stage {
+      height: auto;
+      padding-block: 40px;
+    }
+  }
+}

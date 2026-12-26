@@ -1,0 +1,147 @@
+/* Headings in which drawings stand for some of the letters. */
+@layer components {
+  .letters {
+    /* What the drawings lie on, which shows through them. */
+    --paper: var(--background);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.065em;
+    line-height: 0.93;
+  }
+  .letters-word {
+    white-space: nowrap;
+  }
+  /* Sized and set to the type: round letters stand a little over its lines. */
+  .letters svg {
+    display: inline-block;
+    overflow: visible;
+    fill: var(--hue);
+  }
+  .letters .letter-o {
+    width: 0.575em;
+    height: 0.575em;
+    margin-inline: 0.02em -0.005em;
+    vertical-align: -0.013em;
+  }
+  .letters .letter-l {
+    width: 0.16em;
+    height: 0.73em;
+    margin-inline: 0.055em 0.03em;
+    vertical-align: baseline;
+  }
+  .letters .letter-i {
+    width: 0.206em;
+    height: 0.735em;
+    margin-inline: 0 -0.005em;
+    vertical-align: baseline;
+  }
+  .letters .letter-line {
+    fill: none;
+    stroke: var(--paper);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .letters .letter-ring {
+    fill: none;
+    stroke: var(--hue);
+    stroke-width: 22;
+    transition: stroke-dasharray 700ms var(--ease-glide);
+  }
+  .letters .letter-rest {
+    fill: color-mix(in oklab, var(--hue) 28%, var(--paper));
+  }
+  .letters .letter-ring.letter-rest {
+    fill: none;
+    stroke: color-mix(in oklab, var(--hue) 28%, var(--paper));
+  }
+  .letters .letter-ink {
+    fill: var(--foreground);
+  }
+  .letters .letter-hole {
+    fill: var(--paper);
+  }
+
+  /* Each starts as it goes on: the moon turns, hands wind to the time, lines
+     are drawn. */
+  .letters[data-arrived="true"] :is(svg, svg *) {
+    animation: 700ms var(--ease-glide) backwards;
+  }
+  .letters[data-arrived="true"] svg {
+    animation-name: letter-grow;
+    animation-duration: 700ms;
+  }
+  .letters[data-arrived="true"] :is(.letter-moon, .letter-hands, .letter-hole) {
+    transform-origin: 50px 50px;
+    animation-name: letter-turn;
+    animation-duration: 1.6s;
+  }
+  .letters[data-arrived="true"] svg > .letter-line {
+    animation-name: letter-draw;
+    animation-delay: 100ms;
+  }
+  .letters[data-arrived="true"] .letter-ring:not(.letter-rest) {
+    animation-name: letter-fill;
+    animation-duration: 900ms;
+  }
+  .letters[data-arrived="true"] .letter-dot {
+    animation-name: letter-drop;
+    animation-duration: 800ms;
+  }
+  .letters[data-arrived="true"] .letter-pupil {
+    animation-name: letter-look;
+    animation-duration: 2.4s;
+    animation-delay: 400ms;
+  }
+  @keyframes letter-grow {
+    from {
+      scale: 0.82;
+    }
+  }
+  @keyframes letter-turn {
+    from {
+      rotate: -200deg;
+    }
+  }
+  @keyframes letter-draw {
+    from {
+      stroke-dasharray: 30 100;
+      stroke-opacity: 0;
+    }
+    1% {
+      stroke-opacity: 1;
+    }
+    to {
+      stroke-dasharray: 100 0;
+    }
+  }
+  @keyframes letter-fill {
+    from {
+      stroke-dasharray: 0 100;
+    }
+  }
+  @keyframes letter-drop {
+    from {
+      translate: 0 -46px;
+      animation-timing-function: ease-in;
+    }
+    45%,
+    100% {
+      translate: 0 0;
+      animation-timing-function: ease-out;
+    }
+    68% {
+      translate: 0 -14px;
+      animation-timing-function: ease-in;
+    }
+  }
+  @keyframes letter-look {
+    20%,
+    40% {
+      transform: translateX(-22px);
+    }
+    60%,
+    80% {
+      transform: translateX(22px);
+    }
+  }
+}

@@ -1,0 +1,62 @@
+@layer components {
+  .weeks-hero {
+    display: grid;
+    grid-template-columns: minmax(280px, 3fr) minmax(0, 8fr);
+    gap: clamp(var(--space-6), 4vw, var(--space-16));
+    align-items: center;
+    min-height: calc(100svh - 60px);
+    padding: var(--space-6) max(var(--page-gutter), (100% - 1240px) / 2)
+      var(--space-10);
+  }
+  .weeks-hero h1 {
+    font-size: clamp(var(--text-display), 3.2vw, 48px);
+  }
+  .weeks-hero > div + div {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .weeks-hero canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 90 / 52;
+    max-height: calc(100svh - 200px);
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .weeks-hero .ui-slider {
+    --fill: color-mix(in oklab, var(--foreground) 30%, transparent);
+  }
+  .weeks-hero > div + div > p {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted-foreground);
+    font-size: var(--text-regular);
+    font-variant-numeric: tabular-nums;
+  }
+  .weeks-hero strong {
+    color: var(--foreground);
+    font-weight: var(--weight-semibold);
+  }
+  @media (max-width: 860px) {
+    .weeks-hero {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+    }
+    /* Turned, so that a year is a row and the dots stay large enough. */
+    .weeks-hero canvas {
+      aspect-ratio: 52 / 90;
+      max-height: none;
+      max-width: 460px;
+      margin-inline: auto;
+      cursor: default;
+    }
+    /* Within reach before the dots, which are taller than the screen. */
+    .weeks-hero > div + div > p {
+      grid-row: 1;
+    }
+    .weeks-hero > div + div > .ui-slider {
+      grid-row: 2;
+    }
+  }
+}

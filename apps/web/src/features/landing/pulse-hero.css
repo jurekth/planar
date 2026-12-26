@@ -1,0 +1,62 @@
+@layer components {
+  .pulse {
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  .pulse > * {
+    grid-area: 1 / 1;
+  }
+  .pulse > svg {
+    width: min(82%, 78svh);
+    overflow: visible;
+  }
+  .pulse path {
+    fill: var(--on);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulse-beat var(--beat) infinite;
+  }
+  @keyframes pulse-beat {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    12% {
+      transform: scale(1.06);
+    }
+    26% {
+      transform: scale(0.99);
+    }
+    36% {
+      transform: scale(1.035);
+    }
+  }
+  .pulse-rate {
+    display: grid;
+    justify-items: center;
+    margin-bottom: 9%;
+    color: var(--hue);
+    font-size: clamp(16px, 1.5vw, 23px);
+    font-weight: var(--weight-semibold);
+  }
+  .pulse-rate > strong {
+    font-weight: var(--weight-semibold);
+    font-size: clamp(90px, 13vw, 210px);
+    letter-spacing: -0.07em;
+    line-height: 0.9;
+    font-variant-numeric: tabular-nums;
+  }
+  .pulse-day {
+    align-self: end;
+    font-size: clamp(16px, 1.5vw, 23px);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.02em;
+  }
+  .pulse:focus-visible {
+    outline: 4px solid var(--foreground);
+    outline-offset: -12px;
+  }
+}

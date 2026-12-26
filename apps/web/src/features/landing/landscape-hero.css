@@ -1,0 +1,116 @@
+@layer components {
+  .landscape-hero {
+    display: grid;
+    grid-template-rows: auto minmax(340px, 1fr);
+    min-height: calc(100svh - 60px);
+    overflow: clip;
+    touch-action: pan-y;
+  }
+  .landscape-hero > .landing-hero {
+    grid-template-rows: none;
+    align-content: start;
+    min-height: 0;
+    padding-bottom: var(--space-10);
+    position: relative;
+    z-index: 1;
+  }
+  .landscape {
+    --sun: clamp(84px, 11vw, 150px);
+    position: relative;
+  }
+  .landscape > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* What is far away takes on the color of the sky. */
+  .landscape g {
+    --slope: color-mix(
+      in oklab,
+      var(--hue) calc(30% + var(--near) * 70%),
+      var(--background)
+    );
+    --foot: color-mix(
+      in oklab,
+      var(--hue) calc(8% + var(--near) * 34%),
+      var(--background)
+    );
+    animation: landscape-rise 1400ms calc(var(--i) * 110ms) var(--ease-glide)
+      backwards;
+  }
+  @keyframes landscape-rise {
+    from {
+      opacity: 0;
+      translate: 0 160px;
+    }
+  }
+  .landscape-sun,
+  .landscape > time {
+    position: absolute;
+    left: calc(var(--at) * 100%);
+    translate: -50%;
+  }
+  .landscape-sun {
+    width: var(--sun);
+    height: var(--sun);
+    margin-top: calc(var(--sun) * -0.56);
+    border-radius: 50%;
+    background: oklch(from var(--hue) calc(l + 0.09) c h);
+  }
+  .landscape > time {
+    margin-top: calc(var(--sun) * -0.4);
+    /* On the sun in both themes. */
+    color: light-dark(var(--foreground), var(--background));
+    font-size: var(--text-mini);
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+  .landscape > span {
+    position: absolute;
+    left: calc(var(--at) * 100%);
+    display: flex;
+    align-items: center;
+    height: 22px;
+    margin: -11px 0 0 -9px;
+    padding-inline: 5px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--background);
+    font-size: var(--text-mini);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+  .landscape > span::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--hue);
+  }
+  .landscape-sun,
+  .landscape > :is(time, span) {
+    transition:
+      left 1400ms linear,
+      top 1400ms linear;
+  }
+  /* The hand leads directly. */
+  .landscape-hero:hover
+    :is(.landscape-sun, .landscape > time, .landscape > span) {
+    transition-duration: 260ms;
+    transition-timing-function: var(--ease-out);
+  }
+  /* Without room on their right, the figures stand on the other side of the day. */
+  @media (max-width: 1100px) {
+    .landscape[data-late] > span {
+      flex-direction: row-reverse;
+      gap: 6px;
+      padding-inline: 9px 5px;
+      translate: calc(18px - 100%);
+    }
+    .landscape[data-late] > span::before {
+      margin: 0;
+    }
+  }
+}

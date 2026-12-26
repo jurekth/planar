@@ -6,6 +6,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 import { clearAccountData, sessionQueryKey } from "@/lib/session-cache";
+import { clearPaidTheme } from "@/lib/theme";
 import { notifyAccountChange } from "./session";
 
 export function SignOutButton({ menu = false }: { menu?: boolean }) {
@@ -21,6 +22,7 @@ export function SignOutButton({ menu = false }: { menu?: boolean }) {
       const result = await authClient.signOut();
       if (result.error) throw new Error("Sign out failed");
       await clearAccountData(queryClient);
+      clearPaidTheme();
       queryClient.setQueryData(sessionQueryKey, null);
       notifyAccountChange();
       await navigate({
